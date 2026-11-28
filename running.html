@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sub-50 10 km Plan</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath fill='%23ABFF1A' d='M12 12H52V25L32 39H52V52H12V39L32 25H12Z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f0efec; --border: #e2e1dc;
+  --text: #121211; --text-2: #52514e; --text-3: #7d7c77;
+  --accent: #2a78d6; --accent-soft: #e3eefb;
+  --good: #1f8a4c; --good-soft: #e2f4e9;
+  --warn: #b26a00; --warn-soft: #fbf0dc;
+  --bad: #c43c3b; --bad-soft: #fbe5e4;
+  --hard: #d95926; --hard-soft: #fbe9df;
+  --bar: #2a78d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #2e2e2b;
+    --text: #f0efec; --text-2: #c3c2b7; --text-3: #8e8d86;
+    --accent: #3987e5; --accent-soft: #1b2a3d;
+    --good: #3fb46f; --good-soft: #17301f;
+    --warn: #e0a030; --warn-soft: #33270f;
+    --bad: #e66767; --bad-soft: #3a1c1c;
+    --hard: #e8774a; --hard-soft: #3a2218;
+    --bar: #3987e5;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #2e2e2b;
+  --text: #f0efec; --text-2: #c3c2b7; --text-3: #8e8d86;
+  --accent: #3987e5; --accent-soft: #1b2a3d;
+  --good: #3fb46f; --good-soft: #17301f;
+  --warn: #e0a030; --warn-soft: #33270f;
+  --bad: #e66767; --bad-soft: #3a1c1c;
+  --hard: #e8774a; --hard-soft: #3a2218;
+  --bar: #3987e5;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 64px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 19px; margin: 40px 0 12px; letter-spacing: -.01em; }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--text-2); }
+.small { font-size: 13px; }
+.tiny { font-size: 12px; color: var(--text-3); }
+a { color: var(--accent); }
+header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+.btn:hover { border-color: var(--text-3); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.tile .v { font-size: 24px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tile .l { font-size: 12px; color: var(--text-2); }
+@media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.strip { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; margin-top: 12px; }
+.strip a { display: block; height: 26px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 10px; color: var(--text-3); text-align: center; line-height: 24px; text-decoration: none; position: relative; overflow: hidden; }
+.strip a .fill { position: absolute; left: 0; bottom: 0; right: 0; background: var(--good); opacity: .85; }
+.strip a span { position: relative; }
+.strip a.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+.pill.hard { background: var(--hard-soft); color: var(--hard); }
+.pill.opt { background: var(--surface-2); color: var(--text-2); }
+.pill.late { background: var(--warn-soft); color: var(--warn); }
+.pill.moved { background: var(--accent-soft); color: var(--accent); }
+.pill.test { background: var(--accent-soft); color: var(--accent); }
+/* week cards */
+details.week { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; box-shadow: var(--shadow); }
+details.week > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+details.week > summary::-webkit-details-marker { display: none; }
+details.week > summary .wk { font-weight: 650; min-width: 64px; }
+details.week > summary .ph { color: var(--text-2); font-size: 13px; flex: 1; }
+details.week > summary .cnt { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+details.week > summary .chev { color: var(--text-3); transition: transform .15s; }
+details.week[open] > summary .chev { transform: rotate(90deg); }
+details.week.current { border-color: var(--accent); }
+.sess { border-top: 1px solid var(--border); padding: 12px 16px; scroll-margin-top: 12px; }
+@media (max-width: 520px) { .sess-head { flex-direction: column; gap: 2px; } .sess-date b { display: inline; } .sess-date { min-width: 0; } }
+.sess.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+.sess-head { display: flex; gap: 12px; align-items: flex-start; }
+.sess-date { min-width: 64px; font-size: 13px; color: var(--text-2); line-height: 1.35; }
+.sess-date b { color: var(--text); font-size: 14px; display: block; }
+.sess-main { flex: 1; min-width: 0; }
+.sess-title { font-weight: 600; }
+.sess-meta { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-top: 8px; }
+.seg button { background: var(--surface); border: 0; padding: 6px 10px; font-size: 13px; border-right: 1px solid var(--border); min-width: 44px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"].done { background: var(--good-soft); color: var(--good); font-weight: 650; }
+.seg button[aria-pressed="true"].part { background: var(--warn-soft); color: var(--warn); font-weight: 650; }
+.seg button[aria-pressed="true"].skip { background: var(--bad-soft); color: var(--bad); font-weight: 650; }
+.row-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.foot { font-size: 13px; color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; }
+.foot input { width: 16px; height: 16px; accent-color: var(--good); }
+.more { background: none; border: 0; color: var(--accent); font-size: 13px; padding: 0; margin-top: 8px; }
+.detail { margin-top: 10px; display: none; }
+.detail.open { display: block; }
+.detail ol { margin: 0 0 8px; padding-left: 20px; }
+.detail li { margin-bottom: 5px; }
+.detail .why { font-size: 13.5px; color: var(--text-2); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.detail .fc { font-size: 13.5px; border-left: 3px solid var(--good); padding: 4px 10px; margin: 8px 0; }
+.note { width: 100%; margin-top: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 10px; font: inherit; font-size: 13.5px; color: var(--text); }
+.note::placeholder { color: var(--text-3); }
+b.pace { font-variant-numeric: tabular-nums; background: var(--accent-soft); color: var(--accent); padding: 0 4px; border-radius: 4px; font-weight: 650; }
+/* paces */
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; color: var(--text-2); font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 650; }
+.tt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+@media (max-width: 640px) { .tt { grid-template-columns: 1fr; } }
+.tt label { font-size: 12.5px; color: var(--text-2); display: block; margin-bottom: 4px; }
+.tt input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; color: var(--text); font-variant-numeric: tabular-nums; }
+.verdict { font-size: 13px; margin-top: 5px; }
+.verdict.ok { color: var(--good); } .verdict.no { color: var(--warn); }
+/* guide */
+.guide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .guide { grid-template-columns: 1fr; } }
+.guide .card p, .guide .card li { font-size: 14px; }
+.guide ul, .rules ul { margin: 6px 0 0; padding-left: 18px; }
+.guide li, .rules li { margin-bottom: 4px; }
+.rules .card { margin-bottom: 10px; }
+/* charts */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .axis { fill: var(--text-3); font-size: 11px; }
+.chart .grid { stroke: var(--border); stroke-width: 1; }
+.chart .bar { fill: var(--bar); }
+.chart .bar.dim { opacity: .35; }
+.chart .hit { fill: transparent; }
+.tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px;
+  white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .1s; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+footer .grow { flex: 1; min-width: 200px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<script src="zh-auth.js?v=1"></script>
+<div id="zhGate" style="position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:#0a0a0a;color:#fafafa;font-family:system-ui,-apple-system,Segoe UI,sans-serif">
+  <div style="max-width:420px;text-align:center">
+    <h2 id="zhGateTitle" style="font-size:20px;font-weight:600;margin:0">Loading…</h2>
+    <p id="zhGateText" style="margin:8px 0 0;color:#a1a1aa;font-size:14px;line-height:1.5">Fetching this page from your Zhodler account.</p>
+    <p id="zhGateBtn" style="margin-top:16px;display:none"><a href="index.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#ABFF1A;color:#0a0a0a;font-weight:600;text-decoration:none;font-size:14px">Open the dashboard</a></p>
+  </div>
+</div>
+<div id="zhPrivate"></div>
+<script>
+(function(){
+'use strict';
+// Sign-in (the Edge Runner entry screen when nobody is signed in, session, renewal, database calls) is the shared zh-auth.js.
+// Nothing below runs, and nothing is requested, until a session exists.
+const SLUG = "running";
+function gate(title, text, showBtn) {
+  document.getElementById('zhGateTitle').textContent = title;
+  document.getElementById('zhGateText').textContent = text;
+  document.getElementById('zhGateBtn').style.display = showBtn ? '' : 'none';
+}
+ZhAuth.require().then(() => ZhAuth.rpc('private_page_get', { p_slug: SLUG })).then(res => {
+  if (!res || !res.doc) { gate('Nothing uploaded yet', 'This page has no content stored yet.', true); return; }
+  // The content is the owner's own page, stored by the owner's own tool: put it back as it was.
+  document.getElementById('zhPrivate').outerHTML = res.doc.body_html || '';
+  document.getElementById('zhGate').remove();
+  if (res.doc.script) { const s = document.createElement('script'); s.textContent = res.doc.script; document.body.appendChild(s); }
+}).catch(e => {
+  if (e.zhEnded) return;   // the session ended: the page is reloading to the entry screen
+  gate('Could not load this page', e.status === 403 ? 'This page is private to its owner.' : (e.message || String(e)), true);
+});
+})();
+</script>
+</body>
+</html>

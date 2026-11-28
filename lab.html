@@ -1,0 +1,1544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<title>Scenario Lab</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath fill='%23ABFF1A' d='M18 18h28v7L28 39h18v7H18v-7l18-14H18z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<!-- Sign-in is ONE shared file (session, renewal, the Edge Runner entry screen, database calls); raise ?v= when it changes. -->
+<script src="zh-auth.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- Raise ?v= here AND in index.html whenever engine.js changes. -->
+<script src="engine.js?v=12"></script>
+<style>
+:root{
+    --bg:#0a0a0a; --card:#0a0a0a; --card2:#171717; --border:#262626; --text:#fafafa; --text2:#a3a3a3;
+    --accent:#ABFF1A; --red:#F71F8B; --warn:#9D7BFF; --warn-tint:rgba(157,123,255,.08);
+    --s1:#F0FF4D; --s2:#3FAE2A; --s3:#E0FFA6;
+    accent-color:var(--accent); color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+html,body{background:var(--bg);}
+body{color:var(--text);font-family:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+a{color:var(--accent);text-decoration:none;} a:hover{text-decoration:underline;}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;
+    background:rgba(10,10,10,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.03em;color:var(--accent);}
+.top .sp{flex:1;}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:14px;}
+.card{border:1px solid var(--border);border-radius:12px;padding:18px 20px;background:var(--card);min-width:0;}
+h2{font-size:16px;font-weight:600;letter-spacing:-.01em;}
+.sub{color:var(--text2);font-size:13px;}
+.muted{color:var(--text2);}
+.btn{border:1px solid var(--border);background:var(--card2);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500;white-space:nowrap;}
+.btn:hover{background:#262626;}
+.btn.primary{background:var(--accent);color:#0a0a0a;border-color:var(--accent);}
+.btn.primary:hover{filter:brightness(1.06);}
+.btn.ghost{background:transparent;}
+.btn.small{padding:4px 9px;font-size:12.5px;}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;padding:3px;background:var(--card2);gap:2px;flex-wrap:wrap;}
+.seg button{border:0;background:transparent;border-radius:6px;padding:6px 12px;cursor:pointer;color:var(--text2);font-weight:500;}
+.seg button.on{background:#fafafa;color:#0a0a0a;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px;}
+.kpi{border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:var(--card2);min-width:0;}
+.kpi .k{color:var(--text2);font-size:12.5px;}
+.kpi .v{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:2px;}
+.kpi .d{color:var(--text2);font-size:12.5px;margin-top:2px;}
+.neg{color:var(--red);} .pos{color:var(--accent);} .warnc{color:var(--warn);}
+.warnbox{border:1px solid var(--warn);background:var(--warn-tint);border-radius:10px;padding:10px 13px;font-size:13.5px;margin-top:12px;}
+.answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:12px;}
+.answer .box{border:1px solid var(--border);border-radius:10px;padding:13px 15px;min-width:0;}
+.answer .box .k{color:var(--text2);font-size:13px;}
+.answer .box .v{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:3px 0 2px;}
+.answer .box .d{color:var(--text2);font-size:12.5px;}
+.chartbox{position:relative;height:340px;margin-top:12px;}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tw{overflow-x:auto;margin-top:12px;}
+table{border-collapse:collapse;width:100%;font-size:13.5px;}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top;}
+th{color:var(--text2);font-weight:500;font-size:12.5px;white-space:nowrap;}
+td.n,th.n{text-align:right;white-space:nowrap;}
+td small{color:var(--text2);display:block;font-size:12px;}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:baseline;}
+.tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-size:11.5px;color:var(--text2);white-space:nowrap;}
+.tag.wrap{white-space:normal;border-radius:10px;padding:3px 9px;line-height:1.4;}
+.tag.live{border-color:#3FAE2A;color:#7DEB3B;} .tag.typed{border-color:#525252;} .tag.assume{border-color:var(--warn);color:var(--warn);}
+.scn{border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0;}
+.scn-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.scn-head input.name{flex:1;min-width:150px;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;font-weight:600;font-size:15px;}
+.scn-head input.name:hover,.scn-head input.name:focus{border-color:var(--border);}
+.lever{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;}
+.lever .lt{display:flex;align-items:center;gap:8px;justify-content:space-between;}
+.lever .lt b{font-weight:500;}
+.lever .lc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.lever .lc label{color:var(--text2);font-size:13px;}
+.lever .help{color:var(--text2);font-size:12.5px;margin-top:4px;}
+.lever .lres{font-size:13px;margin-top:8px;} .lever .lres .warnbox{margin-top:6px;}
+.lever .lc label.rd{display:flex;align-items:center;gap:6px;cursor:pointer;} .lever .lc label.rd input{width:auto;margin:0;}
+.scn{container-type:inline-size;}
+.pools{display:grid;gap:8px;margin-top:8px;}
+.pool{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) 64px minmax(0,.75fr);gap:6px;align-items:center;}
+.pool input[type=number],.pool input[type=text]{width:100%;min-width:0;padding:6px 7px;}
+.pool input[type=text]{background:var(--card2);border:1px solid var(--border);border-radius:7px;font-weight:500;}
+.pool select{padding:6px 4px;width:100%;}
+.pool .pname{grid-column:1/4;grid-row:1;}
+.pool .x{grid-column:4;grid-row:1;justify-self:end;}
+.pool.phead{color:var(--text2);font-size:12px;align-items:end;}
+.pool.phead .c-name,.pool.phead .c-x{display:none;}
+.pool.phead .c-rate{grid-column:span 2;}
+@container (min-width:600px){
+    .pool{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.8fr) 64px minmax(0,.7fr) 28px;}
+    .pool .pname,.pool .x{grid-column:auto;grid-row:auto;}
+    .pool.phead .c-name,.pool.phead .c-x{display:block;}
+}
+.pool .pend{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text2);font-size:12px;margin-top:-2px;}
+.pool .pend .pg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.pool .pend input[type=number]{width:62px;padding:4px 6px;}
+.lnk{border:0;background:transparent;color:var(--text2);font-size:12px;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.lnk:hover{color:var(--text);}
+.lnk.big{font-size:13px;}
+.psum{color:var(--text2);font-size:13px;margin-top:8px;}
+.psum b{color:var(--text);font-weight:500;}
+.btn[disabled]{opacity:.5;cursor:default;}
+input[type=number],select{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 8px;width:110px;}
+select{width:auto;max-width:100%;}
+input[type=range]{flex:1;min-width:140px;}
+.x{border:0;background:transparent;color:var(--text2);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px;}
+.x:hover{background:#262626;color:var(--text);}
+.scgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px;}
+details{margin-top:10px;} summary{cursor:pointer;color:var(--text2);font-size:13.5px;} summary:hover{color:var(--text);}
+.gate{max-width:520px;margin:80px auto;text-align:center;padding:0 20px;}
+.note{color:var(--text2);font-size:12.5px;margin-top:8px;}
+.lc label.lg{min-width:250px;max-width:430px;}
+.usd{color:var(--text2);font-size:12.5px;}
+.fxwarn{color:var(--warn);}
+.sumline{font-size:13.5px;margin-top:8px;}
+.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;}
+.chk input{width:16px;height:16px;}
+.ind{margin-left:0;padding-left:12px;border-left:2px solid var(--border);}
+.yhead{font-size:15px;margin-top:14px;}
+.yrows table{font-size:13px;}
+.yrows tr.grp td{color:var(--text2);font-size:12px;font-weight:600;padding-top:12px;border-bottom:0;}
+.sensitive{transition:filter .15s;}
+body.privacy .sensitive{filter:blur(8px);}
+#mcDet{margin-top:0;} #mcDet>summary{color:var(--text);} #mcDet>summary h2{display:inline;}
+#mcDet>summary .sub{margin-left:8px;}
+.mcbar{height:6px;border-radius:999px;background:var(--card2);border:1px solid var(--border);overflow:hidden;margin-top:12px;}
+.mcbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s;}
+#mcOut{transition:opacity .15s;} #mcOut.stale{opacity:.5;}
+#mcWho{max-width:100%;}
+#wfDet>summary{color:var(--text);font-weight:600;font-size:14.5px;}
+.wf td{vertical-align:top;} .wf td.l{width:100%;} .wf td.n b{font-weight:600;}
+.wf .wfbar{height:6px;border-radius:3px;margin-top:6px;min-width:2px;background:var(--accent);} .wf .wfbar.loss{background:var(--red);}
+.wf tr.edge td{border-bottom:1px solid #404040;} .wf tr.edge.end td{border-bottom:0;border-top:1px solid #404040;}
+.wf small{display:block;} .wf .tag{margin-top:3px;}
+@media (max-width:640px){ .top{padding:10px 12px;} .wrap{padding:12px 10px 50px;} .card{padding:14px;} .chartbox{height:280px;} .answer .box .v{font-size:21px;} }
+</style>
+</head>
+<body>
+<div class="top">
+    <span class="brand">Scenario Lab</span>
+    <a href="index.html" class="sub">&larr; Dashboard</a>
+    <span class="sp"></span>
+    <div class="seg" id="modeSeg" role="group" aria-label="Starting assumption">
+        <button type="button" data-m="flat" title="BTC and the house stay at today's value">If nothing changes</button>
+        <button type="button" data-m="past" title="BTC and the house keep growing at their past rate">Past growth continues</button>
+    </div>
+    <button class="btn" id="ccyBtn" type="button" title="Show amounts in dollars or euros">$ USD</button>
+    <button class="btn" id="privBtn" type="button" title="Blur the amounts">&#128065;</button>
+</div>
+
+<div id="gate" class="gate" style="display:none">
+    <h2 style="font-size:20px;margin-bottom:8px;">Could not load the Scenario Lab</h2>
+    <p class="muted" id="gateMsg"></p>
+    <p style="margin-top:16px;"><a class="btn primary" href="index.html">Open the dashboard</a></p>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+
+    <section class="card" id="standCard">
+        <div class="row"><h2>Where you stand today</h2><span class="sub" id="asOf"></span></div>
+        <div class="kpis" id="standKpis"></div>
+        <div id="yieldBox"></div>
+        <div id="moneyBox"></div>
+        <div id="liqBox"></div>
+        <div id="carryBox"></div>
+    </section>
+
+    <section class="card" id="secAnswer">
+        <div class="row"><h2 id="ansTitle">Where this leads</h2><span class="sub" id="ansSub"></span></div>
+        <div class="answer" id="answer"></div>
+        <div class="row" style="margin-top:16px;">
+            <div class="seg" id="seriesSeg" role="group" aria-label="What the chart shows">
+                <button type="button" data-s="pot" class="on">Investable pot</button>
+                <button type="button" data-s="netWorth">Net worth</button>
+                <button type="button" data-s="netWorthExHome">Without the home</button>
+            </div>
+            <div class="seg" id="horizonSeg" role="group" aria-label="Years shown">
+                <button type="button" data-h="10">10 yrs</button>
+                <button type="button" data-h="20" class="on">20 yrs</button>
+                <button type="button" data-h="30">30 yrs</button>
+                <button type="button" data-h="40">40 yrs</button>
+            </div>
+            <span class="sub" id="chartNote"></span>
+        </div>
+        <div class="chartbox"><canvas id="chart" role="img" aria-label="Projection chart"></canvas></div>
+        <div class="note" id="chartFoot">With a state pension, the target falls the later you stop, because fewer years must be bridged.</div>
+        <div class="tw"><table id="results"></table></div>
+        <div class="note" id="resultsNote"></div>
+        <details id="wfDet">
+            <summary>Where the next 12 months’ change comes from</summary>
+            <div class="row" id="wfWhoRow" style="margin-top:10px;display:none"><label for="wfWho" class="sub">for</label><select id="wfWho" aria-label="Which line the table explains"></select></div>
+            <div class="tw"><table class="wf" id="wf"></table></div>
+            <div class="note" id="wfNote">Bank loans are paid from your salary and sit outside the pot, so they do not appear here. Borrowing more raises the loan and the positions equally, so it shows up only through its interest.</div>
+        </details>
+    </section>
+
+    <section class="card" id="secMc">
+        <details id="mcDet">
+            <summary><h2>Many possible futures</h2><span class="sub">your plan replayed on made-up BTC price histories</span></summary>
+            <p class="sub" style="margin-top:10px;">The same plan, replayed on <span id="mcN">1,000</span> made-up BTC price histories that swing as much as BTC usually does, then counted. It shows how often the plan works out. It does not predict anything.</p>
+            <div class="row" style="margin-top:12px;">
+                <label for="mcWho" class="sub" id="mcWhoL">Replay</label><select id="mcWho"></select>
+                <button class="btn primary" id="mcRun" type="button">Run the futures</button>
+                <button class="btn" id="mcShuf" type="button" title="Use another set of made-up price histories">Reshuffle</button>
+                <span class="sub" id="mcShufNo">Shuffle #1</span>
+            </div>
+            <div class="mcbar" id="mcBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progress of the made-up futures" style="display:none"><i id="mcFill"></i></div>
+            <div class="note" id="mcProg"></div>
+            <div class="note warnc" id="mcStale" style="display:none">These results are from earlier inputs. Press the button to update them.</div>
+            <div id="mcOut" style="display:none">
+                <div class="answer" id="mcAnswer"></div>
+                <div class="chartbox"><canvas id="mcChart" role="img" aria-label="Spread of possible pots over time"></canvas></div>
+                <div class="note" id="mcCap">Spread of outcomes, not one path.</div>
+                <div class="note" id="mcNote"></div>
+            </div>
+        </details>
+    </section>
+
+    <section class="card" id="secScenarios">
+        <div class="row"><h2>Try a change</h2><span class="sub">Each scenario starts from the line above and changes only what you add to it. Up to three.</span>
+            <span style="flex:1"></span><button class="btn primary" id="addScn" type="button">+ New scenario</button></div>
+        <div class="scgrid" id="scenarios"></div>
+        <div class="note" id="saveNote"></div>
+    </section>
+
+    <section class="card">
+        <div class="row"><h2>Your starting line</h2><span class="sub">The figures you control. Everything else is read from your accounts.</span></div>
+        <div class="warnbox" id="needPlan" style="display:none">Set your target below (yearly spending, withdrawal rate and ages), then press <b>Save as my starting line</b>. The projection appears as soon as there is a target.</div>
+        <div class="lever" style="border-top:0;margin-top:4px;">
+            <div class="lc"><label for="bInvest" style="min-width:250px;">Into investments each month</label><input type="number" id="bInvest" min="0" step="50"><span class="muted" id="bInvestCcy"></span></div>
+            <div class="lc"><label for="bLoan" style="min-width:250px;">To repay the Aave loan each month</label><input type="number" id="bLoan" min="0" step="50"><span class="muted" id="bLoanCcy"></span></div>
+            <div class="lc"><label for="bYield" style="min-width:250px;">Yield on stablecoin positions (% a year)</label><input type="number" id="bYield" min="0" max="50" step="0.1"><span class="muted" id="bYieldSrc"></span></div>
+            <div id="bYieldGuard"></div>
+            <div class="sub" style="margin:14px 0 2px;">Your target</div>
+            <div class="lc"><label for="pSpend" class="lg">Yearly spending once you stop work</label><input type="number" id="pSpend" min="0" step="100"><span class="muted" id="pSpendCcy"></span></div>
+            <div class="warnbox" id="spendConv" style="display:none"></div>
+            <div class="lc"><label for="pSwr" style="min-width:250px;">Withdrawal rate (% of the pot a year)</label><input type="number" id="pSwr" min="0.5" max="20" step="0.1"></div>
+            <div class="note" id="swrLine"></div>
+            <div class="lc"><label for="pAge" style="min-width:250px;">Your age now</label><input type="number" id="pAge" min="18" max="100" step="1" style="width:80px"><label for="pRet">stop work at</label><input type="number" id="pRet" min="19" max="100" step="1" style="width:80px"></div>
+            <div class="lc"><label for="pInfl" style="min-width:250px;">Prices rise (% a year)</label><input type="number" id="pInfl" min="0" max="20" step="0.1"><span class="muted">the target rises with them</span></div>
+            <div class="sumline sensitive" id="targetLine"></div>
+
+            <div class="sub" style="margin:18px 0 2px;">State pension</div>
+            <div class="lc"><label for="pPension" class="lg">State pension per month, gross, today's € (from the Segurança Social simulator)</label><input type="number" id="pPension" min="0" step="10"><span class="muted">€ a month</span><span id="pPensionTag"></span></div>
+            <div class="help" style="margin-top:2px;">Segurança Social Direta &rarr; Pensões &rarr; Simulador de Pensões. Set your future pay to zero from the age you stop work. Paid 14 times a year; assumed to keep up with prices.</div>
+            <div class="lc"><label for="pPensionAge" style="min-width:250px;">Age your state pension starts</label><input type="number" id="pPensionAge" min="67" max="75" step="1" style="width:80px"><span class="warnc" id="pPensionAgeMsg"></span></div>
+            <div class="lc"><button class="lnk big" type="button" id="estLink" aria-expanded="false">No figure yet? Make a rough estimate</button></div>
+            <div id="estBox" class="ind" style="display:none">
+                <div class="lc"><label for="eAvg" class="lg">Average yearly gross pay over your career, today's €</label><input type="number" id="eAvg" min="0" step="500"></div>
+                <div class="lc"><label for="eYears" class="lg">Years of contributions by the age you stop</label><input type="number" id="eYears" min="0" max="50" step="1" style="width:80px"></div>
+                <div class="lc"><button class="btn small" type="button" id="eUse">Use this estimate</button><span class="sub" id="eMsg"></span></div>
+            </div>
+            <div class="warnbox" id="noPension" style="display:none">No state pension is counted yet, so the target assumes you live on the pot alone.</div>
+
+            <div class="sub" style="margin:18px 0 2px;">Tax</div>
+            <div class="lc"><label class="chk" for="tTax"><input type="checkbox" id="tTax">Include tax (rough estimate)</label></div>
+            <div id="taxBox" class="ind" style="display:none">
+                <div class="lc"><label for="tYield" class="lg">Tax on interest and yield</label><input type="number" id="tYield" min="0" max="100" step="1" style="width:80px"><span class="muted">%</span></div>
+                <div class="lc"><label for="tBtc" class="lg">Tax on BTC gains (0% if held over a year)</label><input type="number" id="tBtc" min="0" max="100" step="1" style="width:80px"><span class="muted">%</span></div>
+                <div class="lc"><label for="tPension" class="lg">Income tax on the pension</label><input type="number" id="tPension" min="0" max="100" step="1" style="width:80px"><span class="muted">%</span></div>
+                <div class="lc"><label for="tHouse" class="lg">Tax on the part of the house gain not put into a new home</label><input type="number" id="tHouse" min="0" max="100" step="1" style="width:80px"><span class="muted">%</span></div>
+                <div class="help">Rough estimate. Interest and short-term gains are taxed at 28%, mostly when converted to euros. BTC held over a year is assumed tax-free. DeFi rules are unsettled. Not tax advice.</div>
+                <div class="help">BTC gains are counted from today's price, not from what you paid.</div>
+            </div>
+
+            <div class="sub" style="margin:18px 0 2px;">The home</div>
+            <div id="homeBox"></div>
+            <div class="row" style="margin-top:10px;"><button class="btn" id="bSave" type="button">Save as my starting line</button><button class="btn ghost" id="bReset" type="button">Reset to saved</button><span class="sub" id="bMsg"></span></div>
+        </div>
+        <details>
+            <summary>What every figure is based on</summary>
+            <div class="tw"><table id="inputs"></table></div>
+        </details>
+    </section>
+</div>
+
+<script>
+'use strict';
+// ── Sign-in and database calls: the shared zh-auth.js (same sign-in as every page) ──────────────
+const E = window.ZhEngine;
+
+const rpc = ZhAuth.rpc;   // signed database call; a failed call throws an Error with .status
+
+// A saved read of the positions is "x min / h / d ago"; times are shown in UTC, as the Simulator shows them.
+function ageText(iso) {
+    if (!iso) return 'time unknown';
+    const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (sec < 45) return 'just now';
+    if (sec < 3600) return Math.round(sec / 60) + ' min ago';
+    const h = sec / 3600;
+    return h < 48 ? (h < 10 ? h.toFixed(1).replace(/\.0$/, '') : Math.round(h)) + ' h ago' : Math.round(h / 24) + ' d ago';
+}
+const utcHm = iso => { if (!iso) return '?'; const d = new Date(iso); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; };
+
+// ── Live Aave read (public Arbitrum nodes; same calls as the dashboard's Loan Payoff) ──
+const ARB_RPCS = ['https://arbitrum-one.publicnode.com', 'https://arb1.arbitrum.io/rpc', 'https://1rpc.io/arb'];
+const AAVE_POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD', ARB_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+async function ethCall(to, data) {
+    let last = null;
+    for (const url of ARB_RPCS) {
+        const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 8000);
+        try {
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+                body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const j = await r.json();
+            if (j.error || typeof j.result !== 'string' || j.result.length < 66) throw new Error('empty result');
+            return j.result;
+        } catch (e) { last = e; } finally { clearTimeout(tid); }
+    }
+    throw last || new Error('rpc failed');
+}
+const words = hex => { const h = hex.slice(2), o = []; for (let i = 0; i + 64 <= h.length; i += 64) o.push(BigInt('0x' + h.slice(i, i + 64))); return o; };
+const pad = a => a.toLowerCase().replace('0x', '').padStart(64, '0');
+async function fetchAave(wallet) {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(wallet || '')) throw new Error('no wallet');
+    const [acct, reserve] = await Promise.all([ethCall(AAVE_POOL, '0xbf92857c' + pad(wallet)), ethCall(AAVE_POOL, '0x35ea6a75' + pad(ARB_USDC))]);
+    const a = words(acct), r = words(reserve);
+    if (a.length < 6 || r.length < 5) throw new Error('unexpected Aave response');
+    return { collateralUsd: Number(a[0]) / 1e8, debtUsd: Number(a[1]) / 1e8, liqThreshold: Number(a[3]) / 10000, ltv: Number(a[4]) / 10000, borrowApr: Number(r[4]) / 1e27 };
+}
+
+// ── State ──────────────────────────────────────────────────────────────────────
+const LAB_KEY = 'zh-lab-v1';
+const CCY_KEY = 'zh-ccy2';                                    // shared with the dashboard; euros unless dollars were picked
+const SCN_COLORS = ['#F0FF4D', '#3FAE2A', '#E0FFA6'];
+let src = null, state0 = null, firePlanRow = null, fx = E.EUR_USD_FALLBACK, fxLive = false, fxPickRes = null;   // fx: the one rate rule, E.pickEurUsd (live, else the server's stored rate, else the fallback)
+let ccy = 'EUR', mode = 'flat', series = 'pot', horizonYears = 20;
+let base = { invest: null, loan: null, yieldPct: null, keepHigh: null };   // null = use the saved/default figure
+let fireEdits = null;                                         // unsaved edits to withdrawal rate, ages, inflation (fire_plan column names); null = the saved plan
+let lp = {};                                                  // the Lab settings as typed (lab_state.plan shape: euros, whole percentages); includes unsaved edits
+let lpBase = {}, spendConvBase = null, spendConv = null;      // what "Reset to saved" returns to; the dollar spending converted in memory (not stored until saved)
+let saved = { invest: 0, loan: 0, yieldPct: null, keepHigh: false };    // what is saved (database or this browser)
+let labDoc = {};                                              // the last lab_state document loaded or saved: new saves merge into it
+let scenarios = [];
+let dbState = 'unknown';                                      // 'db' | 'local' — where scenarios are kept
+let chart = null;
+try { if (localStorage.getItem(CCY_KEY) === 'USD') ccy = 'USD'; } catch (e) {}
+
+const sym = c => (c || ccy) === 'EUR' ? '€' : '$';
+const disp = usd => ccy === 'EUR' ? usd / fx : usd;
+const fromDisp = v => ccy === 'EUR' ? v * fx : v;
+function fmtC(c, usd) { const v = c === 'EUR' ? usd / fx : usd, a = Math.abs(v); const s = a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : a.toFixed(0); return (v < 0 ? '-' : '') + sym(c) + s; }
+function fmtFullC(c, usd) { const v = c === 'EUR' ? usd / fx : usd; return (v < 0 ? '-' : '') + sym(c) + Math.round(Math.abs(v)).toLocaleString('en-US'); }
+const fmt = usd => fmtC(ccy, usd);
+const fmtFull = usd => fmtFullC(ccy, usd);
+// "€732k", "€36.5k": whole thousands where possible, used in the target sentence
+function fmtK(usd) { const v = disp(usd), a = Math.abs(v); return (v < 0 ? '-' : '') + sym() + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e3 ? +(a / 1e3).toFixed(1) + 'k' : Math.round(a)); }
+// The second currency, as a muted note under a headline figure (the dollars-as-a-note rule).
+const otherCcy = () => ccy === 'EUR' ? 'USD' : 'EUR';
+// Which rate it used, and how old, sits in the tooltip; only a fallback rate or one older than a day shows in the line, in violet.
+const fxTip = () => fxPickRes ? fxPickRes.tip : '';
+const fxFlag = () => fxPickRes && fxPickRes.old ? ` <span class="fxwarn">· ${fxPickRes.flag}</span>` : '';
+const usdNote = usd => `<div class="d usd sensitive" title="${fxTip()}">≈ ${fmtC(otherCcy(), usd)}${ccy === 'EUR' ? ' at today’s rate' : ''}${fxFlag()}</div>`;
+const pct = (x, d) => (x * 100).toFixed(d === undefined ? 1 : d) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o === undefined ? null : o));
+const blank = v => v === undefined || v === null || v === '' || (typeof v === 'number' && isNaN(v));
+function monthLabel(m) { const d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); }
+function ageAt(plan, m) { return plan.curAge > 0 ? plan.curAge + m / 12 : null; }
+function when(plan, m) {
+    if (m === null || m === undefined) return 'not within 40 years';
+    if (m === 0) return 'already';
+    const a = ageAt(plan, m);
+    return a !== null ? `age ${a.toFixed(a % 1 === 0 ? 0 : 1)} <small>${monthLabel(m)}</small>` : monthLabel(m);
+}
+function whenPlain(plan, m) { if (m === null || m === undefined) return 'not within 40 years'; const a = ageAt(plan, m); return a !== null ? 'age ' + Math.round(a) : monthLabel(m); }
+
+// ── Persistence: database when phase 52 is applied, otherwise this browser ────
+// Nothing here writes while the page loads. A save merges into the last document loaded (and into the
+// newest copy in the database, so a tab holding an older document can never wipe `plan` or an unknown key).
+async function loadLabState() {
+    let st = null, local = null;
+    try { local = JSON.parse(localStorage.getItem(LAB_KEY)); } catch (e) { local = null; }
+    try {
+        st = await rpc('lab_state_get'); dbState = 'db';
+        // First visit after scenarios moved to the account: carry over what this
+        // browser had saved, instead of replacing it with an empty list.
+        const dbEmpty = !st || !Array.isArray(st.scenarios) || !st.scenarios.length;
+        if (dbEmpty && local && Array.isArray(local.scenarios) && local.scenarios.length) {
+            st = Object.assign({}, local, st || {}, { scenarios: local.scenarios });
+        }
+    } catch (e) { if (e.zhEnded) throw e; dbState = 'local'; st = local; }
+    st = st && typeof st === 'object' ? st : {};
+    labDoc = clone(st);
+    scenarios = Array.isArray(st.scenarios) ? st.scenarios.slice(0, 3) : [];
+    saved.yieldPct = (st.yieldPct === null || st.yieldPct === undefined) ? null : Number(st.yieldPct);
+    saved.keepHigh = st.yieldKeepHigh === true;
+    if (st.mode === 'past' || st.mode === 'flat') mode = st.mode;
+    mcSeed = Math.max(1, Math.floor(Number(st.mcSeed)) || 1);        // older saved states have no seed: shuffle #1
+}
+// The stored shape of the Lab settings: blanks left out, everything else (including keys this page does not know) kept.
+function cleanPlan(o) { const r = {}; Object.keys(o || {}).forEach(k => { const v = o[k]; if (blank(v)) return; r[k] = v; }); return r; }
+async function writeLabState(planToWrite) {
+    let fresh = null;
+    if (dbState === 'db') { try { fresh = await rpc('lab_state_get'); } catch (e) { fresh = null; } }
+    const doc = Object.assign({}, labDoc, fresh && typeof fresh === 'object' ? fresh : {}, { version: 2, scenarios, yieldPct: saved.yieldPct, yieldKeepHigh: saved.keepHigh, mode, mcSeed });
+    if (planToWrite) doc.plan = planToWrite;
+    try { localStorage.setItem(LAB_KEY, JSON.stringify(doc)); } catch (e) {}
+    if (dbState === 'db') await rpc('lab_state_save', { p_state: doc });
+    labDoc = clone(doc);
+}
+let _saveTimer = null;
+function saveLabState() {
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(async () => {
+        try { await writeLabState(); } catch (e) { $('saveNote').textContent = 'Could not save to the database: ' + e.message; return; }
+        $('saveNote').textContent = dbState === 'db' ? 'Scenarios are saved to your account (same on phone and PC).'
+            : 'Scenarios are saved in this browser only. A one-time database update (phase 52) makes them follow you to other devices.';
+    }, 400);
+}
+
+// ── Building one projection ───────────────────────────────────────────────────
+const keepHighNow = () => base.keepHigh !== null ? base.keepHigh : saved.keepHigh;
+// The starting line is built by the engine's own startingLine, the same call the dashboard makes (engine.js), so the two
+// cannot drift: default assumptions, the owner's single yield figure if any, the yield guard (a rate above 12% falls to 8%
+// after 12 months, unless kept on purpose), the saved tax settings and the saved home sale.
+function baselineAssumptions() {
+    const inv = base.invest !== null ? base.invest : saved.invest, ln = base.loan !== null ? base.loan : saved.loan;
+    return E.startingLine(src, state0, mode, { lp, plan: curPlan(), fx, yieldPct: base.yieldPct !== null ? base.yieldPct : saved.yieldPct, keepHigh: keepHighNow(), invest: inv, loan: ln });
+}
+// A yield figure of the owner's own (as a decimal) replaces the per-platform rates.
+// The figure shown in the box (the average, to two decimals) does not count as one.
+function ownYield() { return E.ownYield(state0, src.loanSim, base.yieldPct !== null ? base.yieldPct : saved.yieldPct); }
+// The home sale as an engine event, from the five house settings (euro amounts become dollars in the engine, once, at today's rate;
+// percentages typed as 5 become 0.05). Blank age = no sale.
+const HOUSE_DEFAULTS = E.HOUSE_DEFAULTS;
+function houseEventFrom(h, plan) { return E.houseEvent(h, plan, fx, state0); }
+// A scenario = the baseline plus only the levers the owner added.
+function applyScenario(a0, plan, sc) {
+    const L = sc.levers || {};
+    const a = Object.assign({}, a0, { events: (a0.events || []).filter(ev => !(ev.type === 'houseSale' && L.house)) }), p = Object.assign({}, plan);
+    if (a0.pools) a.pools = a0.pools.map(x => Object.assign({}, x));      // a scenario never changes the starting line's own pools
+    if (L.saving) { const tot0 = a.newMoneyInvest + a.newMoneyLoan, share = tot0 > 0 ? a.newMoneyLoan / tot0 : 0; a.newMoneyLoan = L.saving.total * share; a.newMoneyInvest = L.saving.total * (1 - share); }
+    if (L.split) { const tot = a.newMoneyInvest + a.newMoneyLoan; a.newMoneyLoan = tot * L.split.toLoanPct / 100; a.newMoneyInvest = tot - a.newMoneyLoan; }
+    if (L.btc) {
+        a.btcShockPct = 0; a.btcGrowth = 0;
+        if (L.btc.preset === 'crash') a.btcShockPct = -50;
+        else if (L.btc.preset === 'rise') a.btcShockPct = 50;
+        else if (L.btc.preset === 'past') { const g = E.btcPastGrowth(src.bootstrap); a.btcGrowth = g ? g.rate : 0; }
+        else if (L.btc.preset === 'custom') a.btcGrowth = (Number(L.btc.pctPerYear) || 0) / 100;
+    }
+    if (L.sell) {
+        const m = Math.max(1, Math.round(Number(L.sell.month) || 1));
+        if (L.sell.how === 'pct') a.events.push({ month: m, type: 'sellBtc', pct: Number(L.sell.pct) || 0, to: 'loan' });
+        else a.events.push({ month: m, type: 'sellBtcRepay' });
+    }
+    if (L.realloc) a.pools = reallocView(L.realloc).map(x => {
+        const o = { name: x.name, amount: x.amount, rate: Number(x.rate) || 0, basis: x.basis, newPct: Number(x.newPct) || 0 };
+        if (x.forMonths >= 1) { o.forMonths = x.forMonths; o.thenRate = Number(x.thenRate) || 0; }   // a rate that ends
+        if (x.keepHigh) o.keepHigh = true;                                                            // kept above 12% on purpose
+        return o;
+    });
+    if (L.yields) {
+        const pts = (Number(L.yields.sleevePts) || 0) / 100;
+        a.sleeveYield = Math.max(0, a.sleeveYield + pts);
+        if (a.pools) a.pools.forEach(x => {                // the same shift on every pool rate that earns something
+            if (x.rate > 0) x.rate = Math.max(0, x.rate + pts);
+            if (x.thenRate > 0) x.thenRate = Math.max(0, x.thenRate + pts);
+        });
+        // The Aave borrow rate becomes X% after N months, for M months (0 = from then on): month N+1 is the first at the new rate.
+        if (!blank(L.yields.borrowNewPct)) {
+            const nr = Math.max(0, Number(L.yields.borrowNewPct) || 0) / 100;
+            if (Math.abs(nr - a.borrowRate) > 1e-12) {
+                const from = Math.max(0, Math.round(Number(L.yields.borrowFrom) || 0)) + 1, len = Math.max(0, Math.round(Number(L.yields.borrowFor) || 0));
+                a.borrowSteps = [{ from, rate: nr }];
+                if (len > 0) a.borrowSteps.push({ from: from + len, rate: a.borrowRate });
+            }
+        }
+    }
+    if (L.oneoff) a.events.push({ month: Math.max(1, Math.round(Number(L.oneoff.month) || 1)), type: 'cash', amount: Number(L.oneoff.amount) || 0 });
+    if (L.house) { const ev = houseEventFrom(L.house, p); if (ev) a.events.push(ev); }
+    if (L.borrow && Number(L.borrow.amount) > 0) a.events.push({ month: Math.max(1, Math.round(Number(L.borrow.month) || 1)), type: 'borrow', amount: Number(L.borrow.amount) });
+    if (L.loanLump && Number(L.loanLump.amount) > 0 && L.loanLump.target) a.events.push({ month: Math.max(1, Math.round(Number(L.loanLump.month) || 1)), type: 'loanLump', target: L.loanLump.target, amount: Number(L.loanLump.amount),
+        from: L.loanLump.from === 'outside' ? 'outside' : 'positions', keep: L.loanLump.keep === 'term' ? 'term' : 'payment' });
+    if (L.retire) {
+        if (Number(L.retire.age) > p.curAge) { p.retAge = Number(L.retire.age); p.retMonth = Math.round((p.retAge - p.curAge) * 12); }
+        if (Number(L.retire.spendEur) > 0) { p.expense = Number(L.retire.spendEur) * fx; p.fireNumber = p.swr > 0 ? p.expense / (p.swr / 100) : p.fireNumber; }
+    }
+    return { a, plan: p };
+}
+// The target in use: the saved plan, or the unsaved edits typed below. Euro amounts are converted once, here, at today's rate.
+function curPlan() {
+    const p = E.planFrom(Object.assign({}, firePlanRow, fireEdits || {}), lp, fx);
+    if (lp.spendEur !== undefined && !(Number(lp.spendEur) > 0)) { p.expense = 0; p.fireNumber = 0; }     // spending cleared: no target
+    return p;
+}
+const planReady = p => p.fireNumber > 0 && p.retMonth > 0;
+function runAll() {
+    const a0 = baselineAssumptions(), plan0 = curPlan();
+    const out = [{ id: 'base', name: mode === 'past' ? 'Past growth continues' : 'If nothing changes', color: '#ABFF1A', a: a0, plan: plan0, pr: E.project(state0, a0, plan0) }];
+    scenarios.forEach((sc, i) => { const { a, plan } = applyScenario(a0, plan0, sc); out.push({ id: sc.id, name: sc.name || ('Scenario ' + (i + 1)), color: SCN_COLORS[i % 3], a, plan, pr: E.project(state0, a, plan) }); });
+    return out;
+}
+// Old saved scenarios, converted in memory (nothing is written until something is saved): a rate change typed in points
+// becomes "the new rate, from month 1, for good"; a spending figure in dollars becomes euros at today's rate.
+function convertLegacyScenarios() {
+    const br = baselineAssumptions().borrowRate;
+    scenarios.forEach(sc => {
+        const L = sc.levers || {};
+        if (L.yields && L.yields.borrowPts !== undefined) {
+            if (blank(L.yields.borrowNewPct)) { L.yields.borrowNewPct = Math.max(0, br * 100 + (Number(L.yields.borrowPts) || 0)); L.yields.borrowFrom = 0; L.yields.borrowFor = 0; }
+            delete L.yields.borrowPts;
+        }
+        if (L.retire && L.retire.spend !== undefined) {
+            if (blank(L.retire.spendEur) && Number(L.retire.spend) > 0) L.retire.spendEur = Number(L.retire.spend) / fx;
+            delete L.retire.spend;
+        }
+    });
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+// ── The saved list of yield positions on screen (Plan 1): tag, age, headline, rows ──
+const YTAG = { live: ['Live', 'live'], measured: ['Measured', 'live'], typed: ['Typed', 'typed'], none: ['No rate', 'assume'] };
+function yieldTagHtml(r) {
+    if (r.group === 'idle') return '<span class="tag">Idle</span>';
+    if (r.group === 'other') return '<span class="tag">Held flat</span>';
+    const t = YTAG[r.source] || YTAG.none;
+    return `<span class="tag ${t[1]}" title="${esc(r.detail || '')}">${t[0]}</span>`;
+}
+function yieldAgeText(r) {
+    if (r.group !== 'earning') return r.group === 'idle' ? 'earns 0%' : '';
+    if (r.source === 'live' || r.source === 'measured') return r.rateReadAt ? 'read ' + ageText(r.rateReadAt) : '';
+    if (r.source === 'typed') return (r.typedDate ? 'typed ' + r.typedDate : 'typed') + (r.liveAprPct !== null ? ' \u00b7 live now ' + r.liveAprPct.toFixed(2) + '%' : ' \u00b7 no live rate');
+    return 'no rate known: type one in the Simulator';
+}
+const listRowOf = x => (x && x.id && state0 && state0.yieldRows) ? state0.yieldRows.find(r => r.id.toLowerCase() === String(x.id).toLowerCase()) || null : null;
+function yieldRowsHtml(s) {
+    const groups = [['earning', 'Earning'], ['idle', 'Idle dollars (counted at 0%)'], ['other', 'Other crypto (held flat, never earns)']];
+    let h = '<tr><th>Position</th><th class="n">Amount</th><th class="n">Rate a year</th><th>Where the rate comes from</th></tr>';
+    groups.forEach(([g, title]) => {
+        const rows = s.yieldRows.filter(r => r.group === g);
+        h += `<tr class="grp"><td colspan="4">${title} (${rows.length})</td></tr>`;
+        if (!rows.length) h += '<tr><td colspan="4" class="muted">None.</td></tr>';
+        rows.forEach(r => {
+            const rate = g === 'earning' ? (r.source === 'none' ? '<span class="warnc">rate needed</span>' : r.aprPct.toFixed(2) + '%') : g === 'idle' ? '0%' : '\u2014';
+            const guard = g === 'earning' && r.aboveGuard ? ` <span class="tag assume wrap">${keepHighNow() ? 'Above 12%: kept for the whole projection' : 'Above 12%: falls to 8% after 12 months'}</span>` : '';
+            h += `<tr data-id="${esc(r.id)}" data-usd="${r.amount}" data-rate="${r.aprPct === null ? '' : r.aprPct}"><td>${esc(r.label)}<small>${esc(r.platform)} \u00b7 ${esc(r.chain)}</small></td>` +
+                `<td class="n sensitive">${fmtFull(r.amount)}</td><td class="n">${rate}</td><td>${yieldTagHtml(r)} <small style="display:inline">${esc(yieldAgeText(r))}</small>${guard}</td></tr>`;
+        });
+    });
+    return h;
+}
+// "Differs from Zhodler by": how far the Simulator's live list is from the figures Zhodler stored at its last refresh. Shown only above the engine's
+// threshold (E.gapNote). Says which part the Lab itself uses (the list, for stablecoins and other crypto) and which part it does not (Zhodler's BTC and Aave loan).
+function zhodlerNote() {
+    const yi = state0.yieldInfo || {}, g = E.gapNote(yi.zhodler, E.worth(state0).pot);
+    if (!g || !g.show) return '';
+    const amt = x => `<span class="sensitive">${fmtFull(Math.abs(x))}</span>`, sgn = x => `<span class="sensitive">${x < 0 ? '−' : '+'}${fmtFull(Math.abs(x))}</span>`;
+    const cap = (src.bootstrap.scopes.total || {}).captured_at, at = cap ? new Date(cap).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+    return `<div class="${g.warn ? 'warnbox' : 'note'}" id="zhodlerNote"><b>Differs from Zhodler by ${amt(g.gap)}</b> <span class="usd sensitive" title="${fxTip()}">(≈ ${fmtFullC(otherCcy(), Math.abs(g.gap))})</span>. ` +
+        `The Simulator read your positions live at ${utcHm(yi.readAt)}; Zhodler’s figures come from its last refresh${at ? ' (' + at + ')' : ''}. ` +
+        `The Lab uses the live list for stablecoins and other crypto (${sgn(g.labPart)} of the difference) and Zhodler’s figures for BTC and the Aave loan (${sgn(g.otherPart)}).` +
+        (g.warn ? ' That is large: check that every position appears on both.' : '') +
+        (yi.stale ? ` Part of the difference may be timing: the list is ${Math.round(yi.ageHours)} hours old.` : '') + '</div>';
+}
+function renderYieldBox() {
+    const s = state0, el = $('yieldBox'), yi = s.yieldInfo || {};
+    if (s.yieldSource === 'list') {
+        const hd = E.yieldHeadline(s), earn = s.yieldRows.filter(r => r.group === 'earning');
+        const cnt = k => earn.filter(r => r.source === k).length;
+        const mix = [cnt('live') + ' live', cnt('measured') ? cnt('measured') + ' measured' : '', cnt('typed') + ' typed', cnt('none') ? cnt('none') + ' with no rate (counted at 0%)' : ''].filter(Boolean).join(', ');
+        const hours = yi.ageHours, ago = hours < 1 ? Math.max(1, Math.round(hours * 60)) + ' minutes' : (hours < 10 ? +hours.toFixed(1) : Math.round(hours)) + ' hours';
+        el.innerHTML = `<div class="yhead sensitive" id="yieldHead"><b>${hd.title}</b>${ccy === 'EUR' ? ` <span class="usd">\u2248 ${fmtC('EUR', hd.dollarMoney)}</span>` : ''}</div>` +
+            `<div class="sub sensitive" id="yieldSub">${hd.sub}</div>` +
+            `<div class="note" id="yieldRead"><span class="tag live">Live</span> Positions read at ${utcHm(yi.readAt)} (${ageText(yi.readAt)}), from the list the Simulator saves. Rates: ${mix}.</div>` + zhodlerNote() +
+            (yi.stale ? `<div class="warnbox" id="yieldStale">These positions were read ${ago} ago. The Simulator saves a new list each time it loads: open it to refresh them. Every figure here still uses this older list.</div>` : '') +
+            `<details id="yieldRows"><summary>Your positions (${s.yieldRows.filter(r => r.group === 'earning' || r.group === 'idle' || r.group === 'other').length})</summary><div class="tw yrows"><table>${yieldRowsHtml(s)}</table></div></details>`;
+    } else {
+        const why = yi.reason === 'origin' || yi.reason === 'malformed' ? ` A saved list was found but not used: ${esc(yi.why)}.` : '';
+        el.innerHTML = `<div class="note" id="yieldNote"><span class="tag assume">Typed, not live</span> Your stablecoin amounts come from your accounts (a copy that can be up to about 12 hours old) and the rates are the ones you typed.${why} The live list appears here once the Simulator has saved one.</div>`;
+    }
+}
+function renderMoneyBox() {
+    const a = baselineAssumptions();
+    $('moneyBox').innerHTML = `<div class="sumline sensitive" id="newMoneyLine"><b>New money each month:</b> ${fmtFull(a.newMoneyInvest)} into investments + ${fmtFull(a.newMoneyLoan)} to the Aave loan</div>` +
+        `<div class="note" id="bankLine">Bank payments: paid from salary inside each loan</div>`;
+}
+// Twelve months of a line with the money flows kept (BTC on its stated path, no luck): the one run behind the borrowing-cost line
+// and the "where the change comes from" table, so the two always agree.
+function flowRun(a) { return E.simulate(state0, Object.assign({}, a, { btcZ: 0, flows: true, horizonMonths: 12 })); }
+// What the stablecoin positions earn against what the Aave loan costs over the next 12 months, from the starting line's own run.
+function renderCarry() {
+    const s = state0, el = $('carryBox'), hasLoan = s.aaveDebt > 0, hasPos = s.sleeves > 0;
+    if (!hasLoan && !hasPos) { el.innerHTML = ''; return; }
+    const o = flowRun(baselineAssumptions()), T = E.flowTotals(o, 1, 12), earn = T.yield, cost = -T.aaveInterest;
+    const amt = usd => `<span class="sensitive">${fmtFull(usd)}</span>`;
+    const note = usd => ` <span class="usd sensitive" title="${fxTip()}">(≈ ${fmtFullC(otherCcy(), usd)})</span>`;
+    let h;
+    if (hasLoan && hasPos) {
+        const gap = Math.abs(cost - earn), costs = cost > earn;
+        h = `<div class="sumline" id="carryLine"><b>Next 12 months:</b> your stablecoin positions earn about ${amt(earn)}; the Aave loan costs about ${amt(cost)} in interest. ` +
+            (costs ? `<b class="neg">The loan costs about ${amt(gap)} more than the positions earn</b>` : `<b class="pos">The positions earn about ${amt(gap)} more than the loan costs</b>`) + note(gap) + '.' + fxFlag() +
+            (s.sleeves < s.aaveDebt ? ` Your positions (${amt(s.sleeves)}) are smaller than the loan (${amt(s.aaveDebt)}).` : '') + `</div>` +
+            `<div class="note" id="carryNote">Follows your plan month by month (repayments, new money, today’s rates), so it differs a little from a plain “balance × rate”. This month: <span class="sensitive">+${fmtFull(o.flows.yield[1])} earned, −${fmtFull(-o.flows.aaveInterest[1])} interest</span>.</div>`;
+    } else if (hasLoan) {
+        h = `<div class="sumline" id="carryLine">Nothing is in stablecoin positions, so nothing offsets the loan’s interest of about ${amt(cost)}${note(cost)}.${fxFlag()}</div>`;
+    } else {
+        h = `<div class="sumline" id="carryLine">No Aave loan: your stablecoin positions earn about ${amt(earn)} over the next 12 months${note(earn)}.${fxFlag()}</div>`;
+    }
+    el.innerHTML = h;
+}
+function renderStand() {
+    const s = state0, w = E.worth(s), pot = w.pot, listOn = s.yieldSource === 'list';
+    const tl = s.loans.reduce((t, l) => t + l.balance, 0) + s.otherDebt;
+    const k = (label, val, sub, cls) => `<div class="kpi"><div class="k">${label}</div><div class="v sensitive ${cls || ''}">${val}</div><div class="d">${sub || ''}</div></div>`;
+    $('standKpis').innerHTML =
+        k('Investable pot', fmt(pot), listOn ? 'BTC + stablecoin positions + other crypto + fund, minus the Aave loan' : 'BTC + stablecoin positions + fund, minus the Aave loan') +
+        k('Net worth without the home', fmt(w.netWorthExHome), 'everything you own minus everything you owe, leaving out the home and its loan') +
+        k('Net worth with the home', fmt(w.netWorth), `adds your half of the home (${fmt(w.home)}) minus the home loan (${fmt(w.homeLoan)})`) +
+        k('BTC', fmt(s.btcQty * s.btcPrice), `${s.btcQty.toFixed(4)} BTC at $${Math.round(s.btcPrice).toLocaleString('en-US')}`) +
+        k('Stablecoin positions', fmt(s.sleeves), `earning about ${pct(baselineAssumptions().sleeveYield)} a year`) +
+        (listOn ? k('Other crypto', fmt(s.otherCrypto), 'ETH, reward tokens and small balances: in your pot, held flat, never earning') : '') +
+        k('Aave loan', fmt(-s.aaveDebt), `costing ${pct(baselineAssumptions().borrowRate)} a year`, 'neg') +
+        k('Bank loans', fmt(-tl), s.loans.map(l => esc(l.label) + ' ' + l.monthsLeft + ' mo').join(' · '), 'neg');
+    renderYieldBox(); renderMoneyBox();
+    const liq = E.liquidationPrice(s);
+    if (liq) {
+        const drop = liq / s.btcPrice - 1;
+        const a = baselineAssumptions();
+        const odds = E.touchOdds(drop, 12, a.btcVol, a.btcGrowth), in10 = Math.round(odds * 10);
+        const oddsTxt = in10 >= 10 ? 'close to certain' : in10 <= 0 ? 'under 1 in 10' : `about ${in10} in 10`;
+        const cls = odds >= 0.2 ? 'warnbox' : 'note';
+        $('liqBox').innerHTML = `<div class="${cls}"><b>The Aave loan is closed by force if BTC falls to $${Math.round(liq).toLocaleString('en-US')}</b> ` +
+            `(${pct(drop, 0)} from today). BTC would be sold to repay it, with a ${pct(E.AAVE_LIQ_PENALTY, 0)} penalty. ` +
+            `With BTC's usual swings (${pct(E.BTC_VOL, 0)} a year), a fall of that size at some point in the next 12 months is <b>${oddsTxt}</b>. ` +
+            `Every repayment lowers that price; clearing the loan removes it.</div>`;
+    } else $('liqBox').innerHTML = '';
+    renderCarry();
+    $('asOf').textContent = 'figures from your accounts, refreshed ' + new Date((src.bootstrap.scopes.total || {}).captured_at || Date.now()).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderAnswer(runs) {
+    const b = runs[0], pr = b.pr, plan = b.plan, need = E.solveSaving(state0, b.a, plan), g = E.solveBtcGrowth(state0, b.a, plan);
+    const forced = pr.low.liqMonth !== null ? ` (loan closed by force, ${monthLabel(pr.low.liqMonth)})` : '';
+    const fireMs = [pr.fire.low, pr.fire.mid, pr.fire.high];
+    // The third way to get there: one yield on all the dollar money. 'none' (nothing for a yield to work on) shows no line.
+    const sy = E.solveYield(state0, b.a, plan), YTIP = 'one yield on all your dollar money, idle dollars included, held for the whole projection; everything else unchanged';
+    const yLine = sy.status === 'solved' ? `<br><span title="${YTIP}">or your stablecoin positions earning <b>${pct(sy.rate)} a year</b> (today ${pct(b.a.sleeveYield)})</span>` + (sy.rate > E.YIELD_GUARD.threshold + 1e-9 ? ` <span class="warnc" title="${esc(E.YIELD_GUARD_NOTE)}">above 12%: rates this high rarely last</span>` : '')
+        : sy.status === 'unreachable' ? `<br><span title="${YTIP}">or no yield up to 60% a year is enough</span>`
+        : sy.status === 'already' ? `<br><span title="${YTIP}">or even with no yield</span>` : '';
+    const early = fireMs.filter(x => x !== null).length ? Math.min(...fireMs.filter(x => x !== null)) : null;
+    const box = (k, v, d, note) => `<div class="box"><div class="k">${k}</div><div class="v sensitive">${v}</div>${note || ''}<div class="d">${d}</div></div>`;
+    const tgt = E.targetToday(plan);
+    $('ansTitle').textContent = mode === 'past' ? 'Where this leads if the past repeats' : 'Where this leads if nothing changes';
+    $('ansSub').textContent = mode === 'past'
+        ? `BTC keeps growing ${pct(b.a.btcGrowth, 0)} a year (its rate since Aug 2023) and the house ${pct(b.a.houseGrowth, 1)} a year. An optimistic reading.`
+        : 'BTC and the house stay at today’s value. Loans follow their schedule, new money and today’s rates continue.';
+    $('answer').innerHTML =
+        box(`Investable pot at ${plan.retAge || 'retirement'}`, fmt(pr.atRet.mid), `if BTC does badly: ${fmt(pr.atRet.low)}${forced}<br>if BTC does well: ${fmt(pr.atRet.high)}<br>your target then: ${fmt(pr.atRet.target)}`, usdNote(pr.atRet.mid)) +
+        box('You reach your target', whenPlain(plan, pr.fire.mid), early !== null && early !== pr.fire.mid ? `earliest of the three cases: ${whenPlain(plan, early)}` : `target: ${fmt(tgt)} a year-${new Date().getFullYear()} money, rising ${pct(plan.inflation)} a year`) +
+        box(`To reach it by ${plan.retAge || 'then'} you would need`, need === null ? `more than ${fmt(100000)}/mo` : `${fmt(need)}/mo`, `of new money (today: ${fmt(b.a.newMoneyInvest + b.a.newMoneyLoan)}/mo)` + (g !== null ? `<br>or BTC growing ${pct(g, 0)} a year` : '') + yLine, need === null ? '' : usdNote(need)) +
+        box('Aave loan repaid', pr.mid.aaveClearMonth === null ? 'not within 40 years' : whenPlain(plan, pr.mid.aaveClearMonth), pr.mid.aaveClearMonth ? monthLabel(pr.mid.aaveClearMonth) + ` at ${fmt(b.a.newMoneyLoan)}/mo` : (b.a.newMoneyLoan > 0 ? '' : 'nothing is being repaid, so it grows with interest'));
+}
+
+function renderChart(runs) {
+    const H = horizonYears * 12, b = runs[0];
+    const labels = [], idx = [];
+    for (let m = 0; m <= H; m += 3) { idx.push(m); labels.push(m); }
+    const pick = arr => idx.map(m => disp(arr[m]));
+    const ds = [];
+    ds.push({ label: 'BTC does well (1 in 10)', data: pick(b.pr.high[series]), borderColor: 'rgba(171,255,26,.45)', borderWidth: 1.2, borderDash: [5, 4], pointRadius: 0, fill: false });
+    ds.push({ label: b.name, data: pick(b.pr.mid[series]), borderColor: '#ABFF1A', borderWidth: 2.6, pointRadius: 0, fill: false });
+    ds.push({ label: 'BTC does badly (1 in 10)', data: pick(b.pr.low[series]), borderColor: 'rgba(247,31,139,.75)', borderWidth: 1.2, borderDash: [5, 4], pointRadius: 0, fill: false });
+    runs.slice(1).forEach(r => ds.push({ label: r.name, data: pick(r.pr.mid[series]), borderColor: r.color, borderWidth: 2.2, pointRadius: 0, fill: false }));
+    if (series === 'pot' && E.targetToday(b.plan) > 0) ds.push({ label: 'Your target if you stopped then (rising with prices)', data: idx.map(m => disp(b.pr.target(m))), borderColor: '#9D7BFF', borderWidth: 1.2, borderDash: [2, 4], pointRadius: 0, fill: false });
+    // Keep a runaway good case from flattening everything else: cap the axis at 1.6x the tallest solid line or the target.
+    const solidMax = Math.max(...ds.filter(d => !(d.borderDash && d.label.startsWith('BTC does well'))).flatMap(d => d.data));
+    const yMax = solidMax > 0 ? solidMax * 1.25 : undefined;
+    const tick = '#a3a3a3', grid = 'rgba(255,255,255,.06)';
+    if (chart) chart.destroy();
+    chart = new Chart($('chart'), { type: 'line', data: { labels, datasets: ds },
+        options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { color: tick, boxWidth: 16, boxHeight: 2, font: { size: 11.5 } } },
+                tooltip: { callbacks: { title: it => { const m = it[0].parsed.x !== undefined ? labels[it[0].dataIndex] : 0; const a = ageAt(b.plan, m); return monthLabel(m) + (a !== null ? ' · age ' + a.toFixed(1) : ''); },
+                                        label: c => ` ${c.dataset.label}: ${sym()}${Math.round(c.parsed.y).toLocaleString('en-US')}` } } },
+            scales: { x: { ticks: { color: tick, maxTicksLimit: 11, font: { size: 11 }, callback: (v, i) => { const m = labels[i]; if (m % 12) return ''; const a = ageAt(b.plan, m); return a !== null ? Math.round(a) : (new Date().getFullYear() + m / 12); } },
+                           title: { display: true, text: b.plan.curAge > 0 ? 'your age' : 'year', color: tick, font: { size: 11 } }, grid: { color: grid } },
+                      y: { max: yMax, beginAtZero: true, ticks: { color: tick, font: { size: 11 }, callback: v => sym() + (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(0) + 'k' : v) }, grid: { color: grid } } } } });
+    const off = Math.max(...pick(b.pr.high[series])) > (yMax || Infinity);
+    $('chartNote').textContent = off ? 'The "does well" line runs off the top of the chart; its values are in the table.' : '';
+}
+
+function renderResults(runs) {
+    const plan = runs[0].plan, y5 = 60;
+    const head = `<tr><th></th><th class="n">Pot in 5 years</th><th class="n">Pot at ${plan.retAge || 'retirement'}</th><th class="n">Net worth at ${plan.retAge || 'retirement'}</th><th>You reach your target</th><th>Aave loan repaid</th><th>Loan closed by force?</th></tr>`;
+    const rows = runs.map(r => {
+        const pr = r.pr, rm = pr.retMonth;
+        const lo = (a, c) => `<small>badly ${fmt(a)} &middot; well ${fmt(c)}</small>`;
+        const bad = pr.mid.liqMonth !== null ? `<span class="neg">yes, on this path: ${monthLabel(pr.mid.liqMonth)}</span>`
+            : pr.low.liqMonth !== null ? `only if BTC does badly<small>${monthLabel(pr.low.liqMonth)}</small>`
+            : (pr.low.aaveClearMonth === 0 ? 'no loan' : 'no, even if BTC does badly');
+        const retNote = r.plan.retAge !== plan.retAge ? `<small>at ${r.plan.retAge}</small>` : '';
+        const hi = (pr.mid.guarded || []).length || (pr.mid.keptHigh || []).length;
+        const hiMark = hi ? `<small class="warnc" title="${esc((pr.mid.guarded || []).length ? E.YIELD_GUARD_NOTE : 'Kept on purpose: this row keeps the rate for the whole projection.')}">uses a rate above 12%</small>` : '';
+        return `<tr><td><span class="dot" style="background:${r.color}"></span><b>${esc(r.name)}</b>${hiMark}</td>` +
+            `<td class="n sensitive">${fmt(pr.mid.pot[y5])}${lo(pr.low.pot[y5], pr.high.pot[y5])}</td>` +
+            `<td class="n sensitive">${fmt(pr.atRet.mid)}${lo(pr.atRet.low, pr.atRet.high)}${retNote}</td>` +
+            `<td class="n sensitive">${fmt(pr.mid.netWorth[rm])}${lo(pr.low.netWorth[rm], pr.high.netWorth[rm])}</td>` +
+            `<td>${when(r.plan, pr.fire.mid)}</td>` +
+            `<td>${pr.mid.aaveClearMonth === null ? 'not within 40 years' : pr.mid.aaveClearMonth === 0 ? 'no loan' : when(r.plan, pr.mid.aaveClearMonth)}</td>` +
+            `<td>${bad}</td></tr>`;
+    }).join('');
+    $('results').innerHTML = head + rows;
+    $('resultsNote').innerHTML = 'Large figure: BTC follows the path named in that row. Small figures: the same row if BTC does badly or well (the 1-in-10 outcomes on either side, sized from ' + E.BTC_VOL_SOURCE + '). ' +
+        'A forced close costs most of the BTC, but it also ends the loan, its interest and its repayments, and that money is invested instead. That is why "badly" can end up close to the main figure when BTC is assumed flat: a flat BTC with a loan against it slowly loses to the loan\u2019s interest.';
+}
+
+// ── Where the next 12 months' change comes from: the starting line (or a scenario) for 12 months, split by cause ──
+// The same run as the borrowing-cost line (flowRun), so its yield and interest rows are that line's figures; the End row is the
+// same pot[12] the main chart shows. Bars: lime for gains, pink for losses, all on one scale.
+let wfPick = 'base';
+function renderWaterfall(runs) {
+    const sel = $('wfWho');
+    if (!runs.some(r => r.id === wfPick)) wfPick = 'base';
+    $('wfWhoRow').style.display = runs.length > 1 ? '' : 'none';
+    sel.innerHTML = runs.map(r => `<option value="${esc(r.id)}"${r.id === wfPick ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
+    const r = runs.find(x => x.id === wfPick), a = r.a, o = flowRun(a), T = E.flowTotals(o, 1, 12), yi = state0.yieldInfo || {};
+    const sg = v => (v < 0 ? '−' : '+') + fmtFull(Math.abs(v));
+    const nz = v => Math.abs(v) >= 0.5;
+    const rows = [];                                           // [label, value, note]
+    const flat = !nz(T.btcMove);
+    rows.push(['BTC price moves', T.btcMove, flat ? 'BTC held at today’s price' : `BTC from $${Math.round(o.btcPrice[0]).toLocaleString('en-US')} to $${Math.round(o.btcPrice[12]).toLocaleString('en-US')}`, flat]);
+    const taxOn = !!(a.tax && a.tax.enabled);
+    const ytag = yi.source === 'list' ? (yi.stale ? `<span class="tag assume wrap">rates from a list read ${Math.round(yi.ageHours)} h ago</span>` : '<span class="tag live">Live rates</span>') : '<span class="tag assume">Typed, not live</span>';
+    rows.push(['Yield on stablecoin positions', T.yield, (taxOn ? 'after tax ' : '') + ytag]);
+    if (nz(T.fund)) rows.push(['Fund growth', T.fund]);
+    if (state0.aaveDebt > 0 || nz(T.aaveInterest)) rows.push(['Aave loan interest', T.aaveInterest]);
+    if (nz(T.moneyIn)) rows.push(['Money you put in', T.moneyIn, `${fmtFull(a.newMoneyInvest + a.newMoneyLoan)} a month: ${fmtFull(a.newMoneyInvest)} into investments, ${fmtFull(a.newMoneyLoan)} to the Aave loan`]);
+    if (nz(T.oneOff)) rows.push(['One-off amounts', T.oneOff]);
+    if (nz(T.loanLump)) rows.push(['Lump sums off loans', T.loanLump]);
+    if (nz(T.btcSale)) rows.push(['BTC sold (tax)', T.btcSale]);
+    if (nz(T.homeSale)) rows.push(['Home sale', T.homeSale]);
+    if (nz(T.forcedClose)) rows.push([o.liqMonth !== null && o.liqMonth <= 12 ? `Loan closed by force (${monthLabel(o.liqMonth)})` : 'Loan closed by force', T.forcedClose]);
+    const scale = Math.max(1, ...rows.map(x => Math.abs(x[1])));
+    const usd = v => `<small class="usd sensitive" title="${fxTip()}">≈ ${fmtFullC(otherCcy(), v)}</small>`;
+    let h = `<tr class="edge"><td class="l"><b>Pot today</b></td><td class="n sensitive"><b>${fmtFull(o.pot[0])}</b>${usd(o.pot[0])}</td></tr>`;
+    rows.forEach(([label, v, note, flatNote]) => {
+        const bar = nz(v) ? `<div class="wfbar${v < 0 ? ' loss' : ''}" style="width:${Math.max(1, Math.round(Math.abs(v) / scale * 100))}%"></div>` : '';
+        const amount = flatNote ? `${fmtFull(0)}` : sg(v);
+        h += `<tr><td class="l">${label}${note ? `<small>${note}</small>` : ''}${bar}</td><td class="n sensitive ${flatNote || !nz(v) ? '' : v < 0 ? 'neg' : 'pos'}">${amount}</td></tr>`;
+    });
+    h += `<tr class="edge end"><td class="l"><b>Pot in 12 months</b><small>the same figure as the main chart at ${monthLabel(12)}</small></td><td class="n sensitive" id="wfEnd"><b>${fmtFull(o.pot[12])}</b>${usd(o.pot[12])}</td></tr>`;
+    $('wf').innerHTML = h;
+}
+
+const LEVERS = {
+    saving: { title: 'Save more or less', init: a => ({ total: Math.round(a.newMoneyInvest + a.newMoneyLoan) }) },
+    btc:    { title: 'BTC price', init: () => ({ preset: 'crash', pctPerYear: 10 }) },
+    split:  { title: 'Split new money: loan vs investing', init: a => { const t = a.newMoneyInvest + a.newMoneyLoan; return { toLoanPct: t > 0 ? Math.round(a.newMoneyLoan / t * 100) : 0 }; } },
+    realloc: { title: 'Reallocate the stablecoin positions', init: () => ({ total: state0.sleeves, pools: E.defaultPools(state0, src.loanSim) }) },
+    sell:   { title: 'Sell BTC to pay down the loan', init: () => ({ how: 'clear', pct: 25, month: 1 }) },
+    yields: { title: 'Rates change', init: a => ({ sleevePts: -2, borrowNewPct: a.borrowRate * 100, borrowFrom: 12, borrowFor: 0 }) },
+    oneoff: { title: 'A one-off amount', init: () => ({ amount: 5000, month: 6 }) },
+    borrow: { title: 'Borrow more against your BTC', init: () => ({ amount: 0, month: 1 }) },
+    loanLump: { title: 'Pay a lump sum off a loan', init: () => { const t = lumpTargets(); return { amount: 0, month: 6, target: t.length ? t[0].key : '', from: 'positions', keep: 'payment' }; } },
+    retire: { title: 'Stop work at a different age, or spend differently', init: (a, p) => ({ age: p.retAge, spendEur: Math.round(p.expense / fx * 100) / 100 }) },
+    house:  { title: 'Sell or downsize the home', init: (a, p) => {
+        const o = { houseSaleAge: Number(lp.houseSaleAge) > 0 ? Number(lp.houseSaleAge) : (p.retAge || Math.ceil(p.curAge) + 1) };
+        ['houseSalePriceShare', 'houseCostBasisShare', 'houseSaleCostsPct', 'houseReinvestPct'].forEach(k => { if (!blank(lp[k])) o[k] = lp[k]; });
+        return o; } },
+};
+// The loans a lump sum can go to: the Aave loan (when there is one), then every loan with a payment schedule (state.loans). A loan with no
+// payment schedule sits in otherDebt and is not listed: paying it early would only move money out of the pot.
+function lumpTargets() {
+    const t = [];
+    if (state0.aaveDebt > 0) t.push({ key: 'aave', name: 'The Aave loan', aave: true });
+    state0.loans.forEach(l => t.push({ key: l.label, name: l.label, aave: false }));
+    return t;
+}
+function leverHtml(sc, key, a0) {
+    if (!LEVERS[key] || !sc.levers[key] || typeof sc.levers[key] !== 'object') return '';        // a saved change this page does not know (a newer page saved it) is skipped, and kept as it is
+    const v = sc.levers[key], id = `${sc.id}-${key}`, set = (f, ex) => `onchange="setLever('${sc.id}','${key}','${f}',${ex || 'this.value'})"`;
+    let body = '';
+    if (key === 'saving') {
+        const max = Math.max(5000, Math.round(disp(v.total) * 2 / 500) * 500);
+        body = `<div class="lc"><input type="range" min="0" max="${max}" step="50" value="${Math.round(disp(v.total))}" oninput="this.nextElementSibling.textContent='${sym()}'+Number(this.value).toLocaleString('en-US')+'/mo'" ${set('total', 'fromDisp(Number(this.value))')}><b>${sym()}${Math.round(disp(v.total)).toLocaleString('en-US')}/mo</b></div>` +
+            `<div class="help">Total new money each month (starting line: ${fmt(a0.newMoneyInvest + a0.newMoneyLoan)}). The split between the loan and investing stays as it is.</div>`;
+    } else if (key === 'btc') {
+        const g = E.btcPastGrowth(src.bootstrap);
+        const o = (val, txt) => `<option value="${val}"${v.preset === val ? ' selected' : ''}>${txt}</option>`;
+        body = `<div class="lc"><select ${set('preset')}>${o('crash', 'Falls 50% over a year, then stays')}${o('flat', 'Stays at today’s price')}${o('rise', 'Rises 50% over a year, then stays')}${o('past', `Keeps its past rate (${g ? pct(g.rate, 0) : '?'} a year)`)}${o('custom', 'My own figure…')}</select>` +
+            (v.preset === 'custom' ? `<input type="number" step="1" min="-90" max="300" value="${v.pctPerYear}" ${set('pctPerYear', 'Number(this.value)')}><label>% a year</label>` : '') + `</div>`;
+    } else if (key === 'split') {
+        body = `<div class="lc"><input type="range" min="0" max="100" step="5" value="${v.toLoanPct}" oninput="this.nextElementSibling.textContent=this.value+'% to the loan'" ${set('toLoanPct', 'Number(this.value)')}><b>${v.toLoanPct}% to the loan</b></div>` +
+            `<div class="help">The rest goes into the stablecoin positions. Once the loan is repaid, all of it is invested.</div>`;
+    } else if (key === 'realloc') {
+        body = reallocHtml(sc, a0);
+    } else if (key === 'sell') {
+        const o = (val, txt) => `<option value="${val}"${v.how === val ? ' selected' : ''}>${txt}</option>`;
+        body = `<div class="lc"><select ${set('how')}>${o('clear', 'Just enough to clear the loan')}${o('pct', 'A share of my BTC')}</select>` +
+            (v.how === 'pct' ? `<input type="number" min="1" max="100" step="1" value="${v.pct}" ${set('pct', 'Number(this.value)')}><label>% of my BTC</label>` : '') +
+            `<label>in</label><input type="number" min="1" max="480" step="1" value="${v.month}" ${set('month', 'Number(this.value)')} style="width:80px"><label>months from now</label></div>` +
+            `<div class="help">Sold at that month's price on the scenario's BTC path. Proceeds repay the loan; anything left over is invested.</div>`;
+    } else if (key === 'yields') {
+        body = `<div class="lc"><label>Yield on stablecoin positions</label><input type="number" step="0.5" min="-20" max="20" value="${v.sleevePts}" ${set('sleevePts', 'Number(this.value)')}><label>points (now ${pct(a0.sleeveYield)})</label></div>` +
+            `<div class="lc"><label>Aave borrow rate becomes</label><input type="number" step="0.1" min="0" max="50" style="width:80px" value="${blank(v.borrowNewPct) ? '' : +Number(v.borrowNewPct).toFixed(2)}" ${set('borrowNewPct', 'Number(this.value)')}>` +
+            `<label>% in</label><input type="number" step="1" min="0" max="480" style="width:70px" value="${blank(v.borrowFrom) ? 0 : v.borrowFrom}" ${set('borrowFrom', 'Number(this.value)')}>` +
+            `<label>months, for</label><input type="number" step="1" min="0" max="480" style="width:70px" value="${blank(v.borrowFor) ? 0 : v.borrowFor}" ${set('borrowFor', 'Number(this.value)')}>` +
+            `<label>months (0 = from then on)</label></div>` +
+            `<div class="help">Today: ${pct(a0.borrowRate)} (${a0.borrowRateLive ? 'live' : 'assumed, Aave could not be reached'}). A higher rate makes the loan grow faster when it is not repaid, so a forced close can come sooner. The BTC price that triggers it today does not change.</div>` +
+            (a0.pools || (sc.levers || {}).realloc ? `<div class="help">The yield change is added to every platform that earns something. Idle balances stay at 0%.</div>` : '');
+    } else if (key === 'oneoff') {
+        body = `<div class="lc"><input type="number" step="500" value="${Math.round(disp(v.amount))}" ${set('amount', 'fromDisp(Number(this.value))')}><label>${sym()} in</label><input type="number" min="1" max="480" step="1" value="${v.month}" ${set('month', 'Number(this.value)')} style="width:80px"><label>months from now</label></div>` +
+            `<div class="help">A positive figure is money coming in (a bonus); a negative one is a big expense paid out of the stablecoin positions.</div>`;
+    } else if (key === 'retire') {
+        const plan0 = curPlan();
+        body = `<div class="lc"><label>Stop work at</label><input type="number" min="${Math.ceil(plan0.curAge) + 1}" max="90" step="1" value="${v.age}" ${set('age', 'Number(this.value)')} style="width:80px">` +
+            `<label>and spend</label><input type="number" min="0" step="100" value="${Math.round(Number(v.spendEur) || 0)}" ${set('spendEur', 'Number(this.value)')}><label>€ a year</label></div>` +
+            `<div class="help">${E.targetToday(plan0) !== plan0.expense / (plan0.swr / 100) ? 'The target is worked out as in your starting line: yearly spending ÷ ' + plan0.swr + '% (your withdrawal rate), with your state pension taken into account.' : 'The target is yearly spending divided by ' + plan0.swr + '% (your withdrawal rate).'}</div>`;
+    } else if (key === 'house') {
+        body = houseFieldsHtml(sc.id, v, false);
+    } else if (key === 'borrow') {
+        const off = !(state0.aaveDebt > 0) || !(state0.aaveLtv > 0) ? ' disabled' : '';
+        body = `<div class="lc"><label>Borrow</label><input type="number" min="0" step="500" value="${Math.round(disp(Number(v.amount) || 0))}"${off} ${set('amount', 'Math.max(0, fromDisp(Number(this.value)))')}><label>${sym()} in</label>` +
+            `<input type="number" min="1" max="480" step="1" value="${v.month}"${off} ${set('month', 'Number(this.value)')} style="width:80px"><label>months from now; the money goes into your stablecoin positions.</label></div>` +
+            `<div class="lres" id="${id}-res"></div>`;
+    } else if (key === 'loanLump') {
+        const T = lumpTargets(), isAave = v.target === 'aave', known = T.some(x => x.key === v.target);
+        const opt = x => `<option value="${esc(x.key)}"${v.target === x.key ? ' selected' : ''}>${esc(x.name)}</option>`;
+        const fromOpt = (val, txt) => `<option value="${val}"${v.from === val ? ' selected' : ''}>${txt}</option>`;
+        const rd = (val, txt) => `<label class="rd"><input type="radio" name="${id}-keep" value="${val}"${(v.keep === 'term' ? 'term' : 'payment') === val ? ' checked' : ''} onchange="setLever('${sc.id}','${key}','keep','${val}')">${txt}</label>`;
+        body = T.length ? `<div class="lc"><label>Pay</label><input type="number" min="0" step="500" value="${Math.round(disp(Number(v.amount) || 0))}" ${set('amount', 'Math.max(0, fromDisp(Number(this.value)))')}><label>${sym()} off</label>` +
+            `<select ${set('target')}>${known ? '' : '<option value="" selected>(choose a loan)</option>'}${T.map(opt).join('')}</select>` +
+            `<label>in</label><input type="number" min="1" max="480" step="1" value="${v.month}" ${set('month', 'Number(this.value)')} style="width:80px"><label>months from now, from</label>` +
+            `<select ${set('from')}>${fromOpt('positions', 'my stablecoin positions')}${fromOpt('outside', 'money from outside (a bonus, savings)')}</select></div>` +
+            (known && !isAave ? `<div class="lc">${rd('payment', 'Keep the payment, finish sooner')}${rd('term', 'Keep the end date, lower the payment')}</div>` : '') +
+            `<div class="lres" id="${id}-res"></div>` +
+            `<div class="help">Loans with no payment schedule, such as a 0% loan with no payments, are not listed: paying them early would only move money out of your pot. Any early-repayment fee is not included. Paid after that month’s normal payment.</div>`
+            : `<div class="help">No loan was found to pay off: the Aave loan is gone and no bank loan has a payment schedule.</div>`;
+    }
+    return `<div class="lever" id="${id}"><div class="lt"><b>${LEVERS[key].title}</b><button class="x" title="Remove this change" onclick="removeLever('${sc.id}','${key}')">&times;</button></div>${body}</div>`;
+}
+// ── Reallocate the stablecoin positions ──────────────────────────────────────
+// A scenario keeps its pools together with the positions total they were typed
+// against. If the real total has moved since, every amount moves with it, so the
+// mix the owner chose is kept and the table still adds up.
+const MAX_POOLS = 8;
+function reallocView(L) {
+    const k = L && L.total > 0 ? state0.sleeves / L.total : 1;
+    return ((L && L.pools) || []).map(x => Object.assign({}, x, { amount: Math.max(0, Number(x.amount) || 0) * k }));
+}
+function reallocOf(id) { const sc = scenarios.find(x => x.id === id); return sc && sc.levers && sc.levers.realloc ? { sc, L: sc.levers.realloc } : null; }
+function reallocRebase(L) { L.pools = reallocView(L); L.total = state0.sleeves; }
+function reallocSummary(sc, a0, note) {
+    const P = reallocView(sc.levers.realloc), tot = state0.sleeves;
+    const alloc = P.reduce((t, x) => t + x.amount, 0), left = Math.max(0, tot - alloc);
+    const blend = tot > 0 ? P.reduce((t, x) => t + x.amount * E.poolApr(x), 0) / tot : 0;
+    const share = Math.round(P.reduce((t, x) => t + (Number(x.newPct) || 0), 0) * 10) / 10, idle = Math.round((100 - share) * 10) / 10;
+    const ends = P.filter(x => x.forMonths >= 1);
+    return `Allocated <b class="sensitive">${fmtFull(alloc)}</b> of <span class="sensitive">${fmtFull(tot)}</span>` +
+        (Math.round(disp(left)) >= 1 ? ` &middot; <span class="warnc"><span class="sensitive">${fmtFull(left)}</span> not allocated, earning 0%</span>` : '') +
+        `<br>Earning <b>${pct(blend, 2)}</b> a year overall${ends.length ? ' today' : ''} (starting line: ${pct(a0.sleeveYield, 2)})` +
+        (ends.length ? `<br>Rates that end: ${ends.map(x => `${esc(x.name || 'unnamed')} after ${x.forMonths} ${x.forMonths === 1 ? 'month' : 'months'}, then ${+((Number(x.thenRate) || 0) * 100).toFixed(2)}%`).join(' &middot; ')}` : '') +
+        `<br>New money: <b>${share}%</b> assigned` + (idle > 0 ? ` &middot; <span class="warnc">${idle}% left idle at 0%</span>` : '') +
+        (note ? `<br><span class="warnc">${note}</span>` : '');
+}
+function reallocHtml(sc, a0) {
+    const P = reallocView(sc.levers.realloc), id = sc.id;
+    const ev = (i, f) => `onchange="setPool('${id}',${i},'${f}',this)"`;
+    const rows = P.map((x, i) => `<div class="pool">` +
+        `<input type="text" class="pname" maxlength="40" value="${esc(x.name || '')}" aria-label="Pool or vault name" ${ev(i, 'name')}>` +
+        `<input type="number" class="sensitive" min="0" step="100" value="${Math.round(disp(x.amount))}" aria-label="Amount" ${ev(i, 'amount')}>` +
+        `<input type="number" min="0" max="200" step="0.1" value="${+((Number(x.rate) || 0) * 100).toFixed(2)}" aria-label="Rate, percent a year" ${ev(i, 'rate')}>` +
+        `<select aria-label="APR or APY" ${ev(i, 'basis')}><option value="apr"${x.basis === 'apy' ? '' : ' selected'}>APR</option><option value="apy"${x.basis === 'apy' ? ' selected' : ''}>APY</option></select>` +
+        `<input type="number" min="0" max="100" step="1" value="${+(Number(x.newPct) || 0).toFixed(1)}" aria-label="Share of new money, percent" ${ev(i, 'newPct')}>` +
+        `<button class="x" type="button" title="Remove this pool" onclick="removePool('${id}',${i})">&times;</button>` +
+        (x.forMonths >= 1
+            ? `<div class="pend"><span class="pg">This rate lasts<input type="number" min="1" max="600" step="1" value="${x.forMonths}" aria-label="Months this rate lasts" ${ev(i, 'forMonths')}>months,</span>` +
+              `<span class="pg">then<input type="number" min="0" max="200" step="0.1" value="${+((Number(x.thenRate) || 0) * 100).toFixed(2)}" aria-label="Rate afterwards, percent a year" ${ev(i, 'thenRate')}>` +
+              `<span id="${id}-pb-${i}">% ${x.basis === 'apy' ? 'APY' : 'APR'}</span></span><button class="lnk" type="button" onclick="togglePoolEnd('${id}',${i},false)">Remove the end</button></div>`
+            : `<div class="pend"><button class="lnk" type="button" onclick="togglePoolEnd('${id}',${i},true)">+ This rate ends after a while</button></div>`) +
+        `<div class="pend" id="${id}-gd-${i}"${guardInner(id, i, x) ? '' : ' style="display:none"'}>${guardInner(id, i, x)}</div>` +
+        (listRowOf(x) ? `<div class="pend" data-pool-tag="${esc(listRowOf(x).id)}">${yieldTagHtml(listRowOf(x))}<span>${esc(yieldAgeText(listRowOf(x)))}</span></div>` : '') +
+        `</div>`).join('');
+    return `<div class="pools"><div class="pool phead"><span class="c-name">Pool or vault</span><span>Amount (${sym()})</span><span class="c-rate">Rate a year (%)</span><span>New money (%)</span><span class="c-x"></span></div>${rows}</div>` +
+        `<div class="lc"><button class="btn small" type="button" onclick="addPool('${id}')"${P.length >= MAX_POOLS ? ' disabled' : ''}>+ Add a pool or vault</button></div>` +
+        `<div class="psum" id="${id}-realloc-sum">${reallocSummary(sc, a0)}</div>` +
+        `<div class="help">Amounts are today's money, moved between pools. "New money" is how the amount you invest each month is shared out. APY already includes compounding; APR is the plain rate, added monthly.</div>` +
+        `<div class="help">Each rate is assumed to hold for the whole projection unless you give it an end, which suits fixed terms such as Pendle's: the money stays in that pool and earns the later rate. The lab cannot see risk, so a higher rate always looks better here. Each pool also grows on its own, so the higher-rate pools become a bigger share as the years pass. ${a0.pools ? 'The starting line works the same way, so a reallocation you have not edited sits exactly on it.' : 'Your starting line uses your own single yield figure instead, so this line differs from it even before you change anything.'}</div>` +
+        `<div class="lc"><button class="btn small" type="button" title="Saves the rates of the pools you hold today, so the starting line and the dashboard use them. Amounts are not saved: they always come from your accounts." onclick="savePoolRates('${id}')">Save these rates as my starting rates</button><span class="sub" id="${id}-realloc-msg"></span></div>`;
+}
+// The yield guard on one pool row: above 12% the tag and the link to keep the rate; once kept, the violet tag.
+function guardInner(id, i, x) {
+    if (E.poolApr(x) <= E.YIELD_GUARD.threshold + 1e-9) return '';
+    if (x.keepHigh) return `<span class="tag assume wrap">Kept on purpose: your own research found no pool that reliably paid over 20%, and advertised rates shrink once real money comes in.</span><button class="lnk" type="button" onclick="keepPool('${id}',${i},false)">Apply the cap again</button>`;
+    return `<span class="tag assume wrap">Above 12%: falls to 8% after 12 months</span><button class="lnk" type="button" onclick="keepPool('${id}',${i},true)">Keep this rate for the whole projection</button>`;
+}
+function updGuard(id, i) { const r = reallocOf(id), el = $(`${id}-gd-${i}`); if (!r || !el) return; const x = r.L.pools[i], h = x ? guardInner(id, i, x) : ''; el.innerHTML = h; el.style.display = h ? '' : 'none'; }
+function keepPool(id, i, on) {
+    const r = reallocOf(id); if (!r) return;
+    reallocRebase(r.L);
+    const x = r.L.pools[i]; if (!x) return;
+    if (on) x.keepHigh = true; else delete x.keepHigh;
+    updGuard(id, i); refresh(); saveLabState();
+}
+function setPool(id, i, field, el) {
+    const r = reallocOf(id); if (!r) return;
+    reallocRebase(r.L);
+    const x = r.L.pools[i]; if (!x) return;
+    let note = '';
+    if (field === 'name') x.name = String(el.value).slice(0, 40);
+    else if (field === 'basis') { x.basis = el.value === 'apy' ? 'apy' : 'apr'; const lab = $(id + '-pb-' + i); if (lab) lab.textContent = '% ' + x.basis.toUpperCase(); }
+    else if (field === 'rate') { x.rate = Math.min(200, Math.max(0, Number(el.value) || 0)) / 100; el.value = +(x.rate * 100).toFixed(2); }
+    else if (field === 'thenRate') { x.thenRate = Math.min(200, Math.max(0, Number(el.value) || 0)) / 100; el.value = +(x.thenRate * 100).toFixed(2); }
+    else if (field === 'forMonths') { x.forMonths = Math.min(600, Math.max(1, Math.round(Number(el.value) || 1))); el.value = x.forMonths; }
+    else if (field === 'amount') {
+        // Never more than is held: what the other pools use is taken off first.
+        const room = Math.max(0, state0.sleeves - r.L.pools.reduce((t, y, k) => t + (k === i ? 0 : y.amount), 0));
+        let v = Math.max(0, fromDisp(Number(el.value) || 0));
+        if (Math.round(disp(v)) >= Math.round(disp(room))) {
+            if (Math.round(disp(v)) > Math.round(disp(room))) note = 'Capped at what you hold. To bring in outside money, add "A one-off amount".';
+            v = room;
+        }
+        x.amount = v; el.value = Math.round(disp(v));
+    } else if (field === 'newPct') {
+        const room = Math.max(0, 100 - r.L.pools.reduce((t, y, k) => t + (k === i ? 0 : (Number(y.newPct) || 0)), 0));
+        let v = Math.max(0, Number(el.value) || 0);
+        if (v > room) { v = room; note = 'New money cannot add up to more than 100%.'; }
+        x.newPct = Math.round(v * 10) / 10; el.value = x.newPct;
+    }
+    const box = $(id + '-realloc-sum'); if (box) box.innerHTML = reallocSummary(r.sc, baselineAssumptions(), note);
+    updGuard(id, i); refresh(); saveLabState();
+}
+function addPool(id) {
+    const r = reallocOf(id); if (!r || (r.L.pools || []).length >= MAX_POOLS) return;
+    reallocRebase(r.L);
+    r.L.pools.push({ name: 'New pool', amount: 0, rate: 0, basis: 'apr', newPct: 0 });
+    renderScenarios(); refresh(); saveLabState();
+}
+// A rate that ends: "for N months, then X%". Switching it on changes nothing
+// until a figure is typed (12 months, then the same rate).
+function togglePoolEnd(id, i, on) {
+    const r = reallocOf(id); if (!r) return;
+    reallocRebase(r.L);
+    const x = r.L.pools[i]; if (!x) return;
+    if (on) { x.forMonths = 12; x.thenRate = Number(x.rate) || 0; }
+    else { delete x.forMonths; delete x.thenRate; }
+    renderScenarios(); refresh(); saveLabState();
+}
+function removePool(id, i) {
+    const r = reallocOf(id); if (!r) return;
+    reallocRebase(r.L);
+    r.L.pools.splice(i, 1);                 // its money becomes "not allocated" until it is given to another pool
+    renderScenarios(); refresh(); saveLabState();
+}
+// The newest saved typed rates and plan: the Simulator also writes per-position entries into this record, so a save
+// starts from what is stored now (falling back to what this page loaded) and never sends back an older copy.
+async function latestLoanSim() {
+    try { const f = await rpc('loan_sim_get'); if (f && typeof f === 'object') return f; } catch (e) { if (e.zhEnded) throw e; }
+    return src.loanSim || {};
+}
+// Keeps the rates typed here as the owner's current rates (the same record the
+// dashboard and the Simulator read). Amounts are never saved.
+//  - A pool that is a position on the saved list (it carries the position's id): its rate is stored on THAT id, as an entry
+//    { name, value, apr, id, use: true, date }, and only when it differs from what the list shows.
+//  - Any other pool that is a position held today (old path): saved by platform, as before, while the row still carries that
+//    platform's name. Entries that carry an id are never touched, averaged or overwritten by a save by platform.
+async function savePoolRates(id) {
+    const r = reallocOf(id); if (!r) return;
+    const msg = $(id + '-realloc-msg'), fam = E.platformFamily;
+    msg.textContent = 'Saving…';
+    const cur = await latestLoanSim();
+    const parts = E.sleeveYield(state0, cur).parts;
+    const plats = JSON.parse(JSON.stringify(cur.platforms || []));
+    const done = [], skipped = [], today = new Date().toISOString().slice(0, 10);
+    let byId = 0;
+    reallocView(r.L).forEach(row => {
+        const lr = listRowOf(row);
+        if (lr && lr.group === 'earning') {
+            const aprId = Math.round(E.poolApr(row) * 10000) / 100;
+            if (Math.abs(aprId - lr.aprPct) < 0.005) return;                  // the same as the list shows: nothing to keep
+            const nm = String(lr.label || lr.id).slice(0, 60), val = Math.round(lr.amount * 100) / 100, at = plats.findIndex(y => y && y.id && String(y.id).toLowerCase() === lr.id.toLowerCase());
+            if (at >= 0) plats[at] = Object.assign({}, plats[at], { name: nm, value: val, apr: aprId, id: plats[at].id, use: true, date: Number(plats[at].apr) === aprId && plats[at].date ? plats[at].date : today });
+            else plats.push({ name: nm, value: val, apr: aprId, id: lr.id.toLowerCase(), use: true, date: today });
+            byId++; done.push(`${row.name} ${aprId.toFixed(2)}%`);
+            return;
+        }
+        const part = row.src ? parts.find(y => y.protocol === row.src) : null;
+        if (!part || fam(row.name) !== fam(row.src)) { if (Number(row.rate) > 0) skipped.push(row.name || 'unnamed'); return; }
+        const apr = Math.round(E.poolApr(row) * 10000) / 100, hits = plats.filter(y => !y.id && fam(y.name) === fam(row.src));
+        if (hits.length) {
+            hits.forEach(y => { y.apr = apr; });
+            if (!(hits.reduce((t, y) => t + (Number(y.value) || 0), 0) > 0)) hits[0].value = Math.round(part.value * 100) / 100;
+        } else if (apr > 0) plats.push({ name: String(row.src).slice(0, 60), value: Math.round(part.value * 100) / 100, apr });
+        else return;                               // idle money with no rate on record: nothing to keep
+        done.push(row.basis === 'apy' ? `${row.name} ${+(row.rate * 100).toFixed(2)}% APY (kept as ${apr.toFixed(2)}% APR)` : `${row.name} ${apr.toFixed(2)}%`);
+    });
+    if (!done.length) { msg.textContent = state0.yieldSource === 'list' ? 'Nothing to save: no rate differs from what your saved list shows, and none of these pools is another position you hold today.' : 'Nothing to save: none of these pools is a position you hold today.'; return; }
+    if (plats.length > 30) { msg.textContent = 'Could not save: at most 30 saved rates fit in your record.'; return; }
+    try {
+        let contributions = cur.contributions;
+        if (!Array.isArray(contributions)) {
+            contributions = [];
+            if (saved.invest > 0) contributions.push({ amount: Math.round(saved.invest * 100) / 100, frequency: 'monthly', target: 'vaults' });
+            if (saved.loan > 0) contributions.push({ amount: Math.round(saved.loan * 100) / 100, frequency: 'monthly', target: 'loan' });
+        }
+        await rpc('loan_sim_save', { p_platforms: plats, p_contributions: contributions, p_sales: cur.sales || [] });
+        src.loanSim = Object.assign({}, src.loanSim || {}, cur, { platforms: plats, contributions, updated_at: new Date().toISOString() });
+        saved.yieldPct = null; base.yieldPct = null;          // the starting line now follows the saved rates
+        saveLabState(); refreshAll();
+        const m2 = $(id + '-realloc-msg');
+        if (m2) m2.textContent = state0.yieldSource === 'list'
+            ? `Saved: ${done.join(', ')}. The next read of your positions (the Simulator saves one each time it loads) will use ${done.length === 1 ? 'this rate' : 'these rates'}.` + (skipped.length ? ` Not saved, because you do not hold them today: ${skipped.join(', ')}.` : '')
+            : `Saved: ${done.join(', ')}. Your starting line now earns ${pct(baselineAssumptions().sleeveYield, 2)} a year.` + (skipped.length ? ` Not saved, because you do not hold them today: ${skipped.join(', ')}.` : '');
+    } catch (e) { msg.textContent = 'Could not save: ' + e.message; }
+}
+
+// ── What a lump sum does, in one or two plain lines under its fields (read from the scenario's own run and the starting line's run) ──
+const monthOfPaid = (run, label) => { const e = run.pr.mid.events.find(x => x.type === 'loanPaid' && x.label === label); return e ? monthLabel(e.month) : 'not within 40 years'; };
+function lumpResult(sc, runs, i) {
+    const v = sc.levers.loanLump, r = runs[i + 1], b = runs[0];
+    if (!(Number(v.amount) > 0)) return 'Type an amount to see its effect.';
+    const T = lumpTargets(), t = T.find(x => x.key === v.target);
+    if (!t) return 'That loan is not in your data now, so this change is ignored.';
+    const rec = (r.pr.mid.lumps || []).find(x => x.label === v.target);
+    if (!rec) return 'No effect: that month is beyond the projection.';
+    if (rec.ignored) return t.aave ? 'There is no Aave loan left by then, so nothing is paid.' : esc(t.name) + ' is already paid off by then, so nothing is paid.';
+    const capTxt = rec.cap === 'positions' ? ` Capped at what is in your positions then (<span class="sensitive">${fmtFull(rec.paid)}</span>).` : rec.cap === 'balance' ? ` Capped at the loan’s balance (<span class="sensitive">${fmtFull(rec.paid)}</span>).` : '';
+    if (t.aave) {
+        const mo = rec.month, qty = r.pr.mid.btcQty[mo], P = r.pr.mid.btcPrice[mo], lt = state0.aaveLT || E.AAVE_LIQ_THRESHOLD_DEFAULT, a0 = b.a;
+        const odds = x => { const n = Math.round(E.touchOdds(x / P - 1, 12, a0.btcVol, a0.btcGrowth) * 10); return n >= 10 ? 'close to certain' : n <= 0 ? 'under 1 in 10' : `about ${n} in 10`; };
+        if (rec.debtAfter <= 0.005) return `The Aave loan is paid off in ${monthLabel(mo)}, so there is no forced close any more.` + capTxt;
+        if (!(qty > 0)) return 'No BTC is left behind the Aave loan by then.' + capTxt;
+        const before = (rec.debtAfter + rec.paid) / (lt * qty), after = rec.debtAfter / (lt * qty), usd = x => '$' + Math.round(x).toLocaleString('en-US');
+        return `Forced close price ${rec.paid > 0 ? 'falls' : 'stays'} from ${usd(before)} to ${usd(after)} (${odds(after)} within 12 months, from ${odds(before).replace(/^about /, '')}).` + capTxt;
+    }
+    const nm = esc(t.name), pay = x => `<span class="sensitive">${fmtFull(x)}</span>`, endBase = monthOfPaid(b, v.target), endNow = monthOfPaid(r, v.target);
+    if (rec.payAfter === null) return '';
+    const paidOff = rec.cap === 'balance' || (rec.payAfter > 0 && (r.pr.mid.events.find(x => x.type === 'loanPaid' && x.label === v.target) || {}).month === rec.month);
+    if (paidOff) return `${nm} is paid off in ${monthLabel(rec.month)} instead of ${endBase}; its payment of ${pay(rec.payBefore)} a month is then invested.` + capTxt;
+    if (v.keep === 'term') return `The payment falls from ${pay(rec.payBefore)} to ${pay(rec.payAfter)} a month from ${monthLabel(rec.month + 1)}, and the ${pay(rec.payBefore - rec.payAfter)} freed is invested. The end date stays ${endNow}.` + capTxt;
+    return (endNow === endBase ? `${nm} still ends ${endNow} (the lump sum is too small to move it)` : `${nm} ends ${endNow} instead of ${endBase}`) + `; the payment stays ${pay(rec.payBefore)} a month.` + capTxt;
+}
+// "Borrow more": what it does to the risk, shown in violet and never as a suggestion. The forced-close price and its odds are worked out the way
+// the box under "Where you stand today" does it (E.touchOdds, BTC's usual swings), now and after the borrow.
+function borrowResult(sc, runs, i) {
+    const v = sc.levers.borrow, r = runs[i + 1], a0 = runs[0].a, s = state0;
+    if (!(s.aaveDebt > 0)) return 'No Aave loan was found, so there is nothing to add to. Opening a new loan is not modelled.';
+    if (!(s.aaveLtv > 0)) return 'Aave could not be reached, so the borrowing limit is unknown. This change is switched off until it can be read.';
+    if (!(Number(v.amount) > 0)) return 'Type an amount to see its effect.';
+    const rec = (r.pr.mid.borrows || [])[0];
+    if (!rec) return 'No effect: that month is beyond the projection.';
+    if (rec.ignored) return 'The Aave loan is already gone by then, so there is nothing to add to. Opening a new loan is not modelled.';
+    const odds = liq => { const n = Math.round(E.touchOdds(liq.drop, 12, a0.btcVol, a0.btcGrowth) * 10); return n >= 10 ? 'close to certain' : n <= 0 ? 'under 1 in 10' : `about ${n} in 10`; };
+    const P = r.pr.mid.btcPrice[rec.month], usd = x => '$' + Math.round(x).toLocaleString('en-US');
+    const now = { price: E.liquidationPrice(s) }; now.drop = now.price / s.btcPrice - 1;
+    const then = { price: rec.liqPrice, drop: rec.liqPrice / P - 1 };
+    const amt = x => `<span class="sensitive">${fmtFull(x)}</span>`;
+    const cap = rec.capped ? `<div class="help">Aave lets you borrow up to ${pct(s.aaveLtv, 0)} of the BTC value; at that month’s price that is ${amt(rec.room)} more, so the amount is capped there.</div>` : '';
+    return cap + `<div class="warnbox"><b>Forced close if BTC falls to ${usd(then.price)}</b> (${pct(then.drop, 0)} from that month’s price), ${odds(then)} within 12 months. Now: ${usd(now.price)} (${pct(now.drop, 0)}), ${odds(now)}.<br>` +
+        (rec.done > 0 ? `Adds about ${amt(rec.done * a0.borrowRate)} a year in interest at today’s Aave rate (${pct(a0.borrowRate)}); at your positions’ average yield (${pct(a0.sleeveYield)}) it would earn about ${amt(rec.done * a0.sleeveYield)}.<br>` : '') +
+        `This shows what borrowing more would do to your risk. It is not a suggestion. For the chance over your whole plan, replay this scenario in Many possible futures.</div>`;
+}
+function renderLeverResults(runs) {
+    scenarios.forEach((sc, i) => {
+        if (!sc.levers || typeof sc.levers !== 'object') return;
+        if (sc.levers.borrow && typeof sc.levers.borrow === 'object') { const el = $(`${sc.id}-borrow-res`); if (el) el.innerHTML = borrowResult(sc, runs, i); }
+        if (sc.levers.loanLump && typeof sc.levers.loanLump === 'object') { const el = $(`${sc.id}-loanLump-res`); if (el) el.innerHTML = lumpResult(sc, runs, i); }
+    });
+}
+function renderScenarios() {
+    const a0 = baselineAssumptions();
+    $('scenarios').innerHTML = scenarios.length ? scenarios.map((sc, i) => {
+        const have = Object.keys(sc.levers || {}).filter(k => LEVERS[k]), free =Object.keys(LEVERS).filter(k => !have.includes(k));
+        return `<div class="scn"><div class="scn-head"><span class="dot" style="background:${SCN_COLORS[i % 3]}"></span>` +
+            `<input class="name" value="${esc(sc.name || '')}" aria-label="Scenario name" onchange="renameScn('${sc.id}',this.value)">` +
+            `<button class="x" title="Delete this scenario" onclick="deleteScn('${sc.id}')">&times;</button></div>` +
+            have.map(k => leverHtml(sc, k, a0)).join('') +
+            (free.length ? `<div class="lever"><select onchange="if(this.value){addLever('${sc.id}',this.value);}" aria-label="Add a change"><option value="">+ Add a change…</option>${free.map(k => `<option value="${k}">${LEVERS[k].title}</option>`).join('')}</select></div>` : '') +
+            (have.length ? '' : `<div class="help" style="margin-top:8px;color:var(--text2);font-size:12.5px;">No changes yet, so this line sits exactly on the starting line.</div>`) + `</div>`;
+    }).join('') : `<div class="muted" style="padding:6px 2px;">No scenarios yet. Press <b>+ New scenario</b> and add one change, for example "BTC falls 50%" or "Sell BTC to clear the loan".</div>`;
+    $('addScn').disabled = scenarios.length >= 3;
+    $('addScn').style.opacity = scenarios.length >= 3 ? .5 : 1;
+}
+function addScenario() { if (scenarios.length >= 3) return; scenarios.push({ id: 's' + Date.now().toString(36), name: 'Scenario ' + (scenarios.length + 1), levers: {} }); renderScenarios(); refresh(); saveLabState(); }
+function deleteScn(id) { scenarios = scenarios.filter(s => s.id !== id); renderScenarios(); refresh(); saveLabState(); }
+function renameScn(id, name) { const s = scenarios.find(x => x.id === id); if (s) { s.name = String(name).slice(0, 60); s.named = !!s.name.trim(); if (!s.named) touchName(s); renderScenarios(); refresh(); saveLabState(); } }
+// A scenario names itself from its changes until the owner types a name.
+function autoName(sc) {
+    const L = sc.levers || {}, parts = [];
+    if (L.saving) parts.push(`Save ${fmt(L.saving.total)}/mo`);
+    if (L.btc) { const g = E.btcPastGrowth(src.bootstrap);
+        parts.push({ crash: 'BTC falls 50%', flat: 'BTC stays flat', rise: 'BTC rises 50%', past: `BTC +${g ? Math.round(g.rate * 100) : '?'}% a year` }[L.btc.preset] || `BTC ${L.btc.pctPerYear >= 0 ? '+' : ''}${L.btc.pctPerYear}% a year`); }
+    if (L.split) parts.push(`${L.split.toLoanPct}% to the loan`);
+    if (L.realloc) parts.push('Reallocate positions');
+    if (L.sell) parts.push(L.sell.how === 'pct' ? `Sell ${L.sell.pct}% of BTC` : 'Sell BTC to clear the loan');
+    if (L.yields) parts.push('Rates change');
+    if (L.oneoff) parts.push(`${L.oneoff.amount >= 0 ? 'One-off +' : 'One-off '}${fmt(L.oneoff.amount)}`);
+    if (L.retire) parts.push(`Stop at ${L.retire.age}`);
+    if (L.borrow) parts.push(`Borrow ${fmt(L.borrow.amount)} more`);
+    if (L.loanLump) parts.push(`Lump sum off ${L.loanLump.target === 'aave' ? 'the Aave loan' : (L.loanLump.target || 'a loan')}`);
+    if (L.house) parts.push(`Sell the home${Number(L.house.houseSaleAge) > 0 ? ' at ' + L.house.houseSaleAge : ''}`);
+    return parts.length ? parts.join(' + ').slice(0, 60) : null;
+}
+function touchName(s) { if (s.named) return; const n = autoName(s); if (n) s.name = n; }
+function addLever(id, key) { const s = scenarios.find(x => x.id === id); if (!s || !LEVERS[key]) return; s.levers[key] = LEVERS[key].init(baselineAssumptions(), curPlan()); touchName(s); renderScenarios(); refresh(); saveLabState(); }
+function removeLever(id, key) { const s = scenarios.find(x => x.id === id); if (!s) return; delete s.levers[key]; touchName(s); renderScenarios(); refresh(); saveLabState(); }
+function setLever(id, key, field, value) { const s = scenarios.find(x => x.id === id); if (!s || !s.levers[key]) return; s.levers[key][field] = value; const was = s.name; touchName(s); if (field === 'preset' || field === 'how' || field === 'target' || s.name !== was) renderScenarios(); refresh(); saveLabState(); }
+
+// ── The home: one block used in the starting line and as the scenario change "Sell or downsize the home" ──
+// scope = 'base' (the starting line, stored in lab_state.plan) or a scenario id (stored in that scenario's levers.house).
+function houseOf(scope) { if (scope === 'base') return lp; const sc = scenarios.find(x => x.id === scope); return sc && sc.levers ? sc.levers.house : null; }
+function houseFieldsHtml(scope, h, isBase) {
+    h = h || {};
+    const idp = 'h-' + scope, ch = f => `onchange="setHouse('${scope}','${f}',this)"`, v = f => blank(h[f]) ? '' : h[f];
+    const row = (f, label, ph, extra, unit) => `<div class="lc"><label for="${idp}-${f}" class="lg">${label}</label><input type="number" id="${idp}-${f}" ${extra} value="${v(f)}"${ph ? ` placeholder="${ph}"` : ''} ${ch(f)}>${unit ? `<span class="muted">${unit}</span>` : ''}</div>`;
+    const dflt = state0.house > 0 ? String(Math.round(state0.house / fx)) : '';
+    let loan;
+    if (isBase) {
+        const auto = state0.loans.find(l => l.isHome), none = lp.homeLoanLabel === '__none__';
+        const sel = none ? '' : (auto ? auto.label : '');
+        loan = `<div class="lc"><label for="${idp}-loan" class="lg">Home loan</label><select id="${idp}-loan" onchange="setHomeLoan(this.value)">` +
+            state0.loans.map(l => `<option value="${esc(l.label)}"${l.label === sel ? ' selected' : ''}>${esc(l.label)}</option>`).join('') + `<option value="__none__"${sel === '' ? ' selected' : ''}>None</option></select></div>`;
+    } else {
+        const auto = state0.loans.find(l => l.isHome);
+        loan = `<div class="help">Home loan paid off from the sale: ${auto ? esc(auto.label) : 'none'} (set in your starting line).</div>`;
+    }
+    return row('houseSaleAge', 'Sell or downsize the home at age', '', 'min="1" max="100" step="1" style="width:80px"', '') + `<div class="help" style="margin-top:2px;">Leave blank for no sale.</div>` +
+        row('houseSalePriceShare', 'Sale price of your half, today’s €', dflt, 'min="0" step="1000"', '€') +
+        row('houseCostBasisShare', 'What your half cost (price + purchase costs + works)', '', 'min="0" step="1000"', '€') +
+        row('houseSaleCostsPct', 'Selling costs (agent etc.)', String(HOUSE_DEFAULTS.costsPct), 'min="0" max="50" step="0.5" style="width:80px"', '%') +
+        row('houseReinvestPct', 'Share of the money (after selling costs and the home loan) put into the next home', String(HOUSE_DEFAULTS.reinvestPct), 'min="0" max="100" step="5" style="width:80px"', '%') +
+        loan +
+        `<div class="sumline sensitive" id="${idp}-sum"></div>` +
+        `<div class="help warnc" id="${idp}-nocost" style="display:none">Type what your half cost to include tax on the gain.</div>` +
+        `<div class="help">Putting the proceeds (minus the mortgage paid off) into a new main home within 36 months can make the gain tax-free, or partly tax-free if you put in only part. Conditions apply; check with an accountant before selling.</div>` +
+        `<div class="help">Your yearly spending is not changed by the sale. If you will rent afterwards, or no longer pay a home loan, change your yearly spending to match.</div>` +
+        `<div class="help">The official inflation coefficient, which lowers the taxed gain, is not applied, so the tax shown is on the high side.</div>`;
+}
+function setHouse(scope, field, el) {
+    const h = houseOf(scope); if (!h) return;
+    const raw = String(el.value).trim(), n = Number(raw);
+    if (raw === '' || isNaN(n)) delete h[field]; else h[field] = field === 'houseSaleAge' ? n : Math.max(0, n);
+    if (scope === 'base') $('bMsg').textContent = 'Not saved yet.';
+    else { const sc = scenarios.find(x => x.id === scope); const was = sc.name; touchName(sc); if (sc.name !== was) renderScenarios(); saveLabState(); }
+    refresh();
+}
+function setHomeLoan(label) {
+    lp.homeLoanLabel = label; src.homeLoanLabel = label; state0 = E.buildState(src);
+    $('bMsg').textContent = 'Not saved yet.'; refreshAll();
+}
+// The one-line result of a sale, from the run's own numbers, and the blank-cost warning. Called after every run.
+function fillHouse(scope, run, h) {
+    const sum = $(`h-${scope}-sum`), nc = $(`h-${scope}-nocost`); if (!sum) return;
+    const hs = run.pr.mid.houseSale, age = Number(h && h.houseSaleAge), hasAge = age > 0;
+    nc.style.display = hasAge && !(Number(h.houseCostBasisShare) > 0) ? '' : 'none';
+    if (hasAge && !(age > run.plan.curAge)) { sum.innerHTML = '<span class="warnc">Choose an age above your age now.</span>'; return; }
+    sum.innerHTML = hs ? `At ${age}: sale ${fmtFull(hs.price)} &minus; costs ${fmtFull(hs.costs)} &minus; home loan ${fmtFull(hs.loan)} &minus; tax ${fmtFull(hs.tax)} = <b>${fmtFull(hs.toPot)}</b> into your pot; ${fmtFull(hs.toNextHome)} into the next home.` : '';
+}
+
+function renderInputs() {
+    const s = state0, a = baselineAssumptions(), sy = E.sleeveYield(s, src.loanSim), g = E.btcPastGrowth(src.bootstrap), plan0 = curPlan();
+    const tag = (t, c) => `<span class="tag ${c}">${t}</span>`;
+    const r = (what, val, where, t) => `<tr><td>${what}</td><td class="n sensitive">${val}</td><td>${t} ${where}</td></tr>`;
+    const typedWhen = src.loanSim && src.loanSim.updated_at ? new Date(src.loanSim.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    let h = '<tr><th>Figure</th><th class="n">Value</th><th>Where it comes from</th></tr>';
+    h += r('BTC held', s.btcQty.toFixed(6), 'your wallet', tag('Live', 'live'));
+    h += r('BTC price', '$' + Math.round(s.btcPrice).toLocaleString('en-US'), 'market price at the last refresh', tag('Live', 'live'));
+    h += r('BTC path', mode === 'past' ? pct(a.btcGrowth, 1) + ' a year' : 'flat', mode === 'past' && g ? `its own rate since ${g.since} ($${Math.round(g.from).toLocaleString('en-US')} then)` : 'held at today’s price', tag(mode === 'past' ? 'Measured' : 'Assumption', mode === 'past' ? 'live' : 'assume'));
+    h += r('How much BTC swings', pct(E.BTC_VOL, 0) + ' a year', E.BTC_VOL_SOURCE + '; sets the "does badly / does well" lines', tag('Measured', 'live'));
+    h += r('Aave loan', fmtFull(s.aaveDebt), 'your wallet', tag('Live', 'live'));
+    h += r('Aave borrow rate', pct(a.borrowRate, 2), a.borrowRateLive ? 'read from Aave just now' : 'Aave could not be reached; 5% used', tag(a.borrowRateLive ? 'Live' : 'Assumption', a.borrowRateLive ? 'live' : 'assume'));
+    h += r('Loan closed by force when the loan reaches', pct(s.aaveLT, 0) + ' of the BTC value', 'Aave’s rule for WBTC; penalty ' + pct(E.AAVE_LIQ_PENALTY, 0), tag(src.aave ? 'Live' : 'Assumption', src.aave ? 'live' : 'assume'));
+    if (s.yieldSource === 'list') {
+        const yi = s.yieldInfo, earn = s.yieldRows.filter(x => x.group === 'earning'), cnt = k => earn.filter(x => x.source === k).length;
+        const stamp = `read at ${utcHm(yi.readAt)}`, nPos = s.yieldRows.filter(x => ['earning', 'idle'].includes(x.group)).length;
+        h += r('Stablecoin positions', fmtFull(s.sleeves), `${nPos} positions (earning and idle dollars) from the saved list the Simulator keeps, ${stamp} (${ageText(yi.readAt)})`, tag('Live \u00b7 ' + stamp, 'live'));
+        h += r('Yield on those positions', pct(a.sleeveYield, 2), ownYield() !== null ? 'your own figure (below), used for all the positions' : `weighted over the saved list: each position uses its own rate (${cnt('live')} live, ${cnt('measured')} measured, ${cnt('typed')} typed, ${cnt('none')} with no rate and counted at 0%); idle dollars count as 0%. Each position then grows at its own rate`, ownYield() !== null ? tag('You typed', 'typed') : tag('Live \u00b7 ' + stamp, 'live'));
+        h += r('Other crypto', fmtFull(s.otherCrypto), `ETH, reward tokens, small balances and any other non-BTC crypto from the saved list: in your pot, held flat, never earning`, tag('Live \u00b7 ' + stamp, 'live'));
+    } else {
+        h += r('Stablecoin positions', fmtFull(s.sleeves), sy.parts.filter(p => p.value >= 50).map(p => `${esc(p.protocol)} ${fmt(p.value)} at ${p.apr.toFixed(2)}%`).join(' · '), tag('Typed, not live', 'typed'));
+        h += r('Yield on those positions', pct(a.sleeveYield, 2), ownYield() !== null ? 'your own figure (below), used for all the positions' : `today's average, weighted from the rates you typed${typedWhen ? ' on ' + typedWhen : ''}; idle balances count as 0%. Each platform then grows at its own rate`, tag('You typed', 'typed'));
+    }
+    h += r('New money each month', fmt(a.newMoneyInvest) + ' + ' + fmt(a.newMoneyLoan), 'into investments + to the Aave loan (your starting line)', tag('You typed', 'typed'));
+    s.loans.forEach(l => { h += r(esc(l.label), fmtFull(l.balance), `${fmt(l.payment)}/mo for ${l.monthsLeft} more months; rate ${pct(l.rate, 2)} (${l.rateSource === 'typed' ? 'typed' : 'worked out from the payment'})`, tag('You typed', 'typed')); });
+    if (s.otherDebt > 0) h += r('Loans with no schedule', fmtFull(s.otherDebt), 'held as they are (no interest, no repayments)', tag('You typed', 'typed'));
+    h += r('House', fmtFull(s.house), mode === 'past' ? E.HOUSE_PAST_SOURCE : 'held at today’s value', tag(mode === 'past' ? 'Measured' : 'Assumption', mode === 'past' ? 'live' : 'assume'));
+    h += r('Vehicles', fmtFull(s.vehicles), `lose ${pct(a.vehicleDep, 0)} a year`, tag('Assumption', 'assume'));
+    h += r('Bank and fund', fmtFull(s.cash + s.fund), 'held as they are', tag('You typed', 'typed'));
+    h += r('Your target', fmtFull(E.targetToday(plan0)), `${fmtFull(plan0.expense)} a year ÷ ${plan0.swr}%${plan0.pensionYearly > 0 ? ', less the state pension' : ''}, rising ${pct(plan0.inflation)} a year; ages ${plan0.curAge} to ${plan0.retAge} (your target, below)`, tag('You typed', 'typed'));
+    const pm = Number(lp.pensionMonthly) > 0;
+    h += r('State pension', pm ? `${fmtFull(lp.pensionMonthly * fx)} a month` : 'not counted', pm ? 'gross, today’s money, paid 14 times a year' : 'no state pension is counted, so the target assumes you live on the pot alone', pm ? (lp.pensionSource === 'estimate' ? tag('Rough estimate', 'assume') : tag('You typed', 'typed')) : tag('Not counted', 'assume'));
+    h += r('Age the state pension starts', String(plan0.pensionStartAge), 'a planning figure: the normal age keeps rising with life expectancy; you can change it', tag('Assumption', 'assume'));
+    h += r('Tax', plan0.tax.enabled ? 'included (rough)' : 'not included', 'the switch is yours; rates below apply only when it is on', tag('You typed', 'typed'));
+    if (plan0.tax.enabled) h += r('Tax rates', `${pct(plan0.tax.yield, 0)} yield · ${pct(plan0.tax.btcGain, 0)} BTC gains · ${pct(plan0.tax.pension, 0)} pension · ${pct(plan0.tax.houseGain, 0)} house gain`, 'rough rates from the Portuguese rules memo (Nov 2026); not tax advice', tag('Assumption', 'assume'));
+    const hev = houseEventFrom(lp, plan0);
+    h += r('Sale of the home', hev ? `at age ${lp.houseSaleAge}` : 'no sale', hev ? 'price, cost, selling costs and the share put into a new home are the figures typed in "The home"' : 'nothing is sold unless you set an age in "The home"', hev ? tag('You typed', 'typed') : tag('Not counted', 'assume'));
+    h += r('High yield rates', 'capped above 12%', E.YIELD_GUARD_NOTE + (keepHighNow() ? ' Kept on purpose for your starting line.' : ''), tag('Assumption', 'assume'));
+    h += r('Exchange rate', '1 EUR = ' + fx.toFixed(4) + ' USD', fxPickRes.source === 'live' ? 'ECB rate, held at today’s level for the whole projection' : fxPickRes.source === 'stored' ? 'the live rate could not be loaded; the rate the server stored with its last reading is used (' + (fxPickRes.ageHours === null ? 'age unknown' : fxPickRes.ageHours < 1 ? 'under an hour old' : fxPickRes.ageHours < 48 ? Math.round(fxPickRes.ageHours) + ' hours old' : Math.round(fxPickRes.ageHours / 24) + ' days old') + ')' : 'neither a live nor a stored rate was available; a fixed approximate ECB rate (' + E.EUR_USD_FALLBACK_DATE + ') is used', tag(fxPickRes.source === 'live' ? 'Live' : 'Assumption', fxPickRes.source === 'live' ? 'live' : 'assume'));
+    $('inputs').innerHTML = h;
+}
+function renderBaseInputs() {
+    const a = baselineAssumptions();
+    $('bInvest').value = Math.round(disp(a.newMoneyInvest)); $('bLoan').value = Math.round(disp(a.newMoneyLoan)); $('bYield').value = (a.sleeveYield * 100).toFixed(2);
+    $('bInvestCcy').textContent = sym(); $('bLoanCcy').textContent = sym();
+    const sy = E.sleeveYield(state0, src.loanSim);
+    const fromList = state0.yieldSource === 'list';
+    $('bYieldSrc').textContent = ownYield() !== null ? `your own figure, used for all the positions (${fromList ? 'from your saved list' : 'from your typed platform rates'} it would be ${pct(sy.rate, 2)})` : (fromList ? 'the average of the rates on your saved list; each position grows at its own rate' : 'the average of the platform rates you typed; each platform grows at its own rate');
+    const p = curPlan();
+    $('pSpend').value = Number(lp.spendEur) > 0 ? Math.round(lp.spendEur * 100) / 100 : ''; $('pSwr').value = p.swr > 0 ? p.swr : '';
+    $('pAge').value = p.curAge > 0 ? p.curAge : ''; $('pRet').value = p.retAge > 0 ? p.retAge : ''; $('pInfl').value = (p.inflation * 100).toFixed(1);
+    $('pPension').value = Number(lp.pensionMonthly) > 0 ? lp.pensionMonthly : '';
+    $('pPensionAge').value = Number(lp.pensionStartAge) > 0 ? lp.pensionStartAge : 68;
+    $('eAvg').value = blank(lp.pensionEstimateAvgPay) ? '' : lp.pensionEstimateAvgPay; $('eYears').value = blank(lp.pensionEstimateYears) ? '' : lp.pensionEstimateYears;
+    $('tTax').checked = lp.taxEnabled === true; $('taxBox').style.display = lp.taxEnabled === true ? '' : 'none';
+    const D = E.TAX_DEFAULTS, tv = (k, d) => blank(lp[k]) ? Math.round(d * 100) : lp[k];
+    $('tYield').value = tv('yieldTaxPct', D.yield); $('tBtc').value = tv('btcGainTaxPct', D.btcGain); $('tPension').value = tv('pensionTaxPct', D.pension); $('tHouse').value = tv('houseGainTaxPct', D.houseGain);
+}
+// Texts that follow the figures: the euro/dollar note, the sentence explaining the target, the rate comparison, the pension notes.
+function renderTargetBits(runs) {
+    const p = curPlan(), X = p.expense, w = p.swr / 100, sp = p.swr, cc = ccy === 'EUR' ? 'euros' : 'dollars';
+    $('pSpendCcy').textContent = `€ a year, today’s euros${X > 0 ? ' · ≈ ' + fmtC('USD', X) : ''}`;
+    $('spendConv').style.display = spendConv ? '' : 'none';
+    if (spendConv) $('spendConv').innerHTML = `Your yearly spending was typed in dollars (${fmtFullC('USD', spendConv.usd)}). It is now ${fmtFullC('EUR', spendConv.eur * fx)} at today’s rate. Change it if you meant a round euro figure.`;
+    const pm = Number(lp.pensionMonthly) > 0;
+    $('pPensionTag').innerHTML = pm && lp.pensionSource === 'estimate' ? '<span class="tag assume">Rough estimate (±15%)</span>' : '';
+    $('noPension').style.display = pm ? 'none' : '';
+    if (!(X > 0 && w > 0)) { $('targetLine').innerHTML = ''; $('swrLine').innerHTML = ''; return; }
+    // the same sentence for the withdrawal rates that held up in research
+    const items = [{ pct: sp, t: E.targetToday(p) }].concat(E.SWR_REFS.filter(r => Math.abs(r.pct - sp) > 1e-9).map(r => ({ pct: r.pct, t: E.targetAtRate(p, r.pct) })));
+    const years = Math.max(1, Math.round(95 - (p.retAge || 55)));
+    $('swrLine').innerHTML = `<span class="sensitive">Your target if you stop at ${p.retAge || '…'}: ${items.map(i => `${fmtFull(i.t)} at ${+i.pct}%`).join(' · ')}.</span><br>` +
+        `Stopping at ${p.retAge || '…'} means about ${years} years of withdrawals. Morningstar’s 2025 research puts the rate that lasted 30 years in 9 of 10 cases at 3.9%, and about 3.3% for 40 years.`;
+    // the target in words
+    const R = E.targetToday(p), tx = p.tax && p.tax.enabled ? Math.max(0, p.tax.pension) : 0, G = Math.min(p.pensionYearly * (1 - tx), X), B = Math.max(0, p.pensionStartAge - (p.retAge || 0));
+    let txt = `<b>${fmtK(R)}</b> in today’s ${cc}: ${fmtK(G > 0 && R < X / w - 1e-6 ? X - G : X)} a year from the pot for life at ${+sp}%`;
+    if (G > 0 && R < X / w - 1e-6 && B > 0) txt += `, plus ${fmtK(G)} a year for the ${+B.toFixed(1)} years before the pension`;
+    txt += '.';
+    if (G > 0 && R >= X / w - 1e-6) txt += ' Your state pension starts too late to lower the target.';
+    $('targetLine').innerHTML = txt + `<div class="usd" title="${fxTip()}">≈ ${fmtC(otherCcy(), R)}${ccy === 'EUR' ? ' at today’s rate' : ''}${fxFlag()}</div>` +
+        (G > 0 ? `<div class="help">Until your state pension starts, the pot pays all your spending; after that, only the part the pension does not cover. So the target is (spending − pension) ÷ withdrawal rate, plus one year of pension for each year you wait for it, in today’s euros.</div>` : '');
+}
+// The yield guard on the starting line: which platforms (or the single figure) are above 12%.
+function renderBaseGuard(run) {
+    const m = run.pr.mid, el = $('bYieldGuard'), g = m.guarded || [], k = m.keptHigh || [];
+    const names = list => list.map(n => n === 'sleeveYield' ? 'your yield figure' : n).filter(Boolean).join(', ');
+    if (k.length) el.innerHTML = `<div class="lc"><span class="tag assume wrap">Kept on purpose: your own research found no pool that reliably paid over 20%, and advertised rates shrink once real money comes in.</span><button class="lnk" type="button" onclick="setKeepHigh(false)">Apply the cap again</button></div>`;
+    else if (g.length) el.innerHTML = `<div class="lc"><span class="tag assume wrap">Above 12%: falls to 8% after 12 months${names(g) ? ' (' + esc(names(g)) + ')' : ''}</span><button class="lnk" type="button" onclick="setKeepHigh(true)">Keep this rate for the whole projection</button></div>`;
+    else el.innerHTML = '';
+}
+function setKeepHigh(on) { base.keepHigh = on; $('bMsg').textContent = 'Not saved yet.'; refresh(); }
+function refresh() {
+    const ready = planReady(curPlan());
+    $('needPlan').style.display = ready ? 'none' : '';
+    ['secAnswer', 'secMc', 'secScenarios'].forEach(id => { $(id).style.display = ready ? '' : 'none'; });
+    renderStand();
+    if (!ready) { lastRuns = null; renderTargetBits(); return; }
+    const runs = runAll();
+    lastRuns = runs;
+    renderAnswer(runs); renderChart(runs); renderResults(runs); renderWaterfall(runs); renderInputs(); renderLeverResults(runs);
+    renderTargetBits(runs); renderBaseGuard(runs[0]);
+    fillHouse('base', runs[0], lp);
+    scenarios.forEach((sc, i) => { if (sc.levers && sc.levers.house) fillHouse(sc.id, runs[i + 1], sc.levers.house); });
+    mcUpdate();
+}
+function renderHome() { $('homeBox').innerHTML = houseFieldsHtml('base', lp, true); }
+function refreshAll() { renderBaseInputs(); renderHome(); renderScenarios(); refresh(); }
+
+// ── Many possible futures ────────────────────────────────────────────────────
+// The runs themselves are in engine.js (E.mcChunk); a Web Worker (lab-mc-worker.js) does them in chunks of 100 so the page stays
+// responsive. If Workers are missing or fail, this page runs the same chunks itself with short pauses: the same seed gives the same numbers.
+let mcSeed = 1, mcPick = 'base', mcRes = null, mcJob = null, mcJobId = 0, mcChart = null, lastRuns = null;
+const MC_CHUNK = 100;
+const mcPicked = runs => runs.find(r => r.id === mcPick) || runs[0];
+// Everything the results depend on; when it changes, the shown results are marked as from earlier inputs.
+function mcSignature(runs) { const r = mcPicked(runs), b = runs[0]; return JSON.stringify([r.id, r.a, r.plan, b.a, b.plan, state0, mcSeed, E.MC_RUNS]); }
+function mcOdds(p, moe) {
+    const pts = Math.max(1, Math.round(moe * 100)), tail = `, give or take ${pts} ${pts === 1 ? 'point' : 'points'}`;
+    if (p >= 0.995) return 'nearly always' + tail;
+    if (p < 0.1) { const n = Math.round(p * 100); return (n < 1 ? 'fewer than 1\u00a0in\u00a0100' : `about ${n}\u00a0in\u00a0100`) + tail; }
+    return `about ${Math.min(9, Math.round(p * 10))}\u00a0in\u00a010` + tail;
+}
+function mcSetShuffle() { $('mcShufNo').textContent = 'Shuffle #' + mcSeed; }
+function mcUpdate() {
+    if (!lastRuns) return;
+    $('mcN').textContent = E.MC_RUNS.toLocaleString('en-US');
+    $('mcRun').textContent = 'Run ' + E.MC_RUNS.toLocaleString('en-US') + ' futures';
+    if (!lastRuns.some(r => r.id === mcPick)) mcPick = 'base';
+    const sel = $('mcWho'), opts = lastRuns.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+    if (sel.dataset.sig !== opts) { sel.innerHTML = opts; sel.dataset.sig = opts; }
+    sel.value = mcPick;
+    const many = lastRuns.length > 1;
+    $('mcWho').style.display = many ? '' : 'none'; $('mcWhoL').style.display = many ? '' : 'none';
+    mcSetShuffle();
+    const stale = !!mcRes && !mcJob && mcRes.sig !== mcSignature(lastRuns);
+    $('mcStale').style.display = stale ? '' : 'none';
+    $('mcOut').classList.toggle('stale', stale);
+    if (mcRes) mcRender();
+}
+function mcRender() {
+    const R = mcRes, S = R.sum, plan = R.plan, n = S.n.toLocaleString('en-US');
+    const box = (k, v, d, note) => `<div class="box"><div class="k">${k}</div><div class="v sensitive" style="font-size:19px;">${v}</div>${note || ''}<div class="d">${d}</div></div>`;
+    const age = plan.retAge ? 'age ' + plan.retAge : 'the planned stop age';
+    const hasLoan = state0.aaveDebt > 0;
+    let h = '';
+    if (S.reached !== null) h += box(`You reach your target by ${age}`, mcOdds(S.reached, S.moe.reached), `of ${n} made-up BTC price histories`);
+    if (hasLoan) h += box('Aave loan closed by force before it is repaid', mcOdds(S.liq, S.moe.liq),
+        `of which in the first 12 months: ${mcOdds(S.liq12, S.moe.liq12).replace(/, give or take.*$/, '')}<br>counts your repayments, the loan rate and any sales you added`);
+    else h += box('Aave loan closed by force', 'no loan', 'nothing is borrowed against BTC');
+    h += box(`Pot at ${age}`, fmt(S.pot.mid), `1 in 10 below ${fmt(S.pot.low)} \u00b7 middle ${fmt(S.pot.mid)} \u00b7 1 in 10 above ${fmt(S.pot.high)}`, usdNote(S.pot.mid));
+    if (S.ahead !== null) h += box(`Ends ahead of "${esc(R.baseName)}"`, mcOdds(S.ahead, S.moe.ahead), 'on the same made-up prices, at the stop age');
+    $('mcAnswer').innerHTML = h;
+    $('mcOut').style.display = '';
+    const g = R.growth, mid = Math.abs(R.shock) > 0 ? `BTC first moves ${R.shock > 0 ? '+' : ''}${R.shock}% then ` : '';
+    $('mcNote').innerHTML = `Middle of the made-up prices: ${mid}${g > 0 ? `BTC grows ${pct(g, 0)} a year` : g < 0 ? `BTC falls ${pct(-g, 0)} a year` : 'BTC stays at today\u2019s price'}. This choice moves the answers more than anything else on this page. ` +
+        `Each history swings by ${pct(R.vol, 0)} a year, BTC\u2019s usual size (${esc(E.BTC_VOL_SOURCE)}); nothing else is random. Checks dips within each month. Real crashes can be faster than BTC\u2019s usual swings suggest, so treat the forced-close figure as a floor. ` +
+        `Where no forced close happens, the outer lines of the chart sit on the \u201cdoes badly\u201d and \u201cdoes well\u201d lines of the main chart; where they part, the gap is what forced closes cost.`;
+    if ($('mcDet').open) mcRenderChart();
+}
+function mcRenderChart() {
+    if (!mcRes) return;
+    const R = mcRes, F = R.sum.fan, H = Math.min(R.sum.H, horizonYears * 12), labels = [], idx = [];
+    for (let m = 0; m <= H; m += 3) { idx.push(m); labels.push(m); }
+    const pick = arr => idx.map(m => disp(arr[m])), tick = '#a3a3a3', grid = 'rgba(255,255,255,.06)';
+    const ds = [
+        { label: '1 in 10 end above this line', data: pick(F.p90), borderColor: 'rgba(171,255,26,.45)', borderWidth: 1.2, borderDash: [5, 4], pointRadius: 0, fill: false },
+        { label: 'hidden top edge', data: pick(F.p75), borderColor: 'rgba(171,255,26,0)', borderWidth: 0, pointRadius: 0, fill: false },
+        { label: 'The middle half of outcomes', data: pick(F.p25), borderColor: 'rgba(171,255,26,.3)', borderWidth: 0.5, backgroundColor: 'rgba(171,255,26,.2)', pointRadius: 0, fill: '-1' },
+        { label: 'Middle outcome', data: pick(F.p50), borderColor: '#ABFF1A', borderWidth: 2.6, pointRadius: 0, fill: false },
+        { label: '1 in 10 end below this line', data: pick(F.p10), borderColor: 'rgba(247,31,139,.75)', borderWidth: 1.2, borderDash: [5, 4], pointRadius: 0, fill: false }];
+    const tg = R.target ? idx.map(m => disp(R.target(m))) : null;
+    if (tg) ds.push({ label: 'Your target if you stopped then (rising with prices)', data: tg, borderColor: '#9D7BFF', borderWidth: 1.2, borderDash: [2, 4], pointRadius: 0, fill: false });
+    const solidMax = Math.max(...pick(F.p75), ...(tg || [0])), yMax = solidMax > 0 ? solidMax * 1.5 : undefined;
+    if (mcChart) mcChart.destroy();
+    mcChart = new Chart($('mcChart'), { type: 'line', data: { labels, datasets: ds },
+        options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { color: tick, boxWidth: 16, boxHeight: 2, font: { size: 11.5 }, filter: it => it.text !== 'hidden top edge' } },
+                tooltip: { filter: c => c.dataset.label !== 'hidden top edge',
+                    callbacks: { title: it => { const m = labels[it[0].dataIndex], a = ageAt(R.plan, m); return monthLabel(m) + (a !== null ? ' \u00b7 age ' + a.toFixed(1) : ''); },
+                                 label: c => ` ${c.dataset.label}: ${sym()}${Math.round(c.parsed.y).toLocaleString('en-US')}` } } },
+            scales: { x: { ticks: { color: tick, maxTicksLimit: 11, font: { size: 11 }, callback: (v, i) => { const m = labels[i]; if (m % 12) return ''; const a = ageAt(R.plan, m); return a !== null ? Math.round(a) : (new Date().getFullYear() + m / 12); } },
+                           title: { display: true, text: R.plan.curAge > 0 ? 'your age' : 'year', color: tick, font: { size: 11 } }, grid: { color: grid } },
+                      y: { max: yMax, beginAtZero: true, ticks: { color: tick, font: { size: 11 }, callback: v => sym() + (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(0) + 'k' : v) }, grid: { color: grid } } } } });
+}
+function mcProgress(job) {
+    const pc = Math.round(job.done / job.total * 100);
+    $('mcBar').style.display = ''; $('mcFill').style.width = pc + '%'; $('mcBar').setAttribute('aria-valuenow', String(pc));
+    $('mcProg').textContent = `Replaying ${job.done.toLocaleString('en-US')} of ${job.total.toLocaleString('en-US')} futures${job.fallback ? ' (on this page, a little slower)' : ''}\u2026`;
+}
+function mcStop() { if (mcJob && mcJob.worker) { try { mcJob.worker.terminate(); } catch (e) {} } mcJob = null; }
+function mcFinish(job) {
+    if (job !== mcJob) return;
+    if (job.worker) { try { job.worker.terminate(); } catch (e) {} }
+    mcJob = null;
+    mcRes = { sig: job.sig, sum: E.mcSummarise(job.parts), plan: job.msg.plan, target: job.target, baseName: job.baseName, growth: job.msg.a.btcGrowth || 0, shock: job.msg.a.btcShockPct || 0,
+              vol: (job.msg.a.btcVol === undefined || job.msg.a.btcVol === null) ? E.BTC_VOL : job.msg.a.btcVol };
+    $('mcBar').style.display = 'none'; $('mcProg').textContent = ''; $('mcRun').disabled = false; $('mcShuf').disabled = false;
+    mcUpdate();
+}
+function mcFail(job, text) {
+    if (job !== mcJob) return;
+    mcStop(); $('mcBar').style.display = 'none'; $('mcProg').textContent = text; $('mcRun').disabled = false; $('mcShuf').disabled = false;
+}
+function mcGot(job, res) { if (job !== mcJob) return; job.parts.push(res); job.done += res.count; mcProgress(job); }
+function mcOnPage(job) {
+    job.fallback = true; mcProgress(job);
+    const step = () => {
+        if (job !== mcJob) return;
+        if (job.done >= job.total) { mcFinish(job); return; }
+        const m = job.msg;
+        try { mcGot(job, E.mcChunk(m.state, m.a, m.plan, m.baseA, m.basePlan, m.seed, job.done, Math.min(MC_CHUNK, job.total - job.done))); }
+        catch (e) { mcFail(job, 'Could not run the futures: ' + e.message); return; }
+        setTimeout(step, 15);
+    };
+    setTimeout(step, 15);
+}
+function mcStart() {
+    if (!lastRuns) return;
+    mcStop();
+    const r = mcPicked(lastRuns), b = lastRuns[0], same = r === b;
+    const msg = { state: state0, a: r.a, plan: r.plan, baseA: same ? null : b.a, basePlan: same ? null : b.plan, seed: mcSeed, runs: E.MC_RUNS, chunk: MC_CHUNK };
+    const job = { id: ++mcJobId, msg, parts: [], done: 0, total: E.MC_RUNS, sig: mcSignature(lastRuns), baseName: b.name, worker: null, fallback: false,
+                  target: E.targetToday(r.plan) > 0 ? r.pr.target : null };
+    mcJob = job;
+    $('mcRun').disabled = true; $('mcShuf').disabled = true; $('mcStale').style.display = 'none';
+    mcProgress(job);
+    let w = null;
+    try { if (typeof Worker !== 'undefined') w = new Worker('lab-mc-worker.js?v=1'); } catch (e) { w = null; }
+    if (!w) { mcOnPage(job); return; }
+    job.worker = w;
+    w.onmessage = ev => {
+        const d = ev.data || {};
+        if (d.type === 'chunk') mcGot(job, d.res);
+        else if (d.type === 'done') mcFinish(job);
+        else if (d.type === 'error') mcFail(job, 'Could not run the futures: ' + d.message);
+    };
+    w.onerror = ev => {       // the worker could not start: carry on on this page from where it stopped
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (job !== mcJob) return;
+        try { w.terminate(); } catch (e) {}
+        job.worker = null; mcOnPage(job);
+    };
+    w.postMessage(msg);
+}
+$('mcRun').addEventListener('click', mcStart);
+$('mcShuf').addEventListener('click', () => { mcSeed += 1; mcSetShuffle(); saveLabState(); mcStart(); });
+$('mcWho').addEventListener('change', () => { mcPick = $('mcWho').value; mcUpdate(); });
+$('wfWho').addEventListener('change', () => { wfPick = $('wfWho').value; if (lastRuns) renderWaterfall(lastRuns); });
+$('mcDet').addEventListener('toggle', () => { if ($('mcDet').open && mcRes) mcRenderChart(); });
+
+// ── Controls ─────────────────────────────────────────────────────────────────
+function wireSeg(id, attr, set) {
+    $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+        $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); set(b.dataset[attr]); });
+}
+function setSeg(id, attr, val) { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset[attr] === String(val))); }
+wireSeg('modeSeg', 'm', v => { mode = v; refreshAll(); saveLabState(); });
+wireSeg('seriesSeg', 's', v => { series = v; refresh(); });
+wireSeg('horizonSeg', 'h', v => { horizonYears = Number(v); refresh(); });
+$('ccyBtn').addEventListener('click', () => { ccy = ccy === 'EUR' ? 'USD' : 'EUR'; try { localStorage.setItem(CCY_KEY, ccy); } catch (e) {} $('ccyBtn').textContent = ccy === 'EUR' ? '€ EUR' : '$ USD'; refreshAll(); });
+$('privBtn').addEventListener('click', () => document.body.classList.toggle('privacy'));
+$('addScn').addEventListener('click', addScenario);
+['bInvest', 'bLoan', 'bYield'].forEach(id => $(id).addEventListener('change', () => {
+    base.invest = Math.max(0, fromDisp(Number($('bInvest').value) || 0)); base.loan = Math.max(0, fromDisp(Number($('bLoan').value) || 0));
+    const y = Number($('bYield').value); base.yieldPct = isNaN(y) ? null : y;
+    $('bMsg').textContent = 'Not saved yet.'; renderScenarios(); refresh();
+}));
+const unsaved = () => { $('bMsg').textContent = 'Not saved yet.'; };
+// withdrawal rate, ages, inflation: the fire plan (stored in the database's fire plan)
+['pSwr', 'pAge', 'pRet', 'pInfl'].forEach(id => $(id).addEventListener('change', () => {
+    const n = x => { const v = Number($(x).value); return isNaN(v) ? 0 : v; };
+    fireEdits = { safe_withdrawal_rate_pct: Math.max(0, n('pSwr')), current_age: Math.round(n('pAge')), retirement_age: Math.round(n('pRet')), inflation_pct: Math.max(0, n('pInfl')) };
+    unsaved(); renderBaseInputs(); renderScenarios(); refresh();
+}));
+// yearly spending: always euros (the Lab setting spendEur)
+$('pSpend').addEventListener('change', () => {
+    const v = Number($('pSpend').value);
+    lp.spendEur = isNaN(v) || v < 0 ? 0 : v; spendConv = null;
+    unsaved(); renderBaseInputs(); renderScenarios(); refresh();
+});
+// state pension
+$('pPension').addEventListener('change', () => {
+    const v = Number($('pPension').value);
+    if ($('pPension').value === '' || isNaN(v) || v <= 0) { delete lp.pensionMonthly; delete lp.pensionSource; } else { lp.pensionMonthly = Math.round(v * 100) / 100; lp.pensionSource = 'typed'; }
+    unsaved(); renderBaseInputs(); renderScenarios(); refresh();
+});
+$('pPensionAge').addEventListener('change', () => {
+    const v = Number($('pPensionAge').value), msg = $('pPensionAgeMsg'), prev = Number(lp.pensionStartAge) > 0 ? lp.pensionStartAge : 68;
+    if ($('pPensionAge').value === '' || isNaN(v)) { delete lp.pensionStartAge; msg.textContent = ''; }
+    else if (v < 67) { msg.textContent = 'Early pension needs 40 years of contributions by 60. Stopping work at 55 rules it out.'; $('pPensionAge').value = prev; return; }
+    else if (v > 75) { msg.textContent = 'The state pension can start between 67 and 75.'; $('pPensionAge').value = prev; return; }
+    else { lp.pensionStartAge = v; msg.textContent = ''; }
+    unsaved(); renderBaseInputs(); renderScenarios(); refresh();
+});
+$('estLink').addEventListener('click', () => { const open = $('estBox').style.display === 'none'; $('estBox').style.display = open ? '' : 'none'; $('estLink').setAttribute('aria-expanded', String(open)); });
+$('eUse').addEventListener('click', () => {
+    const avg = Number($('eAvg').value), yrs = Number($('eYears').value);
+    if (!(avg > 0) || !(yrs > 0)) { $('eMsg').textContent = 'Type both figures first.'; return; }
+    lp.pensionEstimateAvgPay = avg; lp.pensionEstimateYears = yrs;
+    lp.pensionMonthly = Math.round(E.pensionEstimate(avg, yrs)); lp.pensionSource = 'estimate';      // filled by the engine's own helper
+    $('eMsg').textContent = ''; unsaved(); renderBaseInputs(); renderScenarios(); refresh();
+});
+// tax
+$('tTax').addEventListener('change', () => { lp.taxEnabled = $('tTax').checked; unsaved(); renderBaseInputs(); renderScenarios(); refresh(); });
+[['tYield', 'yieldTaxPct'], ['tBtc', 'btcGainTaxPct'], ['tPension', 'pensionTaxPct'], ['tHouse', 'houseGainTaxPct']].forEach(([id, k]) => $(id).addEventListener('change', () => {
+    const v = Number($(id).value); if ($(id).value === '' || isNaN(v)) delete lp[k]; else lp[k] = Math.min(100, Math.max(0, v));
+    unsaved(); renderBaseInputs(); renderScenarios(); refresh();
+}));
+$('bReset').addEventListener('click', () => {
+    base = { invest: null, loan: null, yieldPct: null, keepHigh: null }; fireEdits = null; lp = clone(lpBase); spendConv = spendConvBase;
+    src.homeLoanLabel = lp.homeLoanLabel; state0 = E.buildState(src);
+    $('bMsg').textContent = ''; $('pPensionAgeMsg').textContent = ''; refreshAll();
+});
+$('bSave').addEventListener('click', async () => {
+    const a = baselineAssumptions(), sy = E.sleeveYield(state0, src.loanSim);
+    $('bMsg').textContent = 'Saving…';
+    try {
+        // New money lives where the dashboard already keeps it (the contribution plan).
+        const contributions = [];
+        if (a.newMoneyInvest > 0) contributions.push({ amount: Math.round(a.newMoneyInvest * 100) / 100, frequency: 'monthly', target: 'vaults' });
+        if (a.newMoneyLoan > 0) contributions.push({ amount: Math.round(a.newMoneyLoan * 100) / 100, frequency: 'monthly', target: 'loan' });
+        const cur = await latestLoanSim();                         // never send back an older copy of the typed rates (the Simulator also writes into them)
+        await rpc('loan_sim_save', { p_platforms: cur.platforms || [], p_contributions: contributions, p_sales: cur.sales || [] });
+        if (src.loanSim) src.loanSim.contributions = contributions;
+        const p = curPlan();
+        if (fireEdits || spendConv || Number(lp.spendEur) !== Number(lpBase.spendEur)) {
+            if (!planReady(p)) throw new Error('the target needs yearly spending, a withdrawal rate, and a stop-work age above your age');
+            // Only these five fields are sent; fire_plan_upsert leaves everything else as it is. The dollar column is spending x today's rate.
+            await rpc('fire_plan_upsert', { p_desired_annual_expense: Math.round(p.expense * 100) / 100, p_safe_withdrawal_rate_pct: p.swr,
+                p_inflation_pct: Math.round(p.inflation * 10000) / 100, p_current_age: p.curAge, p_retirement_age: p.retAge });
+            firePlanRow = Object.assign({}, firePlanRow, { desired_annual_expense: Math.round(p.expense * 100) / 100, safe_withdrawal_rate_pct: p.swr, inflation_pct: Math.round(p.inflation * 10000) / 100,
+                current_age: p.curAge, retirement_age: p.retAge, is_saved: true });
+            fireEdits = null;
+        }
+        saved.invest = a.newMoneyInvest; saved.loan = a.newMoneyLoan;
+        saved.yieldPct = Math.abs(a.sleeveYield - sy.rate) < 0.00005 ? null : Math.round(a.sleeveYield * 10000) / 100;
+        saved.keepHigh = keepHighNow();
+        base = { invest: null, loan: null, yieldPct: null, keepHigh: null };
+        clearTimeout(_saveTimer);
+        await writeLabState(cleanPlan(lp));                        // the Lab settings (lab_state.plan) are stored only here
+        lpBase = clone(lp); spendConvBase = null; spendConv = null;
+        $('bMsg').textContent = 'Saved. The dashboard uses the same figures.';
+        refreshAll();
+    } catch (e) { $('bMsg').textContent = 'Could not save: ' + e.message; }
+});
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+function showGate(msg) { $('app').style.display = 'none'; $('gate').style.display = ''; if (msg) $('gateMsg').textContent = msg; }
+(async function boot() {
+    $('ccyBtn').textContent = ccy === 'EUR' ? '€ EUR' : '$ USD';
+    await ZhAuth.require();   // the Edge Runner entry screen shows here when nobody is signed in
+    try {
+        const [bootstrap, manualAssets, loanDetails, loanSim, firePlan, yieldList] = await Promise.all([
+            rpc('dashboard_bootstrap'), rpc('manual_assets_list'), rpc('loan_details_list').catch(() => []),
+            rpc('loan_sim_get').catch(() => null), rpc('fire_plan_get'), rpc('yield_positions_latest').catch(() => null)]);
+        await loadLabState();
+        let liveFx = null;
+        try { const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD'); const d = await r.json(); if (d && d.rates && d.rates.USD > 0) { liveFx = d.rates.USD; fxLive = true; } } catch (e) {}
+        fxPickRes = E.pickEurUsd({ live: liveFx, liveAt: Date.now(), stored: E.storedEurUsd(manualAssets, bootstrap), now: Date.now() }); fx = fxPickRes.rate;   // the same rule as the dashboard
+        let aave = null;
+        try { if (loanSim && loanSim.wallet) aave = await fetchAave(loanSim.wallet); } catch (e) { aave = null; }
+        // The Lab settings as stored. Yearly spending typed in dollars before the euro field existed is converted here,
+        // in memory only (rounded to 100 euros); it is stored when "Save as my starting line" is pressed.
+        firePlanRow = firePlan;
+        lp = clone(labDoc.plan && typeof labDoc.plan === 'object' ? labDoc.plan : {});
+        if (!(Number(lp.spendEur) > 0) && Number(firePlan && firePlan.desired_annual_expense) > 0) {
+            const usd = Number(firePlan.desired_annual_expense); lp.spendEur = Math.round(usd / fx / 100) * 100; spendConvBase = spendConv = { usd, eur: lp.spendEur };
+        }
+        lpBase = clone(lp);
+        ({ src, state: state0 } = E.inputsFrom({ bootstrap, manualAssets, loanDetails, loanSim, eurUsd: fx, aave, lp, yieldList }));   // the same call the dashboard makes
+        convertLegacyScenarios();
+        const nm = E.newMoney(loanSim); saved.invest = nm.invest; saved.loan = nm.loan;
+        setSeg('modeSeg', 'm', mode);
+        $('app').style.display = '';
+        refreshAll();                                              // nothing is written to the database on load
+    } catch (e) {
+        if (e.zhEnded) return;   // the session ended: the page is reloading to the entry screen
+        showGate('Could not load your data: ' + e.message);
+    }
+})();
+</script>
+</body>
+</html>
