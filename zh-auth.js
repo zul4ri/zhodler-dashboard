@@ -4,19 +4,30 @@
  *   - keeps the session in this browser (localStorage key "zh-session": access token, refresh token, expiry, a hard 30-day cap, e-mail),
  *     renews the access token shortly before it expires and after a 401, signs out, and remembers why you were signed out;
  *   - offers ZhAuth.rpc(name, args) to call a database function with the session, and ZhAuth.require() which every page awaits first;
- *   - shows the entry screen "Edge Runner" (logo, name; the e-mail and password fields appear when the logo is clicked or Enter/Space is pressed on it)
- *     on ANY page when nobody is signed in. After a successful sign-in the page you landed on carries on, no reload.
+ *   - shows the entry screen "Edge Runner" (the artwork as the button, the name for screen readers; the e-mail and password fields appear when the
+ *     artwork is clicked or Enter/Space is pressed on it) on ANY page when nobody is signed in. After a successful sign-in the page you landed on
+ *     carries on, no reload;
+ *   - shows the artwork as a full-screen splash for about 1.5 seconds when a page is opened with a valid session (see SPLASH_MODE below).
  *   While the session is being checked the page stays hidden (dark background only). Nothing private is in this file: the database address
  *   and the anon key below are the public ones that were already in every page.
  *
- * HOW TO PUT YOUR OWN LOGO IN (one step)
- *   Save your logo as   logo.svg   (or   logo.png )   in the same folder as index.html and publish it. If logo.svg exists it is used;
- *   otherwise logo.png; otherwise the drawn placeholder mark in this file (function placeholderLogo). Nothing else needs to change.
- *   Square or near-square artwork on a transparent background looks best (it is shown about 100-170 px wide, centred).
+ * THE ARTWORK
+ *   edge-runner.webp (1254 px) and edge-runner-640.webp (640 px) sit beside the pages; the small one is used on small, normal-density screens.
+ *   If the artwork cannot be loaded the entry screen falls back to what it showed before: logo.svg (or logo.png) beside the pages if present,
+ *   otherwise the drawn placeholder mark in this file (function placeholderLogo), with the name "Edge Runner" written under it.
  */
 (function () {
 'use strict';
 if (window.ZhAuth) return;
+
+// ── THE ONE SETTING: when the artwork splash shows after you are signed in ───────────────────────────────────────────────────────
+//   'every-page'     every time any page is opened (dashboard, Lab, wallets, Atlas, running page).
+//   'once-per-visit' only the first page opened in a browser tab; moving to other pages, or reloading, in the same tab shows no splash.
+//                    A new tab, or a new browser session, shows it again.   <-- SHIPPED: the owner chose it so the splash does not replay on
+//                    every move between pages.
+//   'off'            never.
+// In every mode: no splash on the entry screen itself, and none on the first page loaded right after signing in (you just saw the artwork).
+const SPLASH_MODE = 'once-per-visit';
 
 // ── Public connection details (same on every page; the anon key can do nothing without the owner's sign-in) ──────────────────
 const SUPABASE_URL      = 'https://lvyyewyaatuiwawxjtmv.supabase.co';
@@ -186,7 +197,33 @@ html:not(.zh-unlocked) body{display:none !important;}
 #zhEntry button.zhe-go:hover{background:#bfff4d;}
 #zhEntry button.zhe-go:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
 #zhEntry button.zhe-go:disabled{opacity:.6;cursor:default;}
+#zhEntry .zhe-main{width:100%;display:flex;flex-direction:column;align-items:center;}
+/* The artwork as the button: a poster, shown large on pure black so its (black) edges disappear. No glow. */
+#zhEntry.art{background:#000;}
+#zhEntry.art .zhe-wrap{max-width:none;}
+#zhEntry.art .zhe-logo{width:min(78vmin,560px);height:min(78vmin,560px);border-radius:0;filter:none;}
+#zhEntry.art .zhe-logo:hover{filter:brightness(1.08);transform:none;}
+#zhEntry.art .zhe-logo:focus-visible{outline-offset:4px;}
+#zhEntry.art .zhe-logo img{opacity:0;transition:opacity .3s ease;}
+#zhEntry.art-ready .zhe-logo img{opacity:1;}
+#zhEntry.art h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+#zhEntry.art .zhe-reveal{max-width:360px;}
+/* Wide, not-tall screens: the sign-in fields open to the right of the artwork so it never has to move off a short screen. */
+@media (min-aspect-ratio:5/4) and (min-width:760px){
+  #zhEntry.art .zhe-wrap{width:auto;flex-direction:row;justify-content:center;align-items:center;}
+  #zhEntry.art .zhe-main{width:auto;}
+  #zhEntry.art .zhe-reveal{display:block;width:0;max-width:none;margin-left:0;overflow:hidden;
+    transition:width .35s ease,margin-left .35s ease,opacity .3s ease,visibility 0s linear .35s;}
+  #zhEntry.art .zhe-reveal.open{width:340px;margin-left:36px;transition:width .35s ease,margin-left .35s ease,opacity .3s ease,visibility 0s linear 0s;}
+  #zhEntry.art .zhe-inner{width:340px;}
+  #zhEntry.art form{margin:0;}
+}
 @media (prefers-reduced-motion:reduce){#zhEntry *{transition:none !important;}}
+#zhSplash{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:#000;cursor:pointer;opacity:1;}
+#zhSplash img{display:block;width:100%;height:100%;max-width:1254px;max-height:1254px;object-fit:contain;opacity:0;transition:opacity .25s ease;}
+#zhSplash.on img{opacity:1;}
+#zhSplash.out{opacity:0;transition:opacity .4s ease;pointer-events:none;}
+@media (prefers-reduced-motion:reduce){#zhSplash,#zhSplash img{transition:none !important;}}
 `;
 (function injectBaseStyle() {
     const st = doc.createElement('style'); st.id = 'zh-auth-css'; st.textContent = CSS;
@@ -198,6 +235,70 @@ function ensureFont() {
     l.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap';
     (doc.head || root).appendChild(l);
 }
+
+// ── The artwork ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const ART_SRC = 'edge-runner.webp';
+const ART_SRCSET = 'edge-runner-640.webp 640w, edge-runner.webp 1254w';   // small file for small normal-density screens, big one otherwise
+function artImage(sizes) {
+    const img = new Image();
+    img.alt = ''; img.draggable = false; img.decoding = 'async';
+    return { img, load() { img.sizes = sizes; img.srcset = ART_SRCSET; img.src = ART_SRC; } };
+}
+
+// ── The splash (signed in) ────────────────────────────────────────────────────────────────────────────────────────────────────
+// A cover only: it holds no data and makes no call. The page loads underneath exactly as before. Sequence: the element is in place as soon
+// as this file runs (opaque black, so nothing of the page shows); the artwork fades in once it has loaded; it stays 1.4 s; it fades out over
+// 0.4 s; the element is then removed. Not loaded within 1.2 s, or failed: removed at once. A click or any key removes it at once.
+const SPLASH_SKIP_KEY = 'zh-splash-skip';   // sessionStorage, one-shot: set at sign-in, used up by the next page load
+const SPLASH_SEEN_KEY = 'zh-splash-seen';   // sessionStorage: a splash was already handled in this tab ('once-per-visit')
+const SPLASH_SHOW_MS = 1400, SPLASH_FADE_MS = 400, SPLASH_LOAD_MS = 1200;
+let splashEl = null, splashEnd = null;
+function removeSplash() { if (splashEnd) splashEnd(); }
+function startSplash() {
+    if (SPLASH_MODE !== 'every-page' && SPLASH_MODE !== 'once-per-visit') return;
+    if (!loadSession()) return;
+    let skip = false, seen = false;
+    try {
+        skip = sessionStorage.getItem(SPLASH_SKIP_KEY) === '1';
+        if (skip) sessionStorage.removeItem(SPLASH_SKIP_KEY);
+        seen = sessionStorage.getItem(SPLASH_SEEN_KEY) === '1';
+        if (SPLASH_MODE === 'once-per-visit') sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+    } catch (e) {}
+    if (skip || (SPLASH_MODE === 'once-per-visit' && seen)) return;
+
+    const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const el = splashEl = doc.createElement('div');
+    el.id = 'zhSplash'; el.setAttribute('aria-hidden', 'true');
+    const art = artImage('min(100vmin,1254px)');
+    el.appendChild(art.img);
+    const timers = [];
+    const later = (f, ms) => { timers.push(setTimeout(f, ms)); };
+    const onKey = () => removeSplash();
+    splashEnd = () => {
+        timers.forEach(clearTimeout);
+        doc.removeEventListener('keydown', onKey, true);
+        if (el.parentNode) el.parentNode.removeChild(el);
+        if (splashEl === el) splashEl = null;
+        splashEnd = null;
+    };
+    el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); removeSplash(); });
+    doc.addEventListener('keydown', onKey, true);
+    art.img.onerror = removeSplash;
+    art.img.onload = () => {
+        if (!art.img.naturalWidth) { removeSplash(); return; }
+        timers.forEach(clearTimeout); timers.length = 0;   // loaded in time: cancel the "too slow" timer
+        el.classList.add('on');
+        later(() => {
+            if (reduced) { removeSplash(); return; }
+            el.classList.add('out');
+            later(removeSplash, SPLASH_FADE_MS);
+        }, SPLASH_SHOW_MS);
+    };
+    later(removeSplash, SPLASH_LOAD_MS);
+    root.appendChild(el);
+    art.load();
+}
+startSplash();
 
 // The drawn placeholder: a lime "E" whose middle bar runs out through the edge of a rounded frame. Replace by saving logo.svg / logo.png.
 function placeholderLogo() {
@@ -227,9 +328,11 @@ function showEntry(note) {
         entryEl.id = 'zhEntry';
         entryEl.innerHTML =
             '<div class="zhe-wrap">'
+          + '<div class="zhe-main">'
           + '<button type="button" class="zhe-logo" id="zhLogo" aria-label="Sign in" title="Sign in" aria-expanded="false" aria-controls="zhReveal"></button>'
           + '<h1>' + NAME + '</h1>'
           + '<p class="zhe-note" id="zhEntryNote" role="status"></p>'
+          + '</div>'
           + '<div class="zhe-reveal" id="zhReveal"><div class="zhe-inner">'
           + '<form id="zhEntryForm" method="post" autocomplete="on">'
           + '<p class="zhe-intro">Sign in with the owner account. You stay signed in on this device for up to 30 days.</p>'
@@ -242,8 +345,23 @@ function showEntry(note) {
         const logo = entryEl.querySelector('#zhLogo'), reveal = entryEl.querySelector('#zhReveal');
         const email = entryEl.querySelector('#zhEmail'), pass = entryEl.querySelector('#zhPassword');
         const err = entryEl.querySelector('#zhLoginErr'), btn = entryEl.querySelector('#zhLoginBtn');
-        logo.innerHTML = placeholderLogo();
-        tryOwnLogo(logo);
+        // The artwork is the button. While it loads the button is an empty black square of the final size; if it fails (or takes over 4 s)
+        // everything falls back to the small placeholder (or logo.svg / logo.png) with the visible name, exactly as before the artwork.
+        entryEl.classList.add('art');
+        const art = artImage('min(78vmin,560px)');
+        let slow = null;
+        const fallback = () => {
+            clearTimeout(slow); art.img.onload = art.img.onerror = null; art.img.remove();
+            if (!entryEl) return;
+            entryEl.classList.remove('art', 'art-ready');
+            logo.innerHTML = placeholderLogo();
+            tryOwnLogo(logo);
+        };
+        art.img.onerror = fallback;
+        art.img.onload = () => { if (!art.img.naturalWidth) { fallback(); return; } clearTimeout(slow); if (entryEl) entryEl.classList.add('art-ready'); };
+        logo.appendChild(art.img);
+        slow = setTimeout(fallback, 4000);
+        art.load();
         reveal.inert = true;                       // not in the tab order and not readable until the logo is used
         const open = () => {
             if (reveal.classList.contains('open')) { email.focus(); return; }
@@ -260,12 +378,14 @@ function showEntry(note) {
             btn.disabled = true; btn.textContent = 'Signing in…';
             try {
                 await signIn(em, pw);
+                if (SPLASH_MODE !== 'off') { try { sessionStorage.setItem(SPLASH_SKIP_KEY, '1'); } catch (x) {} }   // no splash on the next page load
                 unlock();
             } catch (ex) {
                 err.textContent = ex && ex.invalid ? 'Invalid credentials.' : 'Sign-in failed — check your connection and try again.';
             } finally { btn.disabled = false; btn.textContent = 'Sign In'; }
         });
     }
+    removeSplash();   // never over the entry screen
     doc.title = NAME;
     entryEl.querySelector('#zhEntryNote').textContent = note || '';
 }
