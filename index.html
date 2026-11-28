@@ -1876,15 +1876,16 @@ const ACCT_TYPE_LABEL = {
 // associated yield." So: fiat money in a bank-type account (checking, joint, cash in
 // hand, meal card) that is a positive balance. Not cash: anything crypto (stablecoins
 // too), funds and shares, property and vehicles, every loan or debt, and any account
-// that may earn a yield (a savings account or deposit). The rows do not carry a rate,
-// so a row we cannot show to be yield-free is NOT cash.
+// labelled as a deposit, term or yield product. A plain savings account counts as cash:
+// the owner's earns no interest (his word, 2026-11-28). The rows do not carry a rate, so
+// the label and the account subtype are all there is to go on.
 function isCashHolding(h) {
     if (!h || h.protocol !== 'manual' || h.scope_class !== 'tradfi') return false;
     if (h.account_type !== 'bank' || h.position_type !== 'token') return false;
     if (num(h.usd_value) < 0) return false;
     const sub = String(h.account_subtype || '').toLowerCase();
-    if (sub) return ['checking', 'joint', 'cash', 'meal_card'].indexOf(sub) !== -1;
-    return !/saving|deposit|term|yield|interest|poupan|dep[oó]sito/i.test(h.account_label || h.asset || '');
+    if (sub) return ['checking', 'savings', 'joint', 'cash', 'meal_card'].indexOf(sub) !== -1;
+    return !/deposit|term|yield|interest|dep[oó]sito|prazo/i.test(h.account_label || h.asset || '');
 }
 function dbAssetRows() {
     if (!dbData || !Array.isArray(dbData.holdings)) return [];
