@@ -15,7 +15,7 @@
 <script src="zh-auth.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- Raise ?v= here AND in index.html whenever engine.js changes. -->
-<script src="engine.js?v=14"></script>
+<script src="engine.js?v=15"></script>
 <style>
 :root{
     --bg:#0a0a0a; --card:#0a0a0a; --card2:#171717; --border:#262626; --text:#fafafa; --text2:#a3a3a3;
@@ -486,7 +486,7 @@ function applyScenario(a0, plan, sc) {
     if (L.loanLump && Number(L.loanLump.amount) > 0 && L.loanLump.target) a.events.push({ month: Math.max(1, Math.round(Number(L.loanLump.month) || 1)), type: 'loanLump', target: L.loanLump.target, amount: Number(L.loanLump.amount),
         from: L.loanLump.from === 'outside' ? 'outside' : 'positions', keep: L.loanLump.keep === 'term' ? 'term' : 'payment' });
     if (L.ladder && typeof L.ladder === 'object') a.btcLadder = ladderInput(L.ladder);
-    if (L.monthlyAll && typeof L.monthlyAll === 'object') { const x = monthlySplitFor(L.monthlyAll.amountEur, a.borrowRate); a.newMoneyRW = x.rw; a.newMoneyLoan = x.loan; a.newMoneyInvest = 0; }
+    if (L.monthlyAll && typeof L.monthlyAll === 'object') { const x = monthlySplitFor(L.monthlyAll.amountEur, a.borrowRate, L.monthlyAll.rest); a.newMoneyRW = x.rw; a.newMoneyLoan = x.loan; a.newMoneyInvest = x.stable; }
     if (L.retire) {
         if (Number(L.retire.age) > p.curAge) { p.retAge = Number(L.retire.age); p.retMonth = Math.round((p.retAge - p.curAge) * 12); }
         if (Number(L.retire.spendEur) > 0) { p.expense = Number(L.retire.spendEur) * fx; p.fireNumber = p.swr > 0 ? p.expense / (p.swr / 100) : p.fireNumber; }
@@ -780,7 +780,7 @@ const LEVERS = {
     borrow: { title: 'Borrow more against your BTC', init: () => ({ amount: 0, month: 1 }) },
     loanLump: { title: 'Pay a lump sum off a loan', init: () => { const t = lumpTargets(); return { amount: 0, month: 6, target: t.length ? t[0].key : '', from: 'positions', keep: 'payment' }; } },
     ladder: { title: 'BTC ladder (sell in steps above $85,000)', init: () => { const L = portfolioSet().ladder; return { first: L.first, spacing: L.spacing, stepPct: L.stepPct, floorPct: L.floorPct, proceeds: L.proceeds }; } },
-    monthlyAll: { title: 'Monthly money, all in (Real-World and loan)', init: () => { const M = portfolioSet().money; return { amountEur: Math.min(M.max, Math.max(M.min, M.amount === null ? 500 : M.amount)) }; } },
+    monthlyAll: { title: 'Monthly money, all in (Real-World and loan)', init: () => { const M = portfolioSet().money; return { amountEur: Math.min(M.max, Math.max(M.min, M.amount === null ? 500 : M.amount)), rest: 'auto' }; } },
     retire: { title: 'Stop work at a different age, or spend differently', init: (a, p) => ({ age: p.retAge, spendEur: Math.round(p.expense / fx * 100) / 100 }) },
     house:  { title: 'Sell or downsize the home', init: (a, p) => {
         const o = { houseSaleAge: Number(lp.houseSaleAge) > 0 ? Number(lp.houseSaleAge) : (p.retAge || Math.ceil(p.curAge) + 1) };
@@ -796,10 +796,15 @@ function ladderInput(l) {
              proceeds: ['level', 'loan', 'rw'].includes(l.proceeds) ? l.proceeds : 'level', baseQty: P.baseQty > 0 ? P.baseQty : state0.btcQty };
 }
 // "Monthly money, all in": the projection's fixed division of the amount (engine E.projectionSplit; design section 11.6). Dollars in and out.
-function monthlySplitFor(amountEur, borrowRate) {
+// rest: where what is left after Real-World goes: 'loan', 'stable' (stablecoin positions; the first claim is then the planned repayment) or 'auto' (whichever rate is higher today, as the Map's note decides it).
+function monthlySplitFor(amountEur, borrowRate, rest) {
     const P = portfolioSet(), sd = E.sides(state0, src, labDoc && labDoc.portfolio), A = Math.min(P.money.max, Math.max(P.money.min, Number(amountEur) || 0)) * fx;
-    const I = state0.aaveDebt > 0 ? state0.aaveDebt * num0(borrowRate) / 12 : 0;
-    return Object.assign({ A, I, hasLoan: state0.aaveDebt > 0 }, E.projectionSplit({ A, I, T0: sd.pot, RW0: sd.rw.value, goal: P.target.rwShare / 100, months: P.target.months }));
+    const I = state0.aaveDebt > 0 ? state0.aaveDebt * num0(borrowRate) / 12 : 0, hasLoan = state0.aaveDebt > 0;
+    let to = ['loan', 'stable', 'auto'].includes(rest) ? rest : 'auto', rates = null;
+    if (to === 'auto') { rates = E.ratesFrom(state0, src, lp, 0); to = hasLoan && rates.dest === 'stable' ? 'stable' : 'loan'; }
+    const o = { A, I, T0: sd.pot, RW0: sd.rw.value, goal: P.target.rwShare / 100, months: P.target.months };
+    if (hasLoan && to === 'stable') { o.claim = E.newMoney(src.loanSim).loan; o.rest = 'stable'; }
+    return Object.assign({ A, I, hasLoan, to, rates }, E.projectionSplit(o));
 }
 const num0 = v => { const x = Number(v); return isFinite(x) ? x : 0; };
 // The loans a lump sum can go to: the Aave loan (when there is one), then every loan with a payment schedule (state.loans). A loan with no
@@ -862,6 +867,7 @@ function leverHtml(sc, key, a0) {
     } else if (key === 'monthlyAll') {
         const M = portfolioSet().money;
         body = `<div class="lc"><label>I put in</label><input type="number" min="${M.min}" max="${M.max}" step="50" value="${blank(v.amountEur) ? '' : Math.round(Number(v.amountEur))}" ${set('amountEur', 'Number(this.value)')} style="width:100px"><label>€ a month, all in: the loan repayment is part of it</label></div>` +
+            `<div class="lc"><label>The rest goes to</label><select ${set('rest')}><option value="loan"${(v.rest || 'auto') === 'loan' ? ' selected' : ''}>the loan</option><option value="stable"${v.rest === 'stable' ? ' selected' : ''}>stablecoin positions</option><option value="auto"${(v.rest || 'auto') === 'auto' ? ' selected' : ''}>whichever rate is higher today</option></select></div>` +
             `<div class="lres" id="${id}-res"></div>` +
             `<div class="help">Replaces the monthly new money of the starting line in this scenario. Kept between €${M.min.toLocaleString('en-US')} and €${M.max.toLocaleString('en-US')} (your Map settings). The loan's interest comes first, the Real-World side gets what keeps it on the line to 75/25, the rest repays the loan.</div>`;
     } else if (key === 'house') {
@@ -1124,10 +1130,10 @@ function ladderResult(sc, runs, i) {
 }
 // "Monthly money, all in": the projection's division of the amount, in euros first.
 function monthlyAllResult(sc, runs, i) {
-    const v = sc.levers.monthlyAll, a0 = runs[0].a, x = monthlySplitFor(v.amountEur, a0.borrowRate), eur = u => '€' + Math.round(u / fx).toLocaleString('en-US'), s = t => `<span class="sensitive">${t}</span>`;
+    const v = sc.levers.monthlyAll, a0 = runs[0].a, x = monthlySplitFor(v.amountEur, a0.borrowRate, v.rest), eur = u => '€' + Math.round(u / fx).toLocaleString('en-US'), s = t => `<span class="sensitive">${t}</span>`;
     if (!(x.A > 0)) return 'Type an amount to see how it divides.';
-    return `<div class="sumline" id="${sc.id}-monthlyAll-sum">${s(eur(x.A))} a month, all in: about <b>${s(eur(x.rw))}</b> to Real-World and <b>${s(eur(x.loan))}</b> to ${x.hasLoan ? 'the loan' : 'stablecoin positions'}` +
-        ` (the rule's average with BTC flat; real notes vary).${x.hasLoan ? ` The loan's interest comes first: about ${s(eur(x.interest))} a month.` : ''}</div>` +
+    return `<div class="sumline" id="${sc.id}-monthlyAll-sum">${s(eur(x.A))} a month, all in: about <b>${s(eur(x.rw))}</b> to Real-World and <b>${s(eur(x.loan))}</b> to ${x.hasLoan ? 'the loan' : 'stablecoin positions'}${x.stable > 0.005 ? ` and <b>${s(eur(x.stable))}</b> to stablecoin positions` : ''}` +
+        ` (the rule's average with BTC flat; real notes vary).${x.rates && x.rates.compared ? ` Rates today: stablecoin positions about ${+(x.rates.yNet * 100).toFixed(1)}%, the loan ${+(x.rates.r * 100).toFixed(1)}%.` : ''}${x.hasLoan ? ` The loan's interest comes first: about ${s(eur(x.interest))} a month.` : ''}</div>` +
         `<div class="help">Informational, not financial advice. The projection uses this fixed division; the monthly note on the Map follows prices and the safety lines.</div>`;
 }
 function renderLeverResults(runs) {
