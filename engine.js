@@ -1235,7 +1235,7 @@ E.PORTFOLIO_DEFAULTS = {
     monthlyLog: [],
     safety: { amber: 0.20, red: 0.13, amberShare: 0.5 },
     nudge: 0.20,
-    cryptoMoneyTo: 'loan',
+    cryptoMoneyTo: 'auto',
     linePace: 'path',
     limits: { cryptoBad: 25, rwCrash: 20, rwBad: 15 },
     money: { amount: null, min: 200, max: 1250, minAct: 100 },
@@ -1485,8 +1485,324 @@ E.stressTest = function (state, src, settings) {
 E.projectionSplit = function (o) {
     o = o || {};
     const A = Math.max(0, num(o.A)), I = Math.max(0, num(o.I)), goal = o.goal === undefined || o.goal === null ? 0.25 : num(o.goal), n = num(o.months) > 0 ? num(o.months) : 24;
-    const want = (goal * (num(o.T0) + n * A) - num(o.RW0)) / n, rw = Math.max(0, Math.min(want, A - I));
-    return { rw, loan: A - rw, want, interest: Math.min(I, A) };
+    // claim (optional): the first claim when it is not the interest, e.g. the planned repayment; rest 'stable': what is left after Real-World goes to stablecoin positions instead of the loan
+    const claim = (o.claim === undefined || o.claim === null) ? I : Math.min(A, Math.max(0, num(o.claim)));
+    const want = (goal * (num(o.T0) + n * A) - num(o.RW0)) / n, rw = Math.max(0, Math.min(want, A - claim));
+    const stable = o.rest === 'stable' ? Math.max(0, A - claim - rw) : 0;
+    return { rw, loan: A - rw - stable, stable, want, interest: Math.min(I, A), claim };
+};
+
+/* ---- The Portfolio Map, stage 3: the monthly note (design sections 4, 10 and 11) ------------------------------------------------
+ * Pure helpers again: nothing here touches simulate, the network or the page. Amounts are EUROS unless the name says Usd (the amount
+ * the owner types is in euros); BTC prices are dollars.
+ *   E.cryptoRates   the two rates the 'auto' rule compares (stablecoin yield after the yield guard and tax, and the loan's rate)
+ *   E.split         one month's money, divided (design 11.2, 11.3, 11.9): the loan's first claim, the safety lines, the Real-World slice, the rest
+ *   E.allocate      the Real-World slice placed WITHIN the Real-World side (design section 4)
+ *   E.splitFrom     E.split built from the page's own objects (sides, tests, rates, the saved log)
+ *   E.putIn, E.logEntry, E.skipEntry, E.splitSkip, E.noteMonth, E.monthKey   the log of money put in
+ * Informational tooling, not financial advice: the words never tell the owner to do anything. */
+E.SAFE_YIELD = { low: 0.02, high: 0.0275 };   // safe money, estimated (the same figures as E.PART_KINDS.safe)
+
+// The yield guard as a function of one rate (fractions): a rate above the guard's threshold counts at its long-run value (the rule E.simulate applies to a pool).
+E.guardedYield = function (apr) { const G = E.YIELD_GUARD; return apr > G.threshold + 1e-9 ? Math.min(apr, G.then) : apr; };
+
+/* cryptoRates(o) -> the comparison behind 'auto'. o: { rows [{amount, aprPct}] (the EARNING rows of the saved yield list), source ('list' | 'typed'),
+ *   stale (list older than 24 hours), rate (the loan's borrow rate, a fraction), rateLive (read live), tax ({enabled, yield} as E.taxFrom), margin (fraction, default 0) }.
+ * y = value-weighted average of the guarded rates; yNet = after the Lab's own yield tax when its switch is on.
+ * The comparison is only made when the list is a fresh saved list and the loan rate was read live (compared); otherwise why says what is missing.
+ * dest = 'stable' only when yNet is strictly above rate + margin; equal rates, or rates that cannot be compared, give 'loan'. */
+E.cryptoRates = function (o) {
+    o = o || {};
+    let w = 0, s = 0, n = 0;
+    (Array.isArray(o.rows) ? o.rows : []).forEach(r => { const a = num(r && r.amount); if (!(a > 0)) return; w += a; s += a * E.guardedYield(num(r.aprPct) / 100); n++; });
+    const y = w > 0 ? s / w : null, taxOn = !!(o.tax && o.tax.enabled), taxRate = taxOn ? Math.max(0, num(o.tax.yield)) : 0;
+    const yNet = y === null ? null : y * (1 - taxRate), r = num(o.rate) > 0 ? num(o.rate) : null, margin = num(o.margin);
+    let why = null;
+    if (o.source !== 'list') why = 'typed'; else if (o.stale) why = 'stale'; else if (!o.rateLive || r === null) why = 'noLiveRate'; else if (y === null) why = 'noEarning';
+    const compared = why === null;
+    return { y, yNet, r, margin, taxOn, taxRate, rows: n, compared, why, dest: (compared && yNet > r + margin + 1e-12) ? 'stable' : 'loan' };
+};
+
+const eurTxt = v => '€' + Math.round(Math.abs(num(v))).toLocaleString('en-US');                           // a whole amount: €870
+const aboutEur = v => { const a = Math.abs(num(v)); return '€' + (a >= 1000 ? Math.round(a / 100) * 100 : a >= 100 ? Math.round(a / 10) * 10 : Math.round(a)).toLocaleString('en-US'); };
+const fineEur = v => '€' + (Math.abs(num(v)) >= 100 ? Math.round(Math.abs(num(v)) / 10) * 10 : Math.round(Math.abs(num(v)))).toLocaleString('en-US');   // to the nearest 10: €1,840
+const aboutUsd = v => '$' + (Math.abs(num(v)) >= 1000 ? Math.round(Math.abs(num(v)) / 100) * 100 : Math.round(Math.abs(num(v)) / 10) * 10).toLocaleString('en-US');
+const pctTxt = f => String(+(num(f) * 100).toFixed(1)) + '%';
+const c2 = v => Math.round(num(v) * 100) / 100;
+const r10 = v => Math.round(num(v) / 10) * 10;
+const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* The calendar month of the clock: December 2026 is month 1 (the month in which the money is put in), up to the clock's length. The key is 'YYYY-MM'. */
+E.noteMonth = function (startDate, nowMs) {
+    const a = new Date(String(startDate) + 'T00:00:00Z'), b = new Date(nowMs === undefined || nowMs === null ? Date.now() : nowMs);
+    if (isNaN(a.getTime()) || isNaN(b.getTime())) return 1;
+    return Math.max(1, (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) + 1);
+};
+E.monthKey = function (nowMs) { const d = new Date(nowMs === undefined || nowMs === null ? Date.now() : nowMs); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+
+/* putIn(settings) -> the money put in on each side, at cost, in euros: the frozen start values plus every logged month. Ladder sales and price moves are not in it
+ * (the ladder log is a different list, and only the monthly log is read). frozen = false until the start values are frozen. */
+E.putIn = function (settings) {
+    const P = E.portfolioClean(settings), sc = P.startControlled, frozen = sc.rw !== null && sc.crypto !== null;
+    let rwIn = 0, crIn = 0, total = 0, count = 0;
+    P.monthlyLog.forEach(e => { if (!e || e.status === 'undone') return; const a = num(e.typedEur !== undefined ? e.typedEur : e.amountEur); rwIn += num(e.rwEur); crIn += num(e.cryptoEur); total += a; count++; });
+    return { frozen, rwc: frozen ? sc.rw + rwIn : null, crc: frozen ? sc.crypto + crIn : null, rwIn, crIn, total, count };
+};
+
+/* splitSkip(inp) -> what a skipped month does: nothing is repaid, so one month's interest is added to the debt. inp is the same as E.split's. */
+E.splitSkip = function (inp) {
+    inp = inp || {};
+    const P = E.portfolioClean(inp.settings), fx = num(inp.fx) > 0 ? num(inp.fx) : 1, debtUsd = Math.max(0, num(inp.debtUsd)), qty = num(inp.qty), lt = num(inp.lt) > 0 ? num(inp.lt) : E.AAVE_LIQ_THRESHOLD_DEFAULT, price = num(inp.price);
+    const noLoan = !(debtUsd > 0) || !(qty > 0), interestUsd = noLoan ? 0 : debtUsd * num(inp.borrowRate) / 12, F = noLoan ? null : debtUsd / (lt * qty), F2 = noLoan ? null : (debtUsd + interestUsd) / (lt * qty);
+    const goal = P.target.rwShare / 100, s0 = inp.s0 === undefined || inp.s0 === null ? 0 : num(inp.s0), m = Math.max(1, Math.round(num(inp.month) || 1));
+    const w = P.linePace === 'sooner' ? goal : E.waypoint(m, { start: s0, goal, months: P.target.months });
+    const behind = Math.max(0, w * (num(inp.rwc) + num(inp.crc)) - num(inp.rwc));
+    return { noLoan, interestEur: interestUsd / fx, interestUsd, fcAfter: F2, fcUpUsd: noLoan ? 0 : F2 - F, distAfter: (noLoan || !(price > 0)) ? null : 1 - F2 / price, behindEur: behind };
+};
+E.skipText = function (month, sk) {
+    const name = String(month || 'last month');
+    return 'No amount for ' + name + '.' + (sk.noLoan ? '' : ' Nothing was repaid, so about ' + aboutEur(sk.interestEur) + ' of interest was added to the debt: forced-close price about ' + aboutUsd(sk.fcUpUsd) + ' higher.') +
+        (sk.behindEur > 0.5 ? ' Real-World is now ' + aboutEur(sk.behindEur) + ' behind the line; next month’s note includes it.' : '');
+};
+
+/* split(inp) -> one month's money divided (design 11.2 / 11.3, with the owner's choices of 11.9).
+ * inp: { A (euros typed), month (1 = the first month of the clock), fx (dollars per euro), settings (the saved portfolio block, cleaned here),
+ *        price (BTC, the latest daily close), debtUsd, qty (BTC behind the loan), lt (liquidation threshold), borrowRate (a fraction), planUsd (the loan plan's dollars a month),
+ *        rwc, crc (money put in, euros), rwv, crv (the sides at today's prices, euros), s0 (the Real-World share on the start date, a fraction),
+ *        overLimit (the Crypto bad-year test is over its limit), rates (an E.cryptoRates result; absent: not comparable) }
+ * Returns { ok:false, refused } outside the bounds, else { ok, A, month, lines[], reasons[], info[], flags, after, log, ... }.
+ * lines: [{ dest: 'rw' | 'stable' | 'loan', eur, usd, text, why }] that add up to A to the cent. */
+E.split = function (inp) {
+    inp = inp || {};
+    const P = E.portfolioClean(inp.settings), fx = num(inp.fx) > 0 ? num(inp.fx) : 1, min = P.money.minAct, Araw = typeof inp.A === 'number' ? inp.A : Number(inp.A);
+    const bounds = { min: P.money.min, max: P.money.max };
+    if (!isFinite(Araw) || inp.A === null || inp.A === '') return { ok: false, refused: 'invalid', bounds };
+    const A = c2(Araw);
+    if (A < bounds.min - 1e-9) return { ok: false, refused: 'low', A, bounds };
+    if (A > bounds.max + 1e-9) return { ok: false, refused: 'high', A, bounds };
+    const debtUsd = Math.max(0, num(inp.debtUsd)), qty = num(inp.qty), lt = num(inp.lt) > 0 ? num(inp.lt) : E.AAVE_LIQ_THRESHOLD_DEFAULT, price = num(inp.price);
+    const noLoan = !(debtUsd > 0) || !(qty > 0), rate = num(inp.borrowRate);
+    const I = noLoan ? 0 : debtUsd * rate / 12 / fx, R = noLoan ? 0 : Math.max(0, num(inp.planUsd)) / fx;
+    const F = noLoan ? null : debtUsd / (lt * qty), d = (noLoan || !(price > 0)) ? null : 1 - F / price;
+    const sf = P.safety, k = P.nudge, mode = ['loan', 'stable', 'auto'].includes(P.cryptoMoneyTo) ? P.cryptoMoneyTo : 'auto', pace = P.linePace === 'sooner' ? 'sooner' : 'path';
+    const m = Math.max(1, Math.round(num(inp.month) || 1)), goal = P.target.rwShare / 100, s0 = inp.s0 === undefined || inp.s0 === null ? 0 : num(inp.s0);
+    const w = pace === 'sooner' ? goal : E.waypoint(m, { start: s0, goal, months: P.target.months });
+    const rwc = num(inp.rwc), crc = num(inp.crc), rwv = num(inp.rwv), crv = num(inp.crv), rates = inp.rates && typeof inp.rates === 'object' ? inp.rates : { compared: false, why: 'noLiveRate', dest: 'loan', y: null, yNet: null, r: null };
+    const gc = w * (rwc + crc + A) - rwc, gm = w * (rwv + crv + A) - rwv;
+    const safety = d === null ? 'none' : d < sf.red ? 'red' : d < sf.amber ? 'amber' : 'none';
+    // the destination of the Crypto-side piece, decided before the first claim (design 11.9)
+    let dest, destWhy;
+    if (noLoan) { dest = 'stable'; destWhy = 'noLoan'; }
+    else if (mode === 'stable') { dest = 'stable'; destWhy = 'fixed'; }
+    else if (mode === 'loan') { dest = inp.overLimit === false ? 'stable' : 'loan'; destWhy = dest === 'loan' ? 'overLimit' : 'insideLimit'; }
+    else { dest = rates.dest === 'stable' ? 'stable' : 'loan'; destWhy = rates.compared ? 'rates' : 'notCompared'; }
+    const run = dst => {
+        const claim = noLoan ? 0 : dst === 'loan' ? I : R, Rp = Math.min(claim, A), Ap = A - Rp;
+        const L = noLoan ? 0 : safety === 'red' ? Ap : safety === 'amber' ? Math.min(Ap, r10(sf.amberShare * Ap)) : 0, S = Ap - L;
+        const nudge = clampN(gm - gc, -k * S, k * S);
+        let x = r10(clampN(gc + nudge, 0, S)); if (x > S) x = Math.floor(S / 10) * 10; if (x < min) x = 0;
+        return { claim, Rp, short: claim - Rp, Ap, L, S, nudge, x, c: S - x };
+    };
+    let r = run(dest), joined = false;
+    if (dest === 'stable' && !noLoan && r.c < min) { dest = 'loan'; joined = destWhy === 'rates' || destWhy === 'fixed' || destWhy === 'insideLimit'; r = run('loan'); }
+    const x = c2(r.x), stableEur = dest === 'stable' ? c2(r.c) : 0, loanEur = c2(A - x - stableEur), cLoan = dest === 'loan' ? r.c : 0;
+    // after: the debt, the forced-close price and the two splits
+    const debtAfter = noLoan ? 0 : Math.max(0, debtUsd + I * fx - loanEur * fx), FA = noLoan ? null : debtAfter / (lt * qty), dA = (noLoan || !(price > 0)) ? null : 1 - FA / price;
+    const tot = rwc + crc + A, totV = rwv + crv + A;
+    const after = { fc: FA, fcBefore: F, fcChangeUsd: noLoan ? 0 : FA - F, d: dA, dBefore: d, debtUsd: debtAfter, debtChangeUsd: noLoan ? 0 : debtAfter - debtUsd,
+        shareC: tot > 0 ? (rwc + x) / tot : null, shareCBefore: (rwc + crc) > 0 ? rwc / (rwc + crc) : null, shareV: totV > 0 ? (rwv + x) / totV : null, shareVBefore: (rwv + crv) > 0 ? rwv / (rwv + crv) : null,
+        backToAmberEur: (noLoan || dA === null || dA >= sf.amber) ? 0 : Math.max(0, (debtAfter - (1 - sf.amber) * price * lt * qty) / fx) };
+    const behind = gc - x;
+    // ---- the words ----
+    const lines = [], reasons = [], info = [], pct0 = f => Math.round(num(f) * 100) + '%';
+    const Y = rates.y === null || rates.y === undefined ? null : +(rates.y * 100).toFixed(1), YN = rates.yNet === null || rates.yNet === undefined ? null : +(rates.yNet * 100).toFixed(1), RR = rates.r === null || rates.r === undefined ? null : +(rates.r * 100).toFixed(1);
+    const growth = noLoan ? 0 : Math.max(0, I - loanEur);
+    const small = r.S > 0.005 && r.S < min && x === 0;                       // the money left after the claims is under the minimum slice
+    // Real-World line
+    let rwLine = null;
+    if (x > 0) {
+        const planShown = r10(clampN(gc, 0, r.S)), adj = x - planShown, up = gm > gc, capped = Math.abs(gm - gc) > k * r.S + 1e-9;
+        let text;
+        if (gc >= r.S - 1e-9) text = eurTxt(x) + ' into Real-World (the line needed about ' + fineEur(gc) + ').';
+        else if (adj > 0.5) text = eurTxt(x) + ' into Real-World: ' + eurTxt(planShown) + ' keeps the line, and ' + eurTxt(adj) + ' more because BTC’s rise left the split ' + Math.round((w - (after.shareVBefore === null ? w : after.shareVBefore)) * 100) + ' points under it' + (capped && up ? ' (' + (Math.abs(k - 0.2) < 1e-9 ? 'a fifth' : Math.round(k * 100) + '%') + ' of the money is the most one month adds)' : '') + '.';
+        else if (adj < -0.5) text = eurTxt(x) + ' into Real-World: ' + eurTxt(planShown) + ' keeps the line, and ' + eurTxt(-adj) + ' less because BTC’s fall lifted the split above it.';
+        else text = eurTxt(x) + ' into Real-World (keeps the line).';
+        rwLine = { dest: 'rw', eur: x, usd: x * fx, text, why: 'the Real-World side follows the line to ' + pct0(goal) + ' (counted as money you put in)' };
+    }
+    // stablecoin line
+    let stLine = null;
+    if (stableEur > 0.005) {
+        const text = eurTxt(stableEur) + ' into stablecoin positions';
+        let why;
+        if (mode === 'auto' && rates.compared) why = 'they earn about ' + Y + '% a year' + (rates.taxOn ? ' (after tax ' + YN + '%)' : '') + ', more than the loan’s ' + RR + '%. This compares two rates today; it is not a promise. The stablecoin rate can fall and a position can lose value (two similar products lost 3.5% and 12% in November 2025); the saving from repaying the loan is certain.';
+        else if (noLoan) why = 'there is no loan, so the Crypto-side money goes to stablecoin positions.';
+        else why = 'the Crypto side is inside its limit, so its money goes to stablecoin positions.';
+        stLine = { dest: 'stable', eur: stableEur, usd: stableEur * fx, text: text + (mode === 'auto' && rates.compared ? ': ' + why : '.'), why };
+    }
+    // loan line
+    let loanLine = null;
+    if (loanEur > 0.005) {
+        const claimTxt = r.Rp > 0.005 ? aboutEur(r.Rp) + ' ' + (dest === 'loan' ? 'interest' : 'planned repayment') : null;
+        let text, why = '';
+        const onlyLoan = x === 0 && stableEur === 0;
+        const extraWhy = cLoan > 0.005 ? (destWhy === 'overLimit' ? 'the Crypto side is over its limit'
+            : destWhy === 'rates' ? 'your stablecoin positions earn about ' + Y + '%' + (rates.taxOn ? ' (after tax ' + YN + '%)' : '') + ', not more than the loan’s ' + RR + '%'
+            : destWhy === 'notCompared' ? 'rates could not be compared today, so the certain option is used'
+            : joined ? 'the piece for stablecoin positions is under the ' + eurTxt(min) + ' minimum, so it joins the loan' : 'the rest of the Crypto-side money repays the loan') : '';
+        if (r.short > 0.005 && !noLoan) {
+            text = 'All ' + eurTxt(A) + ' to the loan, and it does not cover this month’s ' + (dest === 'loan' ? 'interest (about ' + aboutEur(I) + ')' : 'planned repayment (about ' + aboutEur(R) + ')') + '.' + (growth > 0.5 ? ' The debt grows by about ' + aboutEur(growth) + '; forced-close price about ' + aboutUsd(after.fcChangeUsd) + ' higher.' : '');
+            why = 'the amount is smaller than the first claim';
+        } else if (safety === 'red') {
+            text = 'All ' + eurTxt(A) + ' to the loan' + (r.Rp > 0.005 ? ' (' + aboutEur(r.Rp) + ' of it ' + (dest === 'loan' ? 'interest' : 'planned repayment') + ')' : '') + '.';
+            why = 'the forced-close price (' + aboutUsd(F) + ') is ' + pct0(d) + ' below BTC; the red line is ' + pct0(sf.red) + '. After: about ' + aboutUsd(FA) + ', ' + pct0(dA) + ' away.' + (after.backToAmberEur > 0.5 ? ' Back to ' + pct0(sf.amber) + ' needs about ' + aboutEur(after.backToAmberEur) + ' more.' : '');
+        } else if (onlyLoan) {
+            text = 'All ' + eurTxt(A) + ' to the loan.' + (claimTxt ? ' ' + (r.short <= 0.005 && dest === 'loan' && growth < 0.5 ? claimTxt.replace(' interest', '') + ' pays this month’s interest, so the debt does not grow' : claimTxt) + (small ? '; the ' + eurTxt(r.S) + ' left is under the ' + eurTxt(min) + ' minimum.' : '.') : '');
+            if (safety === 'amber') text = 'All ' + eurTxt(A) + ' to the loan: ' + (claimTxt ? claimTxt + ', and ' : '') + eurTxt(r.L + cLoan) + ' because the forced-close price is ' + pct0(d) + ' away (under the ' + pct0(sf.amber) + ' amber line).';
+            why = small && cLoan > 0.005 && destWhy !== 'notCompared' && destWhy !== 'rates' ? 'the loan’s interest comes first, and what is left is too small to place' : (extraWhy || 'the loan’s interest comes first');
+        } else {
+            const bits = [];
+            if (claimTxt) bits.push(claimTxt);
+            if (r.L > 0.005) bits.push(eurTxt(r.L) + ' because the forced-close price is ' + pct0(d) + ' away (under the ' + pct0(sf.amber) + ' amber line)');
+            if (cLoan > 0.005) bits.push(eurTxt(cLoan) + ' extra');
+            text = eurTxt(loanEur) + ' to the loan' + (bits.length ? ': ' + bits.join(bits.length > 2 ? ', ' : ' and ') + '.' : '.');
+            if (bits.length === 1 && claimTxt) text = eurTxt(loanEur) + ' to the loan: ' + (dest === 'loan' ? 'this month’s interest.' : 'your planned repayment.');
+            why = extraWhy;
+        }
+        loanLine = { dest: 'loan', eur: loanEur, usd: loanEur * fx, text, why, parts: { claim: c2(r.Rp), safety: c2(r.L), extra: c2(cLoan) } };
+    }
+    const first = (safety !== 'none' || (r.short > 0.005 && !noLoan)) ? [loanLine, rwLine, stLine] : [rwLine, stLine, loanLine];
+    first.forEach(l => { if (l) lines.push(l); });
+    lines.forEach(l => { reasons.push(l.text + (l.why && l.dest !== 'stable' ? ' Why: ' + l.why + (/[.!?]$/.test(l.why) ? '' : '.') : '')); });
+    // Real-World waits / ahead
+    if (x === 0) {
+        if (gc > 0.5) reasons.push('Real-World waits: ' + fineEur(gc) + ' behind the line' + (small && safety === 'none' ? '; at ' + eurTxt(A) + ' a month it cannot move' : '') + '. Next month’s note includes it.');
+        else if (gc < -0.5) reasons.push('Nothing to Real-World: you are ' + fineEur(-gc) + ' ahead of the line.');
+        else reasons.push('Nothing to Real-World this month: it is on the line.');
+    }
+    if (safety !== 'none') reasons.push('Nothing is proposed for sale.');
+    // information lines
+    if (!noLoan && loanEur * fx < num(inp.planUsd) - 1) info.push('Your planned loan payment of about ' + aboutUsd(num(inp.planUsd)) + ' is about ' + aboutUsd(loanEur * fx) + ' this month.');
+    if (!noLoan && pace === 'path' && rates.r !== null && rates.r !== undefined && rates.r > E.SAFE_YIELD.high) info.push('A faster move to Real-World would put money into parts that earn less than the loan costs (safe money about ' + pctTxt(E.SAFE_YIELD.low) + ' to ' + pctTxt(E.SAFE_YIELD.high) + ', loan ' + RR + '%), so the line is followed.');
+    if (mode === 'auto' && !noLoan && !rates.compared && cLoan > 0.005) info.push('Rates could not be compared today' + (rates.why === 'stale' ? ' (the saved yield list is older than a day)' : rates.why === 'typed' ? ' (the stablecoin rates are typed, not live)' : rates.why === 'noEarning' ? ' (no earning positions on the list)' : ' (the loan rate was not read live)') + ', so the certain option is used.');
+    if (mode === 'auto' && rates.compared && Y !== null) info.push('The two rates today: stablecoin positions about ' + Y + '%' + (rates.taxOn ? ' (after tax ' + YN + '%)' : '') + ', the loan ' + RR + '%.');
+    if (x > 0 && gm - gc > k * r.S + 1e-9 && P.ladder && P.ladder.first > 0) info.push('The ladder, from ' + '$' + Math.round(P.ladder.first).toLocaleString('en-US') + ', does the big correction.');
+    return { ok: true, A, month: m, mode, pace, dest, destWhy, joined, safety, noLoan, interest: I, claim: r.claim, claimPaid: r.Rp, shortfall: r.short, growthEur: growth, planEur: R, distance: d, fc: F,
+        left: r.Ap, safetyEur: r.L, rest: r.S, line: w, planAmount: gc, priceAmount: gm, nudge: r.nudge, behind, rwEur: x, stableEur, loanEur, extraLoanEur: c2(cLoan), rates, lines, reasons, info, after,
+        log: { rwc: rwc + x, crc: crc + (A - x), rwEur: x, cryptoEur: c2(A - x), typedEur: A } };
+};
+
+/* The log entry for a month marked "done" (what was typed, the lines as proposed, the date) and for a skipped one. */
+E.logEntry = function (res, o) {
+    o = o || {};
+    return { month: o.month || E.monthKey(o.nowMs), status: 'done', typedEur: res.A, rwEur: res.rwEur, cryptoEur: res.log.cryptoEur, loanEur: res.loanEur, stableEur: res.stableEur,
+        lines: res.lines.map(l => ({ dest: l.dest, eur: l.eur, text: l.text })), fcAfterUsd: res.after.fc === null ? null : Math.round(res.after.fc), at: o.at || new Date(o.nowMs === undefined ? Date.now() : o.nowMs).toISOString() };
+};
+E.skipEntry = function (sk, o) {
+    o = o || {};
+    return { month: o.month || E.monthKey(o.nowMs), status: 'skipped', typedEur: 0, rwEur: 0, cryptoEur: 0, loanEur: 0, stableEur: 0, lines: [], interestEur: c2(sk.interestEur), fcUpUsd: Math.round(sk.fcUpUsd), behindEur: Math.round(sk.behindEur),
+        noLoan: !!sk.noLoan, at: o.at || new Date(o.nowMs === undefined ? Date.now() : o.nowMs).toISOString() };
+};
+
+/* allocate(o) -> the Real-World money placed WITHIN the Real-World side (design section 4; the amount is the slice E.split returns).
+ * o: { money (euros), parts [{kind, value (euros), bad, crash (fractions)}], settings, fx }.
+ * 1 under the minimum slice (default 100): carried over, "Nothing to place this month."
+ * 2 test the side as it stands (crash and bad-year loss, weighted by value)
+ * 3 over a limit: all of it to the part that qualifies (its own losses inside both limits) with the lowest crash loss; none qualifies: say so
+ * 4 inside the limits: the gap of each part in the target mix = share x (side + money) - value; the biggest gap first; a slice under the minimum waits;
+ *   a slice that would push the side over a limit is cut to what keeps it at the limit; the rest goes to safe money
+ * Returns { ok, carried, lines [{kind, name, eur, usd, why, cost, fee, tax}], waiting [{kind, name, gap, text}], over, before, after, monthsToInside, partsAfter, message, text } */
+E.allocate = function (o) {
+    o = o || {};
+    const P = E.portfolioClean(o.settings), fx = num(o.fx) > 0 ? num(o.fx) : 1, min = P.money.minAct, money = Math.max(0, c2(num(o.money)));
+    const limC = P.limits.rwCrash / 100, limB = P.limits.rwBad / 100, K = E.PART_KINDS, EPS = 1e-9;
+    const held = {};
+    (Array.isArray(o.parts) ? o.parts : []).forEach(p => {
+        const kind = K[p.kind] && K[p.kind].side === 'rw' ? p.kind : 'other', v = Math.max(0, num(p.value)), h = held[kind] || (held[kind] = { value: 0, crash: 0, bad: 0 });
+        h.value += v; h.crash += v * num(p.crash); h.bad += v * num(p.bad);
+    });
+    const rate = (kind, key) => { const h = held[kind]; return h && h.value > 0 ? h[key] / h.value : num(K[kind][key]); };
+    let V = 0, Lc = 0, Lb = 0; Object.keys(held).forEach(kd => { V += held[kd].value; Lc += held[kd].crash; Lb += held[kd].bad; });
+    const lossOf = (v, lc, lb) => ({ crash: v > 0 ? lc / v : null, bad: v > 0 ? lb / v : null });
+    const before = lossOf(V, Lc, Lb);
+    const base = { ok: true, carried: 0, lines: [], waiting: [], over: false, before, after: before, monthsToInside: 0, message: '', text: '', placed: 0, partsAfter: null };
+    const snap = add => { const m = {}; Object.keys(held).forEach(kd => { m[kd] = held[kd].value; }); Object.keys(add).forEach(kd => { m[kd] = (m[kd] || 0) + add[kd]; }); return Object.keys(m).map(kd => ({ kind: kd, value: m[kd], bad: rate(kd, 'bad'), crash: rate(kd, 'crash') })); };
+    if (money < min - 1e-9) return Object.assign(base, { carried: money, message: 'Nothing to place this month.', text: 'Nothing to place this month.' + (money > 0 ? ' ' + eurTxt(money) + ' carries over.' : ''), partsAfter: snap({}) });
+    const named = kind => K[kind].name;
+    const mk = (kind, eur, why) => ({ kind, name: named(kind), eur: c2(eur), usd: eur * fx, why, cost: K[kind].expected, fee: 'No entry fee recorded.', tax: 'Putting money in is not taxed. Leaving: ' + K[kind].exit });
+    const afterOf = add => { let v = V, lc = Lc, lb = Lb; Object.keys(add).forEach(kd => { v += add[kd]; lc += add[kd] * rate(kd, 'crash'); lb += add[kd] * rate(kd, 'bad'); }); return Object.assign(lossOf(v, lc, lb), { value: v, lc, lb }); };
+    const over = V > 0 && ((before.crash > limC + EPS) || (before.bad > limB + EPS));
+    const cands = ['safe', 'gold', 'shares', 'commodities', 'realestate'];
+    if (over) {
+        const q = cands.filter(kd => rate(kd, 'crash') <= limC + EPS && rate(kd, 'bad') <= limB + EPS).sort((a, b) => (rate(a, 'crash') - rate(b, 'crash')) || (rate(a, 'bad') - rate(b, 'bad')) || (cands.indexOf(a) - cands.indexOf(b)));
+        if (!q.length) return Object.assign(base, { over: true, carried: money, message: 'No part on your list is inside the limit: add a safe-money part.', text: 'No part on your list is inside the limit: add a safe-money part.', partsAfter: snap({}) });
+        const kind = q[0], add = {}; add[kind] = money;
+        const aft = afterOf(add), which = before.crash > limC + EPS ? 'crash' : 'bad', lim = which === 'crash' ? limC : limB;
+        let months = 0;
+        const needC = aft.lc / limC - aft.value, needB = aft.lb / limB - aft.value;
+        const need = Math.max(limC > 0 ? needC : 0, limB > 0 ? needB : 0);
+        if (need > 1e-6) months = Math.ceil(need / money - 1e-9);
+        const why = 'the side is over its ' + (which === 'crash' ? 'crash' : 'bad-year') + ' limit (' + pct0n(before[which]) + ' against ' + pct0n(lim) + '), and ' + named(kind).toLowerCase() + ' lowers it fastest';
+        const line = mk(kind, money, why);
+        const text = eurTxt(money) + ' into Real-World ' + named(kind).toLowerCase() + '. Why: ' + why + '. After: ' + (+(aft[which] * 100).toFixed(1)) + '%.' + (months > 0 ? ' At this pace it is inside in about ' + months + (months === 1 ? ' month.' : ' months.') : ' That brings it inside.');
+        return Object.assign(base, { over: true, lines: [line], placed: money, after: { crash: aft.crash, bad: aft.bad }, monthsToInside: months, partsAfter: snap(add), text, message: text });
+    }
+    // inside the limits: fill the gaps in the target mix
+    const mix = { shares: num(P.mix.shares), gold: num(P.mix.gold), safe: num(P.mix.safe) }, ms = mix.shares + mix.gold + mix.safe;
+    const share = kd => ms > 0 ? (mix[kd] || 0) / ms : 0;
+    const gaps = ['shares', 'gold', 'safe'].filter(kd => share(kd) > 0).map(kd => ({ kind: kd, gap: share(kd) * (V + money) - (held[kd] ? held[kd].value : 0) })).sort((a, b) => b.gap - a.gap);
+    const add = {}, lines = [], waiting = [];
+    let left = money, lc = Lc, lb = Lb;
+    gaps.forEach((g, i) => {
+        if (g.gap <= 0) return;
+        if (g.gap < min - EPS) { waiting.push({ kind: g.kind, name: named(g.kind), gap: g.gap, text: named(g.kind) + ' is ' + eurTxt(g.gap) + ' below its target: too small to act on, so it waits.' }); return; }
+        if (left < min - EPS) return;
+        let want = Math.min(g.gap, left);
+        const cr = rate(g.kind, 'crash'), br = rate(g.kind, 'bad');
+        let cap = Infinity;
+        if (cr > 0) cap = Math.min(cap, (limC * (V + money) - lc) / cr);
+        if (br > 0) cap = Math.min(cap, (limB * (V + money) - lb) / br);
+        if (cap < want - 1e-9) { want = Math.max(0, cap); if (want < min - EPS) { waiting.push({ kind: g.kind, name: named(g.kind), gap: g.gap, text: named(g.kind) + ' is ' + eurTxt(g.gap) + ' below its target, but more of it would push the side over a limit, so it waits.' }); return; } }
+        let slice = want >= left - 1e-9 ? left : Math.floor(want / 10) * 10; slice = Math.min(slice, left);
+        if (slice < min - EPS) return;
+        add[g.kind] = (add[g.kind] || 0) + slice; left -= slice; lc += slice * cr; lb += slice * br;
+        lines.push(mk(g.kind, slice, i === 0 ? 'largest gap to your target mix (about ' + aboutEur(g.gap) + ')' : 'next gap to your target mix (about ' + aboutEur(g.gap) + ')'));
+    });
+    if (left > 0.004) {
+        add.safe = (add.safe || 0) + left;
+        const ex = lines.find(l => l.kind === 'safe');
+        if (ex) { ex.eur = c2(ex.eur + left); ex.usd = ex.eur * fx; } else lines.push(mk('safe', left, 'the rest goes to safe money'));
+    }
+    const aft = afterOf(add), insideBoth = aft.crash <= limC + EPS && aft.bad <= limB + EPS;
+    const head = lines.map(l => eurTxt(l.eur) + ' into Real-World ' + l.name.toLowerCase() + ' (' + l.why + ')').join('; ');
+    const text = head + '. After: crash ' + (+(aft.crash * 100).toFixed(1)) + '%, bad year ' + (+(aft.bad * 100).toFixed(1)) + '%, ' + (insideBoth ? 'both inside' : 'not both inside') + '.' + (waiting.length ? ' ' + waiting.map(w2 => w2.text).join(' ') : '');
+    return Object.assign(base, { lines, waiting, placed: money, after: { crash: aft.crash, bad: aft.bad }, partsAfter: snap(add), text, message: text });
+};
+function pct0n(f) { return Math.round(num(f) * 100) + '%'; }
+
+/* ratesFrom(state, src, lp, margin) -> E.cryptoRates on the page's own objects: the earning rows of the saved yield list, the loan's live borrow rate, the Lab's tax switch.
+ * Adds rate (the rate used for the loan, live or the Lab's fallback) to the result. */
+E.ratesFrom = function (state, src, lp, margin) {
+    const rows = (Array.isArray(state.yieldRows) ? state.yieldRows : []).filter(r => r.group === 'earning' && !E.isGoldToken(r.token)).map(r => ({ amount: r.amount, aprPct: r.aprPct }));
+    const yi = state.yieldInfo || {}, aave = src && src.aave, live = !!(aave && aave.borrowApr > 0), rate = live ? aave.borrowApr : E.defaultAssumptions(src, state, 'flat').borrowRate;
+    return Object.assign(E.cryptoRates({ rows, source: yi.source, stale: !!yi.stale, rate, rateLive: live, tax: E.taxFrom(lp), margin }), { rate, rateLive: live });
+};
+
+/* splitFrom(state, src, settings, o) -> E.split on the page's own objects. o: { A, month (default: E.noteMonth from the settings' start date and o.nowMs),
+ * nowMs, lp (the Lab's plan settings, for the tax switch), sides, overLimit (skip the test run when the page already has it), margin, preview (true: the money put in
+ * is today's, nothing frozen yet) }. The Real-World slice is placed by E.allocate (res.place). */
+E.splitFrom = function (state, src, settings, o) {
+    o = o || {};
+    const P = E.portfolioClean(settings), sd = o.sides || E.sides(state, src, settings), fx = num(src && src.eurUsd) > 0 ? num(src.eurUsd) : 1, put = E.putIn(P);
+    const rwv = sd.rw.value / fx, crv = sd.crypto.value / fx, frozen = put.frozen && !o.preview;
+    const overLimit = o.overLimit !== undefined ? o.overLimit : (E.sideTests(state, src, settings).crypto.over > 0);
+    const rates = E.ratesFrom(state, src, o.lp, o.margin), rate = rates.rate;
+    const inp = { A: o.A, month: o.month !== undefined ? o.month : E.noteMonth(P.start.date, o.nowMs), fx, settings, price: num(state.btcPrice), debtUsd: num(state.aaveDebt), qty: num(state.btcQty), lt: state.aaveLT,
+        borrowRate: rate, planUsd: E.newMoney(src && src.loanSim).loan, rwc: frozen ? put.rwc : rwv, crc: frozen ? put.crc : crv, rwv, crv, s0: (frozen && P.start.rwShare !== null) ? P.start.rwShare : sd.share,
+        overLimit, rates };
+    const res = E.split(inp);
+    res.inp = inp; res.frozen = frozen;
+    if (res.ok) res.place = E.allocate({ money: res.rwEur, parts: sd.rw.parts.map(p => ({ kind: p.kind, value: p.value / fx, bad: p.bad, crash: p.crash })), settings, fx });
+    return res;
 };
 
 root.ZhEngine = E;
