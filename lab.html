@@ -15,7 +15,7 @@
 <script src="zh-auth.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- Raise ?v= here AND in index.html whenever engine.js changes. -->
-<script src="engine.js?v=13"></script>
+<script src="engine.js?v=14"></script>
 <style>
 :root{
     --bg:#0a0a0a; --card:#0a0a0a; --card2:#171717; --border:#262626; --text:#fafafa; --text2:#a3a3a3;
@@ -1387,7 +1387,7 @@ function mcStart() {
     $('mcRun').disabled = true; $('mcShuf').disabled = true; $('mcStale').style.display = 'none';
     mcProgress(job);
     let w = null;
-    try { if (typeof Worker !== 'undefined') w = new Worker('lab-mc-worker.js?v=1'); } catch (e) { w = null; }
+    try { if (typeof Worker !== 'undefined') w = new Worker('lab-mc-worker.js?v=2'); } catch (e) { w = null; }
     if (!w) { mcOnPage(job); return; }
     job.worker = w;
     w.onmessage = ev => {

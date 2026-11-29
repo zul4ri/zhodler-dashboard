@@ -190,6 +190,22 @@ E.touchOdds = function (dropFrac, months, vol, growth) {
  *       or not above zero = no gain counted (out.houseSale.noCostBasis is set). Result: out.houseSale =
  *       {month, price, costs, loan, gain, tax, toNextHome, toPot, noCostBasis}.
  * Output also: netWorthExHome (net worth leaving out the home and its loan), guarded, keptHigh, houseSale.
+ * Stage 2 (Portfolio Map), all optional; without them nothing below changes and no new key is added to the result:
+ *   rwParts [{kind, value, ret, newPct}]  the Real-World side as parts (value in dollars, ret = yearly return as a decimal, 0 unless typed:
+ *       there is no forecast, newPct = share of the Real-World money added each month). When given they REPLACE state.fund inside the run.
+ *   newMoneyRW (USD a month)  new money for the Real-World side (into the parts by newPct, or into the fund); it is money in ('moneyIn').
+ *   btcLadder {start, step, stepPct, of, floorPct, rearm, proceeds, baseQty}  sell BTC in steps. Step i is reached when the month-end price is
+ *       at or above start + i x step. Each step sells stepPct percent of the BTC held on the start date (of 'start', baseQty or today's holding)
+ *       or of the holding at that time (of 'now'), never taking the holding below floorPct percent of the start-date holding. One-way unless
+ *       rearm (a step is armed again once a month-end price is below it). It runs after the month's events and before the forced-close check,
+ *       with sellBtc's tax rule (btcGain on the gain over today's price, taken from the sale cash); the tax and the sale go to the 'btcSale'
+ *       bucket. proceeds 'level' (each step repays the same share of the loan as the share of BTC sold, so the forced-close price does not move;
+ *       the rest goes to the Real-World side), 'loan' (everything repays the loan first), 'realWorld' or 'rw' (nothing repays the loan).
+ *       Sales are counted at MONTH-END prices (the within-month bridge is not applied to ladder steps), so a run slightly undercounts steps.
+ *       A step is a proposal in real life; here it is assumed confirmed.
+ *   Output with any of the three (or a.sides): crypto[m] and rw[m] (the two sides, adding up to pot[m]); with btcLadder: ladder[] =
+ *       {month, n, trigger, price, qty, gross, tax, toLoan, toRw, btcAfter, debtAfter, fcBefore, fcAfter} and ladderInfo; with rwParts: rwParts[]
+ *       = {kind, balance} at the end.
  *   flows (optional, a.flows: true): where each month's change in the pot came from. out.flows holds ten arrays, each one longer than
  *       the horizon with index 0 = 0, each a signed effect on the pot in dollars: btcMove, yield, fund, aaveInterest, moneyIn, oneOff,
  *       loanLump, btcSale, homeSale, forcedClose. btcMove[m] = BTC held at the start of the month x (price now - price a month ago);
@@ -252,6 +268,26 @@ E.simulate = function (state, a) {
     const poolSum = () => pools.reduce((t, p) => t + p.bal, 0);
     const fg = Math.pow(1 + num(a.fundReturn), 1 / 12), hg = Math.pow(1 + num(a.houseGrowth), 1 / 12), vd = Math.pow(1 - num(a.vehicleDep), 1 / 12);
     const events = a.events || [];
+    // Stage 2 inputs (all optional)
+    const rwp = Array.isArray(a.rwParts) ? a.rwParts.map(p => ({ kind: String(p && p.kind || 'other'), bal: Math.max(0, num(p && p.value)), g: Math.pow(1 + num(p && p.ret), 1 / 12), share: Math.max(0, num(p && p.newPct)) / 100 })) : null;
+    if (rwp) {
+        if (!rwp.length) rwp.push({ kind: 'other', bal: 0, g: 1, share: 1 });
+        const sh = rwp.reduce((t, p) => t + p.share, 0);
+        rwp.forEach((p, i) => { p.share = sh > 0 ? p.share / sh : (i === 0 ? 1 : 0); });          // money added is always placed in full
+        fund = rwp.reduce((t, p) => t + p.bal, 0);                // the parts replace state.fund
+    }
+    const rwSum = () => rwp.reduce((t, p) => t + p.bal, 0);
+    const rwAdd = x => { if (!rwp) fund += x; else { rwp.forEach(p => { p.bal += x * p.share; }); fund = rwSum(); } };
+    const LAD = a.btcLadder && typeof a.btcLadder === 'object' ? a.btcLadder : null;
+    let lad = null;
+    if (LAD) {
+        const base = num(LAD.baseQty) > 0 ? num(LAD.baseQty) : qty, sp = Math.max(0, num(LAD.stepPct)) / 100, fp = Math.min(100, Math.max(0, num(LAD.floorPct))) / 100, ofNow = LAD.of === 'now';
+        const n = sp > 0 ? (ofNow ? 200 : Math.max(0, Math.floor((1 - fp) / sp + 1e-9))) : 0;
+        lad = { base, sp, floorQty: base * fp, stepQty: base * sp, ofNow, rearm: !!LAD.rearm, prices: [], done: [],
+                proceeds: LAD.proceeds === 'loan' ? 'loan' : (LAD.proceeds === 'realWorld' || LAD.proceeds === 'rw') ? 'rw' : 'level' };
+        for (let i = 0; i < n; i++) { lad.prices.push(num(LAD.start) + i * num(LAD.step)); lad.done.push(false); }
+    }
+    const stage2 = !!(rwp || LAD || num(a.newMoneyRW) !== 0 || a.sides);
     const path = a.btcPath && a.btcPath.length ? a.btcPath : null;
     const priceAt = path ? (m => path[m]) : (m => E.btcPriceAt(state, a, m));
     const bridgeU = path && a.btcBridgeU ? a.btcBridgeU : null;
@@ -266,6 +302,8 @@ E.simulate = function (state, a) {
     const mark = (k, px) => { const w = potAt(px); fl[k][fl[k].length - 1] += w - wPrev; wPrev = w; };
     const out = { pot: [], netWorth: [], netWorthExHome: [], btcValue: [], btcPrice: [], btcQty: [], sleeves: [], aaveDebt: [], tradfiDebt: [],
                   events: [], liqMonth: null, aaveClearMonth: debt > 0 ? null : 0, shortfall: 0, guarded, keptHigh, houseSale: null, otherCrypto: oc };
+    if (stage2) { out.crypto = []; out.rw = []; }
+    if (lad) { out.ladder = []; out.ladderInfo = { baseQty: lad.base, stepQty: lad.stepQty, floorQty: lad.floorQty, nSteps: lad.prices.length, prices: lad.prices.slice(), proceeds: lad.proceeds }; }
     const snap = m => {
         const p = priceAt(m), btcV = qty * p;
         const tl = loans.reduce((s, l) => s + l.bal, 0), hl = loans.reduce((s, l) => s + (l.isHome ? l.bal : 0), 0);
@@ -273,6 +311,7 @@ E.simulate = function (state, a) {
         out.btcPrice.push(p); out.btcQty.push(qty); out.btcValue.push(btcV); out.sleeves.push(sleeves);
         out.aaveDebt.push(debt); out.tradfiDebt.push(tl + other);
         out.pot.push(pot); out.netWorth.push(pot + cash + house + veh - tl - other);
+        if (stage2) { out.crypto.push(btcV + sleeves + oc - debt); out.rw.push(fund); }
         out.netWorthExHome.push(pot + cash + veh - (tl - hl) - other);      // the home and the loan on it both left out
     };
     // Money into (+) or out of (-) the positions. In: split by each pool's share
@@ -295,7 +334,8 @@ E.simulate = function (state, a) {
         const s0 = sleeves, f0 = fund, d0 = debt;
         // 1. rates and wear
         if (pools) { pools.forEach(p => { p.bal *= afterTax(m <= p.until ? p.f : p.f2); }); sleeves = poolSum(); } else sleeves *= afterTax(1 + (m > G.months ? syLate : sy));
-        fund *= afterTax(fg); debt *= 1 + brAt(m); house *= hg; veh *= vd;
+        if (rwp) { rwp.forEach(q => { q.bal *= afterTax(q.g); }); fund = rwSum(); } else fund *= afterTax(fg);
+        debt *= 1 + brAt(m); house *= hg; veh *= vd;
         if (fl) { fl.yield[m] = sleeves - s0; fl.fund[m] = fund - f0; fl.aaveInterest[m] = -(debt - d0); wPrev = potAt(p); }
         // 2. bank loans follow their schedule; a finished loan frees its payment
         let freedNow = 0;                              // payments that end THIS month are free from next month on
@@ -316,6 +356,7 @@ E.simulate = function (state, a) {
         if (debt > 0 && toLoan > 0) { const pay = Math.min(debt, toLoan); debt -= pay; invest += toLoan - pay; }
         else invest += toLoan;
         move(invest);
+        if (num(a.newMoneyRW) !== 0) rwAdd(num(a.newMoneyRW));
         if (fl) mark('moneyIn', p);
         // 4. one-off events
         events.forEach(ev => {
@@ -397,6 +438,27 @@ E.simulate = function (state, a) {
         if (sleeves < 0) { out.shortfall += -sleeves; sleeves = 0; }   // a one-off bigger than the positions: the gap is reported, not hidden
         cleared(m);
         if (fl) mark('oneOff', p);                      // the clamp above and a loan cleared to the cent
+        // 4b. the BTC ladder (stage 2): steps reached at this month-end price, after the events and before the forced-close check
+        if (lad) {
+            let sold = false;
+            for (let i = 0; i < lad.prices.length; i++) {
+                if (!(p >= lad.prices[i])) { if (lad.rearm) lad.done[i] = false; continue; }
+                if (lad.done[i]) continue;
+                lad.done[i] = true;
+                const q = Math.min(lad.ofNow ? qty * lad.sp : lad.stepQty, qty - lad.floorQty);
+                if (!(q > 1e-12)) continue;                                 // at the floor: nothing to sell
+                const fcBefore = debt > 0 && qty > 0 ? debt / (lt * qty) : null, qBefore = qty, gross = q * p;
+                let cashIn = gross, tax = 0; qty -= q;
+                if (tBtc > 0) { tax = q * Math.max(0, p - num(state.btcPrice)) * tBtc; cashIn -= tax; }      // sellBtc's rule
+                let toLoan = 0;
+                if (debt > 0) toLoan = Math.max(0, Math.min(debt, cashIn, lad.proceeds === 'loan' ? Infinity : lad.proceeds === 'rw' ? 0 : debt * q / qBefore));
+                debt -= toLoan; cashIn -= toLoan; rwAdd(cashIn);
+                out.ladder.push({ month: m, n: i + 1, trigger: lad.prices[i], price: p, qty: q, gross, tax, toLoan, toRw: cashIn, btcAfter: qty, debtAfter: debt, fcBefore, fcAfter: debt > 0.005 && qty > 0 ? debt / (lt * qty) : null });
+                out.events.push({ month: m, type: 'ladder', n: i + 1 });
+                sold = true;
+            }
+            if (sold) { cleared(m); if (fl) mark('btcSale', p); }
+        }
         // 5. liquidation: the loan is too large for the BTC behind it. BTC is sold
         //    to repay it, plus the liquidator's penalty.
         let px = p, hit = debt > 0 && debt >= lt * qty * p;
@@ -418,6 +480,7 @@ E.simulate = function (state, a) {
     if (fl) out.flows = fl;
     out.loans = loans.map(l => ({ label: l.label, rate: l.r * 12 }));
     out.pools = pools ? pools.map(p => ({ name: p.name, idle: p.idle, balance: p.bal })) : null;   // balances at the end
+    if (rwp) out.rwParts = rwp.map(q => ({ kind: q.kind, balance: q.bal }));
     return out;
 };
 
@@ -604,10 +667,12 @@ E.mcChunk = function (state, a, plan, baseA, basePlan, seed, from, count, opts) 
     const baseRet = same ? retMonth : Math.min(H, Math.max(0, Math.round(num(basePlan && basePlan.retMonth))));
     const res = { from, count, H, retMonth, hasTarget, hasBase: !same, pots: new Float64Array(count * (H + 1)), liq: new Int16Array(count),
                   reached: new Uint8Array(count), retPot: new Float64Array(count), ahead: new Uint8Array(count) };
+    if (a.btcLadder) res.lad = new Int16Array(count);       // the month of the first ladder step (0 = none); only when the replayed case has a ladder
     for (let i = 0; i < count; i++) {
         const draws = E.mcDraws(seed, from + i, H), o = E.mcCase(state, a, mean, draws, bridge);
         res.pots.set(o.pot, i * (H + 1));
         res.liq[i] = o.liqMonth === null ? 0 : o.liqMonth;
+        if (res.lad) res.lad[i] = o.ladder && o.ladder.length ? o.ladder[0].month : 0;
         res.retPot[i] = o.pot[retMonth];
         if (hasTarget) { let ok = 0; for (let m = 0; m <= retMonth; m++) if (o.pot[m] >= tgt[m]) { ok = 1; break; } res.reached[i] = ok; }
         if (!same) { const bo = E.mcCase(state, baseA, baseMean, draws, bridge); res.ahead[i] = o.pot[retMonth] > bo.pot[baseRet] + 0.005 ? 1 : 0; }
@@ -634,7 +699,12 @@ E.mcSummarise = function (parts) {
     out.liq = share((c, i) => c.liq[i] > 0 ? 1 : 0);
     out.liq12 = share((c, i) => c.liq[i] > 0 && c.liq[i] <= 12 ? 1 : 0);
     out.ahead = P0.hasBase ? share((c, i) => c.ahead[i]) : null;
+    if (P0.lad) {      // only when the replayed case has a BTC ladder: how often a step fired within 12 / 24 months (month-end prices, so a slight undercount)
+        out.ladder12 = share((c, i) => c.lad[i] > 0 && c.lad[i] <= 12 ? 1 : 0);
+        out.ladder24 = share((c, i) => c.lad[i] > 0 && c.lad[i] <= 24 ? 1 : 0);
+    }
     out.moe = { reached: out.reached === null ? null : moe(out.reached), liq: moe(out.liq), liq12: moe(out.liq12), ahead: out.ahead === null ? null : moe(out.ahead) };
+    if (P0.lad) { out.moe.ladder12 = moe(out.ladder12); out.moe.ladder24 = moe(out.ladder24); }
     out.pot = { low: E.percentile(retPots, 0.1), mid: E.percentile(retPots, 0.5), high: E.percentile(retPots, 0.9) };
     const fan = { p10: new Float64Array(W), p25: new Float64Array(W), p50: new Float64Array(W), p75: new Float64Array(W), p90: new Float64Array(W) }, col = new Float64Array(n);
     for (let m = 0; m < W; m++) {
@@ -1396,6 +1466,27 @@ E.ladderNext = function (state, settings, o) {
     };
     res.variants = [variant('level', 'Keep the forced-close price', qty > 0 ? Math.min(debt, debt * sellQty / qty) : 0), variant('loan', 'Loan first', Math.min(debt, gross)), variant('rw', 'All to Real-World', 0)];
     return res;
+};
+
+/* stressTest(state, src, settings) -> the whole pot in a bad year and in a harsh crash (deterministic): the two side tests added together, in dollars,
+ * euros and percent of the pot today. Built on E.sideTests (the Crypto side by E.simulate, the Real-World side closed form), so the figures agree with the Map.
+ *   { fx, pot, potEur, bad: {endUsd, lossUsd, lossEur, lossPct, endEur}, crash: {same}, crypto: {badLoss, crashLoss}, rw: {badLoss, crashLoss}, tests } */
+E.stressTest = function (state, src, settings) {
+    const T = E.sideTests(state, src, settings), fx = num(T.sides.fx) || 1, cs = T.crypto.start, rs = T.rw.start, pot = cs + rs;
+    const one = (cEnd, rLossAmt) => { const end = cEnd + rs - rLossAmt, loss = pot - end; return { endUsd: end, endEur: end / fx, lossUsd: loss, lossEur: loss / fx, lossPct: pot > 0 ? loss / pot : null }; };
+    return { fx, pot, potEur: pot / fx, bad: one(T.crypto.bad.end, T.rw.bad.amount), crash: one(T.crypto.crash.end, T.rw.crash.amount),
+             crypto: { badLoss: T.crypto.bad.loss, crashLoss: T.crypto.crash.loss }, rw: { badLoss: T.rw.bad.loss, crashLoss: T.rw.crash.loss }, tests: T };
+};
+
+/* projectionSplit({A, T0, RW0, I, goal, months}) -> how the projection divides one month's amount A (all in: the loan repayment is inside it):
+ * the Real-World side gets clamp((goal x (T0 + months x A) - RW0) / months, 0, A - I) a month, everything else goes to the loan. T0 = the whole pot today,
+ * RW0 = the Real-World side today, I = this month's loan interest (the loan's first claim). All in one currency. This is the average the rule gives with BTC
+ * flat, not the monthly note (real notes follow prices and the safety triggers). Defaults: goal 0.25, months 24. */
+E.projectionSplit = function (o) {
+    o = o || {};
+    const A = Math.max(0, num(o.A)), I = Math.max(0, num(o.I)), goal = o.goal === undefined || o.goal === null ? 0.25 : num(o.goal), n = num(o.months) > 0 ? num(o.months) : 24;
+    const want = (goal * (num(o.T0) + n * A) - num(o.RW0)) / n, rw = Math.max(0, Math.min(want, A - I));
+    return { rw, loan: A - rw, want, interest: Math.min(I, A) };
 };
 
 root.ZhEngine = E;
