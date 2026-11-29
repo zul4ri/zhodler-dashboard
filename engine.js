@@ -1161,6 +1161,12 @@ E.RW_KINDS = ['shares', 'safe', 'gold', 'commodities', 'realestate', 'other'];
 E.PORTFOLIO_DEFAULTS = {
     target: { rwShare: 25, months: 24 },
     start: { date: '2026-12-01', rwShare: null, btcQty: null, frozenAt: null },
+    startControlled: { rw: null, crypto: null },
+    monthlyLog: [],
+    safety: { amber: 0.20, red: 0.13, amberShare: 0.5 },
+    nudge: 0.20,
+    cryptoMoneyTo: 'loan',
+    linePace: 'path',
     limits: { cryptoBad: 25, rwCrash: 20, rwBad: 15 },
     money: { amount: null, min: 200, max: 1250, minAct: 100 },
     mix: { shares: 30, gold: 15, safe: 55 },
@@ -1186,6 +1192,12 @@ E.portfolioClean = function (raw) {
         .map(e => ({ price: Number(e.price), status: e.status, at: typeof e.at === 'string' ? e.at.slice(0, 40) : '' }));
     return {
         target: { rwShare: n(t.rwShare, D.target.rwShare, 0, 100), months: Math.round(n(t.months, D.target.months, 1, 240)) },
+        startControlled: { rw: n(grp('startControlled').rw, null, 0, 1e12), crypto: n(grp('startControlled').crypto, null, -1e12, 1e12) },
+        monthlyLog: (Array.isArray(r.monthlyLog) ? r.monthlyLog : []).filter(e => e && typeof e === 'object').slice(0, 600),
+        safety: { amber: n(grp('safety').amber, D.safety.amber, 0, 1), red: n(grp('safety').red, D.safety.red, 0, 1), amberShare: n(grp('safety').amberShare, D.safety.amberShare, 0, 1) },
+        nudge: n(r.nudge, D.nudge, 0, 1),
+        cryptoMoneyTo: typeof r.cryptoMoneyTo === 'string' && r.cryptoMoneyTo ? r.cryptoMoneyTo.slice(0, 20) : D.cryptoMoneyTo,
+        linePace: typeof r.linePace === 'string' && r.linePace ? r.linePace.slice(0, 20) : D.linePace,
         start: { date: dateOk(st.date) ? st.date : D.start.date, rwShare: n(st.rwShare, null, 0, 1), btcQty: n(st.btcQty, null, 0, 1e9), frozenAt: typeof st.frozenAt === 'string' ? st.frozenAt.slice(0, 40) : null },
         limits: { cryptoBad: n(li.cryptoBad, D.limits.cryptoBad, 0, 100), rwCrash: n(li.rwCrash, D.limits.rwCrash, 0, 100), rwBad: n(li.rwBad, D.limits.rwBad, 0, 100) },
         money: { amount: amountRaw === null ? null : Math.min(max, Math.max(min, amountRaw)), min, max, minAct: n(mo.minAct, D.money.minAct, 0, 1e7) },
