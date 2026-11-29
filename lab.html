@@ -650,7 +650,7 @@ function renderStress() {
     let S = null;
     try { S = E.stressTest(state0, src, labDoc && labDoc.portfolio); } catch (e) { S = null; }
     if (!S || !(S.pot > 0) || S.bad.lossPct === null) { el.innerHTML = ''; return; }
-    const loss = o => `<b class="neg sensitive">${pct(Math.max(0, o.lossPct), 0)} (${fmtFull(Math.max(0, o.lossUsd))})</b>`, btcBad = 1 - Math.exp(-E.Z_BAND * E.BTC_VOL);
+    const loss = o => `<b class="neg sensitive">${pct(Math.max(0, o.lossPct), 0)} (about ${sym(ccy)}${(Math.round((ccy === 'EUR' ? Math.max(0, o.lossUsd) / fx : Math.max(0, o.lossUsd)) / 100) * 100).toLocaleString('en-US')})</b>`, btcBad = 1 - Math.exp(-E.Z_BAND * E.BTC_VOL);
     el.innerHTML = `<div class="note" id="stressLine"><b>The whole portfolio under stress:</b> in a bad year (1 in 10; BTC about −${pct(btcBad, 0)}) it would lose about ${loss(S.bad)}; in a harsh crash (BTC to a quarter of its price within 3 months, shares and stablecoins hit too) about ${loss(S.crash)}. ` +
         `These are the Map's two side tests added together. They test the portfolio; they are not forecasts. Informational, not financial advice.</div>`;
 }
