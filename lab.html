@@ -15,7 +15,7 @@
 <script src="zh-auth.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- Raise ?v= here AND in index.html whenever engine.js changes. -->
-<script src="engine.js?v=13"></script>
+<script src="engine.js?v=14"></script>
 <style>
 :root{
     --bg:#0a0a0a; --card:#0a0a0a; --card2:#171717; --border:#262626; --text:#fafafa; --text2:#a3a3a3;
@@ -173,6 +173,7 @@ body.privacy .sensitive{filter:blur(8px);}
         <div id="moneyBox"></div>
         <div id="liqBox"></div>
         <div id="carryBox"></div>
+        <div id="stressBox"></div>
     </section>
 
     <section class="card" id="secAnswer">
@@ -484,6 +485,8 @@ function applyScenario(a0, plan, sc) {
     if (L.borrow && Number(L.borrow.amount) > 0) a.events.push({ month: Math.max(1, Math.round(Number(L.borrow.month) || 1)), type: 'borrow', amount: Number(L.borrow.amount) });
     if (L.loanLump && Number(L.loanLump.amount) > 0 && L.loanLump.target) a.events.push({ month: Math.max(1, Math.round(Number(L.loanLump.month) || 1)), type: 'loanLump', target: L.loanLump.target, amount: Number(L.loanLump.amount),
         from: L.loanLump.from === 'outside' ? 'outside' : 'positions', keep: L.loanLump.keep === 'term' ? 'term' : 'payment' });
+    if (L.ladder && typeof L.ladder === 'object') a.btcLadder = ladderInput(L.ladder);
+    if (L.monthlyAll && typeof L.monthlyAll === 'object') { const x = monthlySplitFor(L.monthlyAll.amountEur, a.borrowRate); a.newMoneyRW = x.rw; a.newMoneyLoan = x.loan; a.newMoneyInvest = 0; }
     if (L.retire) {
         if (Number(L.retire.age) > p.curAge) { p.retAge = Number(L.retire.age); p.retMonth = Math.round((p.retAge - p.curAge) * 12); }
         if (Number(L.retire.spendEur) > 0) { p.expense = Number(L.retire.spendEur) * fx; p.fireNumber = p.swr > 0 ? p.expense / (p.swr / 100) : p.fireNumber; }
@@ -637,8 +640,19 @@ function renderStand() {
             `With BTC's usual swings (${pct(E.BTC_VOL, 0)} a year), a fall of that size at some point in the next 12 months is <b>${oddsTxt}</b>. ` +
             `Every repayment lowers that price; clearing the loan removes it.</div>`;
     } else $('liqBox').innerHTML = '';
-    renderCarry();
+    renderCarry(); renderStress();
     $('asOf').textContent = 'figures from your accounts, refreshed ' + new Date((src.bootstrap.scopes.total || {}).captured_at || Date.now()).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+// The whole portfolio in a bad year and in a harsh crash: the Map's two side tests added up (E.stressTest). Deterministic; nothing is predicted.
+function renderStress() {
+    const el = $('stressBox');
+    let S = null;
+    try { S = E.stressTest(state0, src, labDoc && labDoc.portfolio); } catch (e) { S = null; }
+    if (!S || !(S.pot > 0) || S.bad.lossPct === null) { el.innerHTML = ''; return; }
+    const loss = o => `<b class="neg sensitive">${pct(Math.max(0, o.lossPct), 0)} (about ${sym(ccy)}${(Math.round((ccy === 'EUR' ? Math.max(0, o.lossUsd) / fx : Math.max(0, o.lossUsd)) / 100) * 100).toLocaleString('en-US')})</b>`, btcBad = 1 - Math.exp(-E.Z_BAND * E.BTC_VOL);
+    el.innerHTML = `<div class="note" id="stressLine"><b>The whole portfolio under stress:</b> in a bad year (1 in 10; BTC about −${pct(btcBad, 0)}) it would lose about ${loss(S.bad)}; in a harsh crash (BTC to a quarter of its price within 3 months, shares and stablecoins hit too) about ${loss(S.crash)}. ` +
+        `These are the Map's two side tests added together. They test the portfolio; they are not forecasts. Informational, not financial advice.</div>`;
 }
 
 function renderAnswer(runs) {
@@ -765,12 +779,29 @@ const LEVERS = {
     oneoff: { title: 'A one-off amount', init: () => ({ amount: 5000, month: 6 }) },
     borrow: { title: 'Borrow more against your BTC', init: () => ({ amount: 0, month: 1 }) },
     loanLump: { title: 'Pay a lump sum off a loan', init: () => { const t = lumpTargets(); return { amount: 0, month: 6, target: t.length ? t[0].key : '', from: 'positions', keep: 'payment' }; } },
+    ladder: { title: 'BTC ladder (sell in steps above $85,000)', init: () => { const L = portfolioSet().ladder; return { first: L.first, spacing: L.spacing, stepPct: L.stepPct, floorPct: L.floorPct, proceeds: L.proceeds }; } },
+    monthlyAll: { title: 'Monthly money, all in (Real-World and loan)', init: () => { const M = portfolioSet().money; return { amountEur: Math.min(M.max, Math.max(M.min, M.amount === null ? 500 : M.amount)) }; } },
     retire: { title: 'Stop work at a different age, or spend differently', init: (a, p) => ({ age: p.retAge, spendEur: Math.round(p.expense / fx * 100) / 100 }) },
     house:  { title: 'Sell or downsize the home', init: (a, p) => {
         const o = { houseSaleAge: Number(lp.houseSaleAge) > 0 ? Number(lp.houseSaleAge) : (p.retAge || Math.ceil(p.curAge) + 1) };
         ['houseSalePriceShare', 'houseCostBasisShare', 'houseSaleCostsPct', 'houseReinvestPct'].forEach(k => { if (!blank(lp[k])) o[k] = lp[k]; });
         return o; } },
 };
+// The Portfolio Map's saved settings (lab_state.portfolio), cleaned by the engine; the Map writes them, this page only reads them.
+function portfolioSet() { return E.portfolioClean(labDoc && labDoc.portfolio); }
+// The BTC ladder as the engine takes it, from the lever's own figures (blank or odd ones fall back to the saved Map settings).
+function ladderInput(l) {
+    const P = portfolioSet().ladder, n = (v, d) => { const x = Number(v); return v !== '' && v !== null && v !== undefined && isFinite(x) ? x : d; };
+    return { start: Math.max(1, n(l.first, P.first)), step: Math.max(1, n(l.spacing, P.spacing)), stepPct: Math.min(100, Math.max(0.1, n(l.stepPct, P.stepPct))), floorPct: Math.min(100, Math.max(0, n(l.floorPct, P.floorPct))),
+             proceeds: ['level', 'loan', 'rw'].includes(l.proceeds) ? l.proceeds : 'level', baseQty: P.baseQty > 0 ? P.baseQty : state0.btcQty };
+}
+// "Monthly money, all in": the projection's fixed division of the amount (engine E.projectionSplit; design section 11.6). Dollars in and out.
+function monthlySplitFor(amountEur, borrowRate) {
+    const P = portfolioSet(), sd = E.sides(state0, src, labDoc && labDoc.portfolio), A = Math.min(P.money.max, Math.max(P.money.min, Number(amountEur) || 0)) * fx;
+    const I = state0.aaveDebt > 0 ? state0.aaveDebt * num0(borrowRate) / 12 : 0;
+    return Object.assign({ A, I, hasLoan: state0.aaveDebt > 0 }, E.projectionSplit({ A, I, T0: sd.pot, RW0: sd.rw.value, goal: P.target.rwShare / 100, months: P.target.months }));
+}
+const num0 = v => { const x = Number(v); return isFinite(x) ? x : 0; };
 // The loans a lump sum can go to: the Aave loan (when there is one), then every loan with a payment schedule (state.loans). A loan with no
 // payment schedule sits in otherDebt and is not listed: paying it early would only move money out of the pot.
 function lumpTargets() {
@@ -819,6 +850,20 @@ function leverHtml(sc, key, a0) {
         body = `<div class="lc"><label>Stop work at</label><input type="number" min="${Math.ceil(plan0.curAge) + 1}" max="90" step="1" value="${v.age}" ${set('age', 'Number(this.value)')} style="width:80px">` +
             `<label>and spend</label><input type="number" min="0" step="100" value="${Math.round(Number(v.spendEur) || 0)}" ${set('spendEur', 'Number(this.value)')}><label>€ a year</label></div>` +
             `<div class="help">${E.targetToday(plan0) !== plan0.expense / (plan0.swr / 100) ? 'The target is worked out as in your starting line: yearly spending ÷ ' + plan0.swr + '% (your withdrawal rate), with your state pension taken into account.' : 'The target is yearly spending divided by ' + plan0.swr + '% (your withdrawal rate).'}</div>`;
+    } else if (key === 'ladder') {
+        const pr = (val, txt) => `<option value="${val}"${(v.proceeds || 'level') === val ? ' selected' : ''}>${txt}</option>`;
+        body = `<div class="lc"><label>First step at</label><input type="number" min="1" step="1000" value="${blank(v.first) ? '' : v.first}" ${set('first', 'Number(this.value)')} style="width:100px"><label>$ and then every</label>` +
+            `<input type="number" min="1" step="500" value="${blank(v.spacing) ? '' : v.spacing}" ${set('spacing', 'Number(this.value)')} style="width:90px"><label>$</label></div>` +
+            `<div class="lc"><label>Each step sells</label><input type="number" min="0.1" max="100" step="0.5" value="${blank(v.stepPct) ? '' : v.stepPct}" ${set('stepPct', 'Number(this.value)')} style="width:80px"><label>% of the BTC held on the start date, never below</label>` +
+            `<input type="number" min="0" max="100" step="5" value="${blank(v.floorPct) ? '' : v.floorPct}" ${set('floorPct', 'Number(this.value)')} style="width:80px"><label>% of it</label></div>` +
+            `<div class="lc"><label>Sale money</label><select ${set('proceeds')}>${pr('level', 'Keep the forced-close price (your rule)')}${pr('loan', 'Loan first (not your rule)')}${pr('rw', 'All to Real-World (not your rule)')}</select></div>` +
+            `<div class="lres" id="${id}-res"></div>` +
+            `<div class="help">Starts from your Map settings; change them here to try another ladder. Keeping the forced-close price means each step repays the same share of the loan as the share of BTC sold, and the rest goes to Real-World. Each step fires once (one-way), at the first month-end price on or above it. It assumes you confirm each step: in real life each one is a proposal and nothing is sold automatically.</div>`;
+    } else if (key === 'monthlyAll') {
+        const M = portfolioSet().money;
+        body = `<div class="lc"><label>I put in</label><input type="number" min="${M.min}" max="${M.max}" step="50" value="${blank(v.amountEur) ? '' : Math.round(Number(v.amountEur))}" ${set('amountEur', 'Number(this.value)')} style="width:100px"><label>€ a month, all in: the loan repayment is part of it</label></div>` +
+            `<div class="lres" id="${id}-res"></div>` +
+            `<div class="help">Replaces the monthly new money of the starting line in this scenario. Kept between €${M.min.toLocaleString('en-US')} and €${M.max.toLocaleString('en-US')} (your Map settings). The loan's interest comes first, the Real-World side gets what keeps it on the line to 75/25, the rest repays the loan.</div>`;
     } else if (key === 'house') {
         body = houseFieldsHtml(sc.id, v, false);
     } else if (key === 'borrow') {
@@ -1063,9 +1108,33 @@ function borrowResult(sc, runs, i) {
         (rec.done > 0 ? `Adds about ${amt(rec.done * a0.borrowRate)} a year in interest at today’s Aave rate (${pct(a0.borrowRate)}); at your positions’ average yield (${pct(a0.sleeveYield)}) it would earn about ${amt(rec.done * a0.sleeveYield)}.<br>` : '') +
         `This shows what borrowing more would do to your risk. It is not a suggestion. For the chance over your whole plan, replay this scenario in Many possible futures.</div>`;
 }
+// "BTC ladder": which steps fire on the middle line and when, what is left and what each step does, from the scenario's own run.
+function ladderResult(sc, runs, i) {
+    const r = runs[i + 1], m = r.pr.mid, info = m.ladderInfo, lad = m.ladder || [];
+    if (!info) return '';
+    const usd = x => '$' + Math.round(x).toLocaleString('en-US'), amt = x => `<span class="sensitive">${fmtFull(x)}</span>`, qtyTxt = x => +x.toFixed(4);
+    const last = info.prices.length ? info.prices[info.prices.length - 1] : null, upTo = info.nSteps ? `Up to ${info.nSteps} ${info.nSteps === 1 ? 'step' : 'steps'}, ${usd(info.prices[0])} to ${usd(last)}.` : 'The settings allow no step.';
+    const tail = `<div class="help">Assumes you confirm each step. Counted at month-end prices, so it slightly undercounts steps. Informational, not financial advice.</div>`;
+    if (!lad.length) return `<div class="sumline" id="${sc.id}-ladder-none">On the middle line no step is reached: BTC does not get to ${usd(info.prices[0] === undefined ? Number(sc.levers.ladder.first) : info.prices[0])} within the projection, so nothing is sold. ${upTo}</div>` + tail;
+    const rows = lad.map(l => `<tr><td>Step ${l.n} (${usd(l.trigger)})</td><td>${monthLabel(l.month)}</td><td class="n">${l.fcAfter === null ? 'no loan' : usd(l.fcAfter)}</td><td class="n sensitive">${fmt(l.toRw)}</td><td class="n sensitive">${qtyTxt(l.qty)} BTC</td></tr>`).join('');
+    const sum = lad.reduce((t, l) => ({ q: t.q + l.qty, loan: t.loan + l.toLoan, rw: t.rw + l.toRw, tax: t.tax + l.tax }), { q: 0, loan: 0, rw: 0, tax: 0 }), end = lad[lad.length - 1];
+    return `<div class="sumline" id="${sc.id}-ladder-sum"><b>${lad.length} ${lad.length === 1 ? 'step fires' : 'steps fire'}</b> on the middle line, the first in ${monthLabel(lad[0].month)}. Sold ${qtyTxt(sum.q)} BTC in all: ${amt(sum.loan)} repaid the loan and <b>${amt(sum.rw)} reached the Real-World side</b>${sum.tax > 0 ? `, after ${amt(sum.tax)} of tax` : ''}. ` +
+        `BTC left ${qtyTxt(end.btcAfter)} (the floor is ${qtyTxt(info.floorQty)}); loan after the last step ${end.debtAfter > 0.005 ? amt(end.debtAfter) : 'none'}. ${upTo}</div>` +
+        `<div class="tw"><table class="wf" id="${sc.id}-ladder-rows"><tr><th>Step</th><th>When</th><th class="n">Forced-close price after</th><th class="n">To Real-World</th><th class="n">Sells</th></tr>${rows}</table></div>` + tail;
+}
+// "Monthly money, all in": the projection's division of the amount, in euros first.
+function monthlyAllResult(sc, runs, i) {
+    const v = sc.levers.monthlyAll, a0 = runs[0].a, x = monthlySplitFor(v.amountEur, a0.borrowRate), eur = u => '€' + Math.round(u / fx).toLocaleString('en-US'), s = t => `<span class="sensitive">${t}</span>`;
+    if (!(x.A > 0)) return 'Type an amount to see how it divides.';
+    return `<div class="sumline" id="${sc.id}-monthlyAll-sum">${s(eur(x.A))} a month, all in: about <b>${s(eur(x.rw))}</b> to Real-World and <b>${s(eur(x.loan))}</b> to ${x.hasLoan ? 'the loan' : 'stablecoin positions'}` +
+        ` (the rule's average with BTC flat; real notes vary).${x.hasLoan ? ` The loan's interest comes first: about ${s(eur(x.interest))} a month.` : ''}</div>` +
+        `<div class="help">Informational, not financial advice. The projection uses this fixed division; the monthly note on the Map follows prices and the safety lines.</div>`;
+}
 function renderLeverResults(runs) {
     scenarios.forEach((sc, i) => {
         if (!sc.levers || typeof sc.levers !== 'object') return;
+        if (sc.levers.ladder && typeof sc.levers.ladder === 'object') { const el = $(`${sc.id}-ladder-res`); if (el) el.innerHTML = ladderResult(sc, runs, i); }
+        if (sc.levers.monthlyAll && typeof sc.levers.monthlyAll === 'object') { const el = $(`${sc.id}-monthlyAll-res`); if (el) el.innerHTML = monthlyAllResult(sc, runs, i); }
         if (sc.levers.borrow && typeof sc.levers.borrow === 'object') { const el = $(`${sc.id}-borrow-res`); if (el) el.innerHTML = borrowResult(sc, runs, i); }
         if (sc.levers.loanLump && typeof sc.levers.loanLump === 'object') { const el = $(`${sc.id}-loanLump-res`); if (el) el.innerHTML = lumpResult(sc, runs, i); }
     });
@@ -1101,6 +1170,8 @@ function autoName(sc) {
     if (L.retire) parts.push(`Stop at ${L.retire.age}`);
     if (L.borrow) parts.push(`Borrow ${fmt(L.borrow.amount)} more`);
     if (L.loanLump) parts.push(`Lump sum off ${L.loanLump.target === 'aave' ? 'the Aave loan' : (L.loanLump.target || 'a loan')}`);
+    if (L.ladder) parts.push('BTC ladder');
+    if (L.monthlyAll) parts.push(`${Math.round(Number(L.monthlyAll.amountEur) || 0)} € a month all in`);
     if (L.house) parts.push(`Sell the home${Number(L.house.houseSaleAge) > 0 ? ' at ' + L.house.houseSaleAge : ''}`);
     return parts.length ? parts.join(' + ').slice(0, 60) : null;
 }
@@ -1309,6 +1380,7 @@ function mcRender() {
     if (hasLoan) h += box('Aave loan closed by force before it is repaid', mcOdds(S.liq, S.moe.liq),
         `of which in the first 12 months: ${mcOdds(S.liq12, S.moe.liq12).replace(/, give or take.*$/, '')}<br>counts your repayments, the loan rate and any sales you added`);
     else h += box('Aave loan closed by force', 'no loan', 'nothing is borrowed against BTC');
+    if (S.ladder24 !== undefined) h += box('BTC ladder fired within 24 months', mcOdds(S.ladder24, S.moe.ladder24), `first step within 12 months: ${mcOdds(S.ladder12, S.moe.ladder12).replace(/, give or take.*$/, '')}<br>counted at month-end prices, so it slightly undercounts steps; assumes you confirm each step`);
     h += box(`Pot at ${age}`, fmt(S.pot.mid), `1 in 10 below ${fmt(S.pot.low)} \u00b7 middle ${fmt(S.pot.mid)} \u00b7 1 in 10 above ${fmt(S.pot.high)}`, usdNote(S.pot.mid));
     if (S.ahead !== null) h += box(`Ends ahead of "${esc(R.baseName)}"`, mcOdds(S.ahead, S.moe.ahead), 'on the same made-up prices, at the stop age');
     $('mcAnswer').innerHTML = h;
@@ -1387,7 +1459,7 @@ function mcStart() {
     $('mcRun').disabled = true; $('mcShuf').disabled = true; $('mcStale').style.display = 'none';
     mcProgress(job);
     let w = null;
-    try { if (typeof Worker !== 'undefined') w = new Worker('lab-mc-worker.js?v=1'); } catch (e) { w = null; }
+    try { if (typeof Worker !== 'undefined') w = new Worker('lab-mc-worker.js?v=2'); } catch (e) { w = null; }
     if (!w) { mcOnPage(job); return; }
     job.worker = w;
     w.onmessage = ev => {
