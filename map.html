@@ -448,7 +448,7 @@ function renderSides() {
     const cp = cs.parts, earnParts = cp.filter(p => p.id === 'earning' && p.value > 0.5).length, up = cp.filter(p => (p.id === 'btc' || p.id === 'other') && p.value > 0.5).length;
     const idleP = cp.find(p => p.id === 'idle'), neither = idleP && idleP.value > 0.5 ? 1 : 0;
     const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-    const fallTxt = nn(c.fall) ? `Stays inside only if BTC falls less than about ${pw(c.fall)} (to about ${usdP(state0.btcPrice * (1 - c.fall))}).` : 'The limit is not reached by any BTC fall alone.';
+    const fallTxt = nn(c.fall) ? `Stays inside only if BTC falls less than about ${pw(c.fall)} (to about ${usdP(Math.round(state0.btcPrice * (1 - c.fall) / 100) * 100)}).` : 'The limit is not reached by any BTC fall alone.';
     const crashLine = `<div class="sub" style="margin-top:8px;">Harsh crash (BTC to a quarter of today’s price in 3 months, stablecoins −12%): <b class="neg">${lossTxt(c.crash.loss)}</b> <span class="muted">(information, no limit)</span>.${c.bad.liqMonth ? ' The loan is force-closed in month ' + c.bad.liqMonth + ' of the bad-year test.' : ''}</div>`;
     $('crypto').innerHTML = `<div class="row"><h2>Crypto</h2><span class="sub">${Math.round((1 - share) * 100)}% of your pot</span></div>` +
         `<div class="big">${sens(cs.value, money(cs.value))} <span class="usd sensitive">${money(cs.value, otherCcy())} after the loan</span></div>` +
