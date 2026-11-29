@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<title>Portfolio Map</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath fill='%23ABFF1A' d='M18 18h28v7L28 39h18v7H18v-7l18-14H18z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<!-- Sign-in is ONE shared file (session, renewal, the Edge Runner entry screen, database calls); raise ?v= when it changes. -->
+<script src="zh-auth.js?v=2"></script>
+<!-- Raise ?v= here AND in lab.html, index.html and lab-mc-worker.js whenever engine.js changes. -->
+<script src="engine.js?v=13"></script>
+<style>
+:root{--bg:#0a0a0a;--card:#0a0a0a;--card2:#171717;--border:#262626;--text:#fafafa;--text2:#a3a3a3;--accent:#ABFF1A;--red:#F71F8B;--warn:#9D7BFF;--warn-tint:rgba(157,123,255,.08);accent-color:var(--accent);color-scheme:dark;}
+*{box-sizing:border-box;margin:0;padding:0;}
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+html,body{background:var(--bg);}
+body{color:var(--text);font-family:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+a{color:var(--accent);text-decoration:none;} a:hover{text-decoration:underline;}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:rgba(10,10,10,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.03em;color:var(--accent);}
+.top .sp{flex:1;}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:14px;}
+.card{border:1px solid var(--border);border-radius:12px;padding:18px 20px;background:var(--card);min-width:0;}
+h2{font-size:16px;font-weight:600;letter-spacing:-.01em;}
+.sub{color:var(--text2);font-size:13px;} .muted{color:var(--text2);}
+.btn{border:1px solid var(--border);background:var(--card2);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500;white-space:nowrap;}
+.btn:hover{background:#262626;}
+.btn.primary{background:var(--accent);color:#0a0a0a;border-color:var(--accent);} .btn.primary:hover{filter:brightness(1.06);}
+.btn.small{padding:4px 9px;font-size:12.5px;}
+.btn[disabled]{opacity:.5;cursor:default;}
+.row{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px;}
+.kpi{border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:var(--card2);min-width:0;}
+.kpi .k{color:var(--text2);font-size:12.5px;}
+.kpi .v{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:2px;}
+.kpi .d{color:var(--text2);font-size:12.5px;margin-top:2px;}
+.neg{color:var(--red);} .pos{color:var(--accent);} .warnc{color:var(--warn);}
+.warnbox{border:1px solid var(--warn);background:var(--warn-tint);border-radius:10px;padding:10px 13px;font-size:13.5px;margin-top:12px;}
+.usd{color:var(--text2);font-size:12.5px;font-weight:400;}
+.note{color:var(--text2);font-size:12.5px;margin-top:8px;}
+.tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-size:11.5px;color:var(--text2);white-space:nowrap;font-weight:400;}
+.tag.live{border-color:#3FAE2A;color:#7DEB3B;} .tag.typed{border-color:#525252;} .tag.assume{border-color:#525252;border-style:dashed;}
+.tag.warn{border-color:var(--warn);color:var(--warn);}
+.tag.rule{border-color:var(--accent);color:var(--accent);}
+/* split bar */
+.split{position:relative;height:14px;border-radius:999px;background:#404040;margin:22px 0 10px;}
+.split .rw{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:999px 0 0 999px;}
+.split .mk{position:absolute;top:-6px;bottom:-6px;width:2px;background:#fafafa;margin-left:-1px;}
+.split .mk.goal{background:transparent;border-left:2px dashed #a3a3a3;}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--text2);}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline;}
+.legend i.t{width:2px;height:12px;border-radius:0;background:#fafafa;margin-right:7px;vertical-align:-2px;}
+.legend i.g{width:0;height:12px;border-radius:0;border-left:2px dashed #a3a3a3;margin-right:7px;vertical-align:-2px;}
+/* side cards */
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;}
+.side{container-type:inline-size;}
+.side .big{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:6px;}
+.lim{margin-top:14px;}
+.limbar{position:relative;height:10px;border-radius:999px;background:var(--card2);border:1px solid var(--border);margin:8px 0 6px;}
+.limbar i{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:999px;}
+.limbar b{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fafafa;margin-left:-1px;}
+.lim .lv{font-size:13px;margin-top:6px;}
+.psum{color:var(--text2);font-size:13px;margin-top:14px;}
+.psum b{color:var(--text);font-weight:500;}
+.parts{margin-top:8px;}
+.phead,.prow{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:4px 10px;align-items:center;}
+.phead{color:var(--text2);font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);}
+.phead span:last-child,.prow .val{text-align:right;}
+.pitem{border-bottom:1px solid var(--border);}
+.pitem.ind{margin-left:18px;border-left:2px solid var(--border);padding-left:10px;}
+.prow{width:100%;background:transparent;border:0;text-align:left;padding:10px 0;cursor:pointer;}
+.prow:hover .nm{text-decoration:underline;text-underline-offset:2px;}
+.nm{font-weight:500;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;}
+.nm::before{content:"+";display:inline-block;width:14px;color:var(--text2);font-weight:400;}
+.pitem.open .nm::before{content:"\2212";}
+.prow .val{font-weight:600;}
+.cols{display:none;}
+.eb{color:var(--text2);font-size:12.5px;grid-column:1/-1;}
+.sheet{display:none;padding:2px 0 14px 14px;}
+.pitem.open .sheet{display:block;}
+dl.fs{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;font-size:13px;}
+dl.fs dt{color:var(--text2);} dl.fs dd{min-width:0;}
+.sheet .loanline{margin-top:10px;border-top:1px solid var(--border);padding-top:8px;font-size:13px;}
+@container (min-width:520px){
+  .phead,.prow{grid-template-columns:minmax(0,1fr) 74px 150px 52px 52px;}
+  .cols{display:block;}
+  .phead .c{display:block;} .phead span{text-align:right;} .phead span:first-child{text-align:left;}
+  .prow .c{text-align:right;font-size:13px;} .prow .c.e{text-align:left;} .prow .c.l{text-align:left;}
+  .eb{grid-column:auto;}
+  .prow .e{grid-column:3;}
+}
+.phead .c{display:none;}
+.prow .c{display:none;}
+@container (min-width:520px){ .prow .c{display:block;} .prow .eb{display:none;} .phead .c{display:block;} }
+.empty{color:var(--text2);font-size:13px;padding:10px 0;}
+/* ladder */
+.answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;}
+.answer .box{border:1px solid var(--border);border-radius:10px;padding:13px 15px;min-width:0;}
+.answer .box .k{color:var(--text2);font-size:13px;}
+.answer .box .v{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:3px 0 2px;}
+.answer .box .d{color:var(--text2);font-size:12.5px;}
+.tw{overflow-x:auto;margin-top:12px;border:1px solid var(--border);border-radius:10px;}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:600px;}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top;}
+tr:last-child td{border-bottom:0;}
+th{color:var(--text2);font-weight:500;font-size:12.5px;white-space:nowrap;}
+td.n,th.n{text-align:right;white-space:nowrap;}
+td small{color:var(--text2);display:block;font-size:12px;}
+tr.rule td{background:rgba(171,255,26,.04);}
+.logl{font-size:13px;margin-top:10px;}
+.logl div{padding:3px 0;}
+/* settings */
+details{margin-top:0;} summary{cursor:pointer;color:var(--text);font-weight:600;font-size:14.5px;} summary:hover{color:var(--accent);}
+details.plain summary{color:var(--text2);font-weight:400;font-size:13.5px;}
+.lc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;}
+.lc label{color:var(--text2);font-size:13px;min-width:250px;}
+input[type=number],input[type=text],input[type=date],select{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 8px;width:110px;}
+input[type=text]{width:220px;} input[type=date]{width:150px;} select{width:auto;max-width:100%;}
+.gh{margin:16px 0 2px;color:var(--text2);font-size:13px;}
+.prt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:8px 0;border-top:1px solid var(--border);}
+.prt input[type=number]{width:96px;}
+.x{border:0;background:transparent;color:var(--text2);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px;} .x:hover{background:#262626;color:var(--text);}
+.lnk{border:0;background:transparent;color:var(--text2);font-size:12px;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;} .lnk:hover{color:var(--text);}
+.sensitive{transition:filter .15s;} body.privacy .sensitive{filter:blur(8px);}
+.foot{color:var(--text2);font-size:12.5px;text-align:center;margin-top:4px;}
+.gate{max-width:520px;margin:80px auto;text-align:center;padding:0 20px;}
+@media (max-width:900px){.sides{grid-template-columns:minmax(0,1fr);}}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));} .kpi .v{font-size:19px;}}
+@media (max-width:640px){.top{padding:10px 12px;} .wrap{padding:12px 10px 50px;} .card{padding:14px;} dl.fs{grid-template-columns:110px minmax(0,1fr);} .lc label{min-width:0;flex:1 1 100%;} input[type=text]{width:100%;}}
+</style>
+</head>
+<body>
+<div class="top">
+    <span class="brand">Portfolio Map</span>
+    <a href="index.html" class="sub">&larr; Dashboard</a>
+    <a href="lab.html" class="sub">Scenario Lab</a>
+    <span class="sp"></span>
+    <button class="btn" id="ccyBtn" type="button" title="Show amounts in dollars or euros">$ USD</button>
+    <button class="btn" id="privBtn" type="button" title="Blur the amounts">&#128065;</button>
+</div>
+
+<div id="gate" class="gate" style="display:none">
+    <h2 style="font-size:20px;margin-bottom:8px;">Could not load the Portfolio Map</h2>
+    <p class="muted" id="gateMsg"></p>
+    <p style="margin-top:16px;"><a class="btn primary" href="index.html">Open the dashboard</a></p>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+
+<section class="card" id="topCard">
+  <div class="row"><h2>Where the money sits</h2><span class="sub" id="asOf"></span></div>
+  <p class="sub" style="margin-top:4px;">Informational, not financial advice</p>
+  <div class="kpis" id="kpis"></div>
+  <div id="splitBox"></div>
+</section>
+
+<section class="card" id="monthCard"></section>
+
+<div class="sides">
+  <section class="card side" id="crypto"></section>
+  <section class="card side" id="realworld"></section>
+</div>
+
+<section class="card" id="ladder"></section>
+
+<section class="card">
+  <details id="setDet">
+    <summary>Settings</summary>
+    <div class="gh">Targets and limits</div>
+    <div class="lc"><label for="s1">Real-World share you are aiming for</label><input type="number" id="s1" min="0" max="100" step="1"><span class="muted">% (the target)</span></div>
+    <div class="lc"><label for="sDate">Start date of the two-year clock</label><input type="date" id="sDate"><span class="muted" id="sDateNote"></span></div>
+    <div class="lc"><label for="s2">Crypto limit (bad-year loss)</label><input type="number" id="s2" min="0" max="100" step="1"><span class="muted">%</span></div>
+    <div class="lc"><label for="s3">Real-World limit (crash loss)</label><input type="number" id="s3" min="0" max="100" step="1"><span class="muted">%</span></div>
+    <div class="lc"><label for="s4">Real-World limit (ordinary bad year)</label><input type="number" id="s4" min="0" max="100" step="1"><span class="muted">%</span></div>
+    <div class="gh">Monthly money (the whole portfolio, both sides together)</div>
+    <div class="lc"><label for="s5">This month&rsquo;s amount</label><input type="number" id="s5" min="0" step="50"><span class="muted">&euro; (kept between the two limits below)</span></div>
+    <div class="lc"><label for="s5a">Never less than</label><input type="number" id="s5a" min="0" step="50"><span class="muted">&euro;</span></div>
+    <div class="lc"><label for="s5b">Never more than</label><input type="number" id="s5b" min="0" step="50"><span class="muted">&euro;</span></div>
+    <div class="lc"><label for="s6">Smallest amount worth placing</label><input type="number" id="s6" min="0" step="50"><span class="muted">&euro; (less carries over)</span></div>
+    <div class="gh">Real-World target mix</div>
+    <div class="lc"><label for="s7">Shares</label><input type="number" id="s7" min="0" max="100" step="1"><span class="muted">%</span></div>
+    <div class="lc"><label for="s8">Gold</label><input type="number" id="s8" min="0" max="100" step="1"><span class="muted">%</span></div>
+    <div class="lc"><label for="s9">Safe money</label><input type="number" id="s9" min="0" max="100" step="1"><span class="muted">%</span><span class="muted" id="mixNote"></span></div>
+    <div class="gh">BTC ladder</div>
+    <div class="lc"><label for="s10">First step</label><input type="number" id="s10" min="1" step="1000"><span class="muted">$</span></div>
+    <div class="lc"><label for="s10b">Then every</label><input type="number" id="s10b" min="1" step="500"><span class="muted">$</span></div>
+    <div class="lc"><label for="s11">Step size</label><input type="number" id="s11" min="0.1" max="100" step="0.5"><span class="muted">% of the BTC held on the start date</span></div>
+    <div class="lc"><label for="s12">Floor</label><input type="number" id="s12" min="0" max="100" step="5"><span class="muted">% of the BTC held on the start date is never sold</span></div>
+    <div class="gh">Parts you type in</div>
+    <div class="note" style="margin-top:0">Value and date of each Real-World part, and a reason for any idle money. New Real-World money must be recorded as a manual investment on the dashboard, not as a bank account, or it disappears from this page. A part typed here is counted inside what the dashboard already holds, never on top of it.</div>
+    <div class="lc"><label for="sKind">Kind of the investments recorded on the dashboard</label><select id="sKind"></select></div>
+    <div id="partsList"></div>
+    <div class="row" style="margin-top:10px;"><button class="btn small" type="button" id="addPart">+ Add a part</button></div>
+    <div class="lc"><label for="sIdle">Reason for idle stablecoins</label><input type="text" id="sIdle" maxlength="200" placeholder="for example: buffer for loan alarms"></div>
+    <div class="lc"><label for="sOcB">Other crypto: loss in a bad year</label><input type="number" id="sOcB" min="0" max="100" step="5"><span class="muted">% (blank = held flat in the tests, which flatters the result)</span></div>
+    <div class="lc"><label for="sOcC">Other crypto: loss in a harsh crash</label><input type="number" id="sOcC" min="0" max="100" step="5"><span class="muted">%</span></div>
+    <div class="row" style="margin-top:14px;"><button class="btn primary" type="button" id="saveBtn">Save settings</button><span class="sub" id="saveMsg"></span></div>
+  </details>
+</section>
+
+<section class="card">
+  <details class="plain">
+    <summary>What every figure is based on</summary>
+    <div class="tw"><table style="min-width:520px">
+      <thead><tr><th>Figure</th><th>Where it comes from</th><th>How sure</th></tr></thead>
+      <tbody>
+        <tr><td>Amounts and BTC price</td><td>Your dashboard accounts and the live price</td><td><span class="tag live">live</span></td></tr>
+        <tr><td>Loan and forced-close price</td><td>Your loan details and a live read of the loan</td><td><span class="tag live">live</span></td></tr>
+        <tr><td>Stablecoin yields</td><td>Your saved yield list, or the rates you typed</td><td><span class="tag typed">estimated</span></td></tr>
+        <tr><td>Bad-year and crash losses</td><td>Past data where we have it, otherwise a plain assumption</td><td><span class="tag live">measured</span> <span class="tag typed">estimated</span> <span class="tag assume">assumed</span></td></tr>
+        <tr><td>Odds of BTC reaching a price</td><td>A simple random-walk estimate at BTC&rsquo;s usual swing size, no drift</td><td><span class="tag typed">estimated</span></td></tr>
+        <tr><td>Real-World parts, limits, ladder rules</td><td>Typed by you, with a date</td><td><span class="tag typed">typed by you</span></td></tr>
+      </tbody></table></div>
+    <div class="note">The tests are simple what-if checks, not forecasts. Figures are rounded and &ldquo;about&rdquo;.</div>
+  </details>
+  <div class="foot" style="margin-top:14px">Informational, not financial advice</div>
+</section>
+
+</div>
+<script>
+'use strict';
+const E = window.ZhEngine;
+const rpc = ZhAuth.rpc;   // signed database call; a failed call throws an Error with .status
+
+// ── Live Aave read: the same calls as the Scenario Lab and the dashboard ──
+const ARB_RPCS = ['https://arbitrum-one.publicnode.com', 'https://arb1.arbitrum.io/rpc', 'https://1rpc.io/arb'];
+const AAVE_POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD', ARB_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+async function ethCall(to, data) {
+    let last = null;
+    for (const url of ARB_RPCS) {
+        const ctl = new AbortController(), tid = setTimeout(() => ctl.abort(), 8000);
+        try {
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+                body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const j = await r.json();
+            if (j.error || typeof j.result !== 'string' || j.result.length < 66) throw new Error('empty result');
+            return j.result;
+        } catch (e) { last = e; } finally { clearTimeout(tid); }
+    }
+    throw last || new Error('rpc failed');
+}
+const words = hex => { const h = hex.slice(2), o = []; for (let i = 0; i + 64 <= h.length; i += 64) o.push(BigInt('0x' + h.slice(i, i + 64))); return o; };
+const pad = a => a.toLowerCase().replace('0x', '').padStart(64, '0');
+async function fetchAave(wallet) {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(wallet || '')) throw new Error('no wallet');
+    const [acct, reserve] = await Promise.all([ethCall(AAVE_POOL, '0xbf92857c' + pad(wallet)), ethCall(AAVE_POOL, '0x35ea6a75' + pad(ARB_USDC))]);
+    const a = words(acct), r = words(reserve);
+    if (a.length < 6 || r.length < 5) throw new Error('unexpected Aave response');
+    return { collateralUsd: Number(a[0]) / 1e8, debtUsd: Number(a[1]) / 1e8, liqThreshold: Number(a[3]) / 10000, ltv: Number(a[4]) / 10000, borrowApr: Number(r[4]) / 1e27 };
+}
+
+// ── State ──
+const LAB_KEY = 'zh-lab-v1';
+const CCY_KEY = 'zh-ccy2';                                    // shared with the dashboard and the Lab; euros unless dollars were picked
+let src = null, state0 = null, fx = E.EUR_USD_FALLBACK, fxPickRes = null, ccy = 'EUR';
+let labDoc = {}, dbState = 'unknown', PRAW = {}, P = null, SD = null, T = null, LAD = null, A0 = null;
+const openIds = { btc: true };                                // part rows that are open (kept across redraws)
+let draftParts = null;                                        // the typed parts as shown in Settings
+try { if (localStorage.getItem(CCY_KEY) === 'USD') ccy = 'USD'; } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o === undefined ? null : o));
+const nn = v => v !== null && v !== undefined && isFinite(v);
+const sym = c => c === 'EUR' ? '€' : '$';
+const otherCcy = () => ccy === 'EUR' ? 'USD' : 'EUR';
+// Whole figures, rounded sensibly: to 100 above 1,000, to 10 above 100, else to the unit ("about").
+function rnd(a) { a = Math.abs(a); return a >= 1000 ? Math.round(a / 100) * 100 : a >= 100 ? Math.round(a / 10) * 10 : Math.round(a); }
+function money(usd, c) { c = c || ccy; const v = c === 'EUR' ? usd / fx : usd, r = rnd(v); return (v < 0 && r > 0 ? '−' : '') + sym(c) + r.toLocaleString('en-US'); }
+const usdP = p => '$' + Math.round(p).toLocaleString('en-US');   // BTC prices always stay in dollars
+const sens = (usd, inner) => `<span class="sensitive" data-usd="${usd}">${inner}</span>`;
+const amt = usd => sens(usd, money(usd));
+const amtNote = usd => `<span class="usd sensitive">${money(usd, otherCcy())}</span>`;
+const both = usd => `${amt(usd)} ${amtNote(usd)}`;
+const pw = x => Math.round(Math.abs(x) * 100) + '%';                                   // whole percentage
+const lossTxt = l => !nn(l) ? 'n/a' : (Math.round(Math.abs(l) * 100) === 0 ? '0%' : (l > 0 ? '−' : '+') + pw(l));
+const kindPct = f => !nn(f) ? 'n/a' : f === 0 ? '0%' : '−' + (+(f * 100).toFixed(1)) + '%';
+const pts = x => Math.round(Math.abs(x) * 100);
+const TAGCLS = { measured: 'live', live: 'live', estimated: 'typed', typed: 'typed', assumed: 'assume' };
+const tag = l => l ? `<span class="tag ${TAGCLS[l] || 'typed'}">${l === 'typed' ? 'typed by you' : l}</span>` : '';
+const inTen = p => { const k = Math.round(p * 10); return k <= 0 ? (p > 0 ? 'under 1 in 10' : '0 in 10') : k >= 10 ? 'nearly 10 in 10' : 'about ' + k + ' in 10'; };
+function ageText(iso) {
+    if (!iso) return 'time unknown';
+    const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (sec < 45) return 'just now';
+    if (sec < 3600) return Math.round(sec / 60) + ' min ago';
+    const h = sec / 3600;
+    return h < 48 ? Math.round(h) + ' h ago' : Math.round(h / 24) + ' days ago';
+}
+const utcHm = ms => { if (!nn(ms)) return '?'; const d = new Date(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateText = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? Number(m[3]) + ' ' + MON[Number(m[2]) - 1] + ' ' + m[1] : ''; };
+const monthText = s => { const m = /^(\d{4})-(\d{2})/.exec(s || ''); return m ? MON[Number(m[2]) - 1] + ' ' + m[1] : ''; };
+const addMonths = (s, k) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1 + k, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-01'; };
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+// ── Saved settings: lab_state.portfolio, saved through the Lab's own save call, merged the way the Lab merges ──
+async function loadLabState() {
+    let st = null, local = null;
+    try { local = JSON.parse(localStorage.getItem(LAB_KEY)); } catch (e) { local = null; }
+    try { st = await rpc('lab_state_get'); dbState = 'db'; }
+    catch (e) { if (e.zhEnded) throw e; dbState = 'local'; st = local; }
+    st = st && typeof st === 'object' ? st : {};
+    labDoc = clone(st);
+    PRAW = st.portfolio && typeof st.portfolio === 'object' && !Array.isArray(st.portfolio) ? clone(st.portfolio) : {};
+}
+const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+function deepMerge(a, b) {                                    // plain objects merge, everything else (numbers, strings, arrays) is replaced; keys only in `a` stay
+    const o = Object.assign({}, a);
+    Object.keys(b).forEach(k => { o[k] = (isObj(o[k]) && isObj(b[k])) ? deepMerge(o[k], b[k]) : b[k]; });
+    return o;
+}
+async function writePortfolio(patch) {                        // patch = the new values of the portfolio block; nothing else in lab_state is touched
+    const next = deepMerge(PRAW, patch);
+    let fresh = null;
+    if (dbState === 'db') { try { fresh = await rpc('lab_state_get'); } catch (e) { fresh = null; } }
+    const doc = Object.assign({}, labDoc, isObj(fresh) ? fresh : {});
+    doc.portfolio = Object.assign({}, isObj(doc.portfolio) ? doc.portfolio : {}, next);
+    try { localStorage.setItem(LAB_KEY, JSON.stringify(doc)); } catch (e) {}
+    if (dbState === 'db') await rpc('lab_state_save', { p_state: doc });
+    labDoc = clone(doc); PRAW = clone(doc.portfolio); P = E.portfolioClean(PRAW);
+}
+
+// ── Compute ──
+function compute() {
+    P = E.portfolioClean(PRAW);
+    T = E.sideTests(state0, src, P);
+    SD = T.sides;
+    LAD = E.ladderNext(state0, P, { fx, rwUsd: SD.rw.value, cryptoOthers: SD.crypto.others });
+    A0 = E.defaultAssumptions(src, state0, 'flat');
+}
+function lineInfo() {                                         // where the Real-World share should be by now
+    const started = todayIso() >= P.start.date, months = started ? E.monthsSince(P.start.date, Date.now()) : 0;
+    const startShare = (started && nn(P.start.rwShare)) ? P.start.rwShare : (nn(SD.share) ? SD.share : 0);
+    const goal = P.target.rwShare / 100, now = E.waypoint(months, { start: startShare, goal, months: P.target.months });
+    const gap = nn(SD.share) ? SD.share - now : null;
+    return { started, months, startShare, goal, now, gap, end: addMonths(P.start.date, P.target.months) };
+}
+
+// ── Draw ──
+function splitText(n) { const rw = Math.round((nn(SD.share) ? SD.share : 0) * 100); return (100 - rw) + ' / ' + rw; }
+function renderTop() {
+    const li = lineInfo(), c = T.crypto, r = T.rw, y = state0.yieldInfo || {};
+    const bits = ['Positions read at ' + utcHm(Date.parse(((src.bootstrap.scopes || {}).total || {}).captured_at) || Date.parse(src.bootstrap.generated_at))];
+    bits.push('exchange rate ' + (fxPickRes && nn(fxPickRes.at) ? utcHm(fxPickRes.at) : 'time unknown') + (fxPickRes && fxPickRes.old ? ' <span class="warnc">(' + esc(fxPickRes.flag) + ')</span>' : ''));
+    if (y.source === 'list') bits.push(y.stale ? `<span class="warnc">yield list saved ${ageText(y.readAt)} (older than a day)</span>` : 'yield list saved ' + ageText(y.readAt));
+    else bits.push('<span class="warnc">no saved yield list: stablecoin rates are the ones you typed, not live</span>');
+    $('asOf').innerHTML = bits.join(' &middot; ');
+    const over = (o, lim) => nn(o) && o > 0 ? `<span class="warnc">Over by ${pts(o) || 'under 1'} point${pts(o) === 1 ? '' : 's'}</span>` : (nn(o) ? `Inside the limit by ${pts(o)} points` : '');
+    const goalTxt = li.started
+        ? `Goal ${Math.round(li.goal * 100)}% by ${monthText(li.end)}. Target now ${Math.round(li.now * 100)}%: ` + (nn(li.gap) ? (Math.abs(li.gap) <= 0.02 ? 'on the line (within 2 points).' : li.gap > 0 ? `<span class="pos">${pts(li.gap)} points above the line.</span>` : `<span class="warnc">${pts(li.gap)} points below the line.</span>`) : 'n/a')
+        : `Goal ${Math.round(li.goal * 100)}% by ${monthText(li.end)}. The clock starts on ${dateText(P.start.date)}; today’s share is the starting point.`;
+    const k = (label, v, d, cls) => `<div class="kpi"><div class="k">${label}</div><div class="v ${cls || ''}">${v}</div><div class="d">${d}</div></div>`;
+    $('kpis').innerHTML =
+        k('Investable pot', sens(SD.pot, 'about ' + money(SD.pot)), `<span class="sensitive">about ${money(SD.pot, otherCcy())}</span>`) +
+        k('Split (Crypto / Real-World)', splitText(), goalTxt) +
+        k('Crypto bad-year test', nn(c.bad.loss) ? lossTxt(c.bad.loss) : 'n/a', `Limit ${Math.round(c.limit * 100)}%. ${over(c.over)}`, 'neg') +
+        k('Real-World crash test', nn(r.crash.loss) ? lossTxt(r.crash.loss) : 'n/a', nn(r.crash.loss) ? `Limit ${Math.round(r.limitCrash * 100)}%. ${over(r.overCrash)}` : 'Nothing held here yet.', 'neg');
+    const rw = (nn(SD.share) ? SD.share : 0) * 100, tgt = li.now * 100, goal = li.goal * 100;
+    const putIn = P.monthlyLog.reduce((t, e) => t + (Number(e.rwEur) || 0), 0), sc = P.startControlled.rw;
+    const needs = (li.started && nn(sc)) ? Math.max(0, li.now * SD.pot / fx - sc) : null;
+    $('splitBox').innerHTML =
+        `<div class="split" role="img" aria-label="Real-World is ${Math.round(rw)} percent of the pot; target now ${Math.round(tgt)} percent; goal ${Math.round(goal)} percent"><div class="rw" style="width:${rw.toFixed(2)}%"></div><div class="mk" style="left:${tgt.toFixed(2)}%"></div><div class="mk goal" style="left:${goal.toFixed(2)}%"></div></div>` +
+        `<div class="legend"><span><i style="background:var(--accent)"></i>Real-World ${Math.round(rw)}%</span><span><i style="background:#404040"></i>Crypto ${100 - Math.round(rw)}%</span><span><i class="t"></i>Target for this month ${Math.round(tgt)}%</span><span><i class="g"></i>Goal ${Math.round(goal)}%</span></div>` +
+        `<div class="sub" style="margin-top:14px;">Money you control: ` + (li.started
+            ? `<b style="color:var(--text);font-weight:500" class="sensitive">€${Math.round(putIn).toLocaleString('en-US')}</b> put into Real-World since ${dateText(P.start.date)}, against <span class="sensitive">€${Math.round(needs === null ? 0 : needs).toLocaleString('en-US')}</span> the line needs so far <span class="muted">(nothing is logged until the monthly note, stage 3)</span>`
+            : `starts on ${dateText(P.start.date)}; nothing counts before then`) + `</div>` +
+        `<div class="note">The split measures exposure, not success: when BTC moves, the split moves with it.</div>`;
+}
+function renderMonth() {
+    const m = P.money, a = m.amount;
+    $('monthCard').innerHTML = `<div class="row"><h2>This month</h2></div>` + (a === null
+        ? `<p style="margin-top:6px;">No amount typed for this month. Type it in Settings (between €${Math.round(m.min).toLocaleString('en-US')} and €${Math.round(m.max).toLocaleString('en-US')}).</p>`
+        : `<p style="margin-top:6px;">This month: <b class="sensitive" data-eur="${a}">€${Math.round(a).toLocaleString('en-US')}</b> <span class="muted">, everything you put in, loan repayment included (€${Math.round(m.min).toLocaleString('en-US')} to €${Math.round(m.max).toLocaleString('en-US')})</span>. How it divides comes with the monthly note.</p>`) +
+        `<div class="note">Nothing is moved by this page.</div>`;
+}
+function earnsHtml(p) {
+    if (p.id === 'loan') { const r = A0.borrowRate; return `<span class="neg">Costs ${+(r * 100).toFixed(1)}%/yr</span>`; }
+    if (p.id === 'earning') return `Earns ${+p.aprPct.toFixed(1)}% a year`;
+    if (p.id === 'idle') return p.reason ? 'Earns nothing: ' + esc(p.reason) : '<span class="warnc">Earns nothing, no upside</span>';
+    if (p.id === 'strategies') return '<span class="muted">Empty. Paper only</span>';
+    return esc(E.PART_KINDS[p.kind].earnsText);
+}
+function figCells(p) {
+    if (p.id === 'loan') return ['', ''];
+    if (p.id === 'strategies') return ['n/a', 'n/a'];
+    if (p.id === 'other' && !nn(p.bad)) return ['held flat', 'held flat'];
+    return [kindPct(p.bad), kindPct(p.crash)];
+}
+function sheetHtml(p) {
+    const K = E.PART_KINDS[p.kind], usdv = p.value, dl = [];
+    const row = (k, v) => dl.push(`<dt>${k}</dt><dd>${v}</dd>`);
+    const figRow = (k, f, lab, note) => row(k, nn(f) ? `${kindPct(f)} ${tag(lab)} <span class="usd">${esc(note)}</span>` : `Held flat in the tests (no figure typed) ${tag('assumed')}`);
+    if (p.id === 'strategies') {
+        row('Value now', both(0)); row('Status', 'Paper only. Review 11 Dec; the paper tests run to Feb to May 2027.'); row('Earns or upside', 'Nothing yet. A strategy appears here only after it passes its test.');
+        row('Automatable', esc(K.automatable)); row('More', '<a href="https://bot-dashboard-weld.vercel.app" target="_blank" rel="noopener">Open the Bot Dashboard</a> for the paper bots and tests.');
+        return `<dl class="fs">${dl.join('')}</dl>`;
+    }
+    if (p.id === 'loan') {
+        const liq = p.liqPrice, price = state0.btcPrice, odds = (liq && price > 0) ? E.touchOdds(liq / price - 1, 12, E.BTC_VOL, 0) : null;
+        row('Value now', `${both(usdv)}`);
+        row('Forced close', liq ? `If BTC falls to about <b>${usdP(liq)}</b> (${pw(1 - liq / price)} below today), part of the BTC is sold to repay it.` : 'No loan.');
+        if (odds !== null) row('Odds', `${inTen(odds)} within 12 months ${tag('estimated')} <span class="usd">on the Lab’s flat assumption</span>`);
+        row('Cost', `<span class="neg">${+(A0.borrowRate * 100).toFixed(1)}% a year</span> ${tag(A0.borrowRateLive ? 'live' : 'assumed')}`);
+        row('Effect', 'It magnifies a BTC fall: that is why the Crypto test is so far over its limit.'); row('Exit', esc(K.exit));
+        return `<dl class="fs">${dl.join('')}</dl>`;
+    }
+    const earn = p.id === 'earning' ? `Earns ${+p.aprPct.toFixed(1)}% a year ${tag(p.rateLive ? 'live' : (p.fromList ? 'estimated' : 'typed'))}` : p.id === 'idle' ? (p.reason ? `Earns nothing. <span class="muted">Reason you typed:</span> “${esc(p.reason)}”` : `<span class="warnc">Earns nothing, no upside</span> <span class="usd">Type a reason in Settings, or put it to work.</span>`) : esc(K.earnsText);
+    const src_ = p.source === 'typed' ? 'typed by you' + (p.date ? ', dated ' + dateText(p.date) : '') : p.source === 'gold token' ? 'a gold token, moved here from Crypto' : p.source === 'dashboard' ? 'from your dashboard' : '';
+    row('Value now', `${both(usdv)}${src_ ? ` <span class="usd">${src_}</span>` : ''}`);
+    row('Job', esc(p.id === 'idle' ? 'Buffer' : K.job));
+    row('Earns or upside', earn);
+    let expected = esc(K.expected), expLabel = K.expectedLabel;
+    if (p.id === 'earning') { expected = p.fromList ? 'From your saved yield list' + (p.aboveGuard ? '; a rate above 12% falls to 8% after 12 months in the Lab' : '') : 'The rates you typed in Loan Payoff, not live'; expLabel = p.rateLive ? 'live' : 'estimated'; }
+    row('Expected earning', `${expected} ${tag(expLabel)}`);
+    if (p.reason && p.id !== 'idle') row('Why you hold it', esc(p.reason));
+    figRow('Bad year', p.bad, p.badLabel, p.badNote); figRow('Harsh crash', p.crash, p.crashLabel, p.crashNote);
+    row('Exit', esc(K.exit)); row('Automatable', esc(K.automatable));
+    let extra = '';
+    if (p.id === 'btc') { const d = SD.crypto.debt; extra = `<div class="loanline"><b>With the loan:</b> BTC ${amt(p.value)}, loan against it <span class="neg">${sens(-d, '−' + money(d))}</span>, <b>net ${amt(p.value - d)}</b>. The loan magnifies a BTC fall. Holding ${(+p.qty.toFixed(4))} BTC at ${usdP(p.price)}.</div>`; }
+    return `<dl class="fs">${dl.join('')}</dl>${extra}`;
+}
+function partHtml(p) {
+    const open = !!openIds[p.id], [b, c] = figCells(p), eh = earnsHtml(p), idleFlag = p.id === 'idle' && !p.reason && p.value > 0 ? '<span class="tag warn">idle</span>' : p.id === 'idle' && p.reason ? '<span class="tag typed">reason typed</span>' : '';
+    const val = p.id === 'loan' ? `${sens(p.value, '<span class="neg">' + '−' + money(-p.value) + '</span>')}<br><span class="usd sensitive"><span class="neg">−${money(-p.value, otherCcy())}</span></span>` : `${amt(p.value)}<br>${amtNote(p.value)}`;
+    const job = p.id === 'idle' ? 'Buffer' : p.job;
+    return `<div class="pitem${p.indent ? ' ind' : ''}${open ? ' open' : ''}" data-part="${esc(p.id)}" data-usd="${p.value}"><button class="prow" type="button" aria-expanded="${open}"><span class="nm">${esc(p.name)} <span class="tag">${esc(job)}</span>${idleFlag}</span><span class="val">${val}</span><span class="c e">${eh}</span><span class="c n">${b}</span><span class="c n">${c}</span><span class="eb">${eh}</span></button><div class="sheet">${sheetHtml(p)}</div></div>`;
+}
+const PHEAD = '<div class="phead"><span>Part</span><span>Value</span><span class="c" style="text-align:left">Earns or upside</span><span class="c">Bad year</span><span class="c">Crash</span></div>';
+function limitBlock(label, loss, limit, over, lever, extraHtml) {
+    const lossPct = nn(loss) ? Math.min(100, Math.max(0, loss * 100)) : 0;
+    const status = !nn(over) ? '' : over > 0 ? `<span class="warnc">Over by ${pts(over) || 'under 1'} point${pts(over) === 1 ? '' : 's'}</span>` : `<span class="muted">Inside the limit by ${pts(over)} points</span>`;
+    return `<div class="lim"><div class="row" style="justify-content:space-between"><span class="sub">${label}</span><span><b class="neg">${lossTxt(loss)}</b> <span class="muted">against a limit of ${Math.round(limit * 100)}%</span></span></div>` +
+        `<div class="limbar" role="img" aria-label="Loss ${nn(loss) ? Math.round(loss * 100) : 0} percent, limit ${Math.round(limit * 100)} percent"><i style="width:${lossPct.toFixed(1)}%"></i><b style="left:${Math.min(100, limit * 100).toFixed(1)}%"></b></div>` +
+        `<div class="row" style="justify-content:space-between"><span>${status}</span><span class="sub">white tick = your limit</span></div>` + (lever ? `<div class="lv">${lever}</div>` : '') + (extraHtml || '') + `</div>`;
+}
+function renderSides() {
+    const c = T.crypto, r = T.rw, cs = SD.crypto, rs = SD.rw, share = nn(SD.share) ? SD.share : 0;
+    // Crypto
+    const cp = cs.parts, earnParts = cp.filter(p => p.id === 'earning' && p.value > 0.5).length, up = cp.filter(p => (p.id === 'btc' || p.id === 'other') && p.value > 0.5).length;
+    const idleP = cp.find(p => p.id === 'idle'), neither = idleP && idleP.value > 0.5 ? 1 : 0;
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const fallTxt = nn(c.fall) ? `Stays inside only if BTC falls less than about ${pw(c.fall)} (to about ${usdP(Math.round(state0.btcPrice * (1 - c.fall) / 100) * 100)}).` : 'The limit is not reached by any BTC fall alone.';
+    const crashLine = `<div class="sub" style="margin-top:8px;">Harsh crash (BTC to a quarter of today’s price in 3 months, stablecoins −12%): <b class="neg">${lossTxt(c.crash.loss)}</b> <span class="muted">(information, no limit)</span>.${c.bad.liqMonth ? ' The loan is force-closed in month ' + c.bad.liqMonth + ' of the bad-year test.' : ''}</div>`;
+    $('crypto').innerHTML = `<div class="row"><h2>Crypto</h2><span class="sub">${Math.round((1 - share) * 100)}% of your pot</span></div>` +
+        `<div class="big">${sens(cs.value, money(cs.value))} <span class="usd sensitive">${money(cs.value, otherCcy())} after the loan</span></div>` +
+        limitBlock('Bad-year test', c.bad.loss, c.limit, c.over, fallTxt, crashLine) +
+        `<div class="psum"><b>${plural(earnParts, 'part')} earn${earnParts === 1 ? 's' : ''}, ${up} ha${up === 1 ? 's' : 've'} upside only, ${neither} neither</b>${idleP && idleP.value > 0.5 ? ` (idle ${money(idleP.value)}${idleP.reason ? '; reason: ' + esc(idleP.reason) : '; no reason typed'})` : ''}. Strategies: empty.</div>` +
+        `<div class="parts">${PHEAD}${cp.map(partHtml).join('')}</div>`;
+    // Real-World
+    const parts = rs.parts, earns = parts.filter(p => E.PART_KINDS[p.kind].earns === 'earns').length, upOnly = parts.filter(p => E.PART_KINDS[p.kind].earns === 'upside').length, typedN = parts.length - earns - upOnly;
+    let lever = '';
+    if (nn(r.crash.loss) && r.crash.loss > r.limitCrash) {
+        const need = r.safeToInside, a = P.money.amount;
+        lever = `${money(need)} more in safe money brings it inside` + (a > 0 ? ` (about ${Math.ceil(need / fx / a)} month${Math.ceil(need / fx / a) === 1 ? '' : 's'} if all of ${'€' + Math.round(a).toLocaleString('en-US')} went there).` : '.');
+    }
+    const badLine = nn(r.bad.loss) ? `<div class="sub" style="margin-top:8px;">Ordinary bad year: <b class="neg">${lossTxt(r.bad.loss)}</b> against ${Math.round(r.limitBad * 100)}%. ${r.overBad > 0 ? `<span class="warnc">Over by ${pts(r.overBad) || 'under 1'} point${pts(r.overBad) === 1 ? '' : 's'}</span>` : `Inside by ${pts(r.overBad)} points`}.</div>` : '';
+    const missing = ['safe', 'gold', 'commodities'].filter(k => !parts.some(p => p.kind === k)).map(k => E.PART_KINDS[k].name.toLowerCase());
+    const over = rs.typedOver > 0.5 ? `<div class="warnbox">The parts you typed add up to ${money(rs.typedOver)} more than the investments recorded on the dashboard. Only what the dashboard holds is counted; record the money there as a manual investment.</div>` : '';
+    $('realworld').innerHTML = `<div class="row"><h2>Real-World</h2><span class="sub">${Math.round(share * 100)}% of your pot</span></div>` +
+        `<div class="big">${sens(rs.value, money(rs.value))} <span class="usd sensitive">${money(rs.value, otherCcy())}</span></div>` +
+        (nn(r.crash.loss) ? limitBlock('Crash test', r.crash.loss, r.limitCrash, r.overCrash, lever, badLine) : `<div class="lim"><div class="sub">Crash test</div><div class="lv">Nothing is held here yet, so there is nothing to test.</div></div>`) + over +
+        `<div class="psum">${parts.length ? `<b>${plural(parts.length, 'part')}: ${earns} earn${earns === 1 ? 's' : ''}, ${upOnly} upside only${typedN ? ', ' + typedN + ' typed' : ''}.</b>` : '<b>No parts yet.</b>'}${rs.goldToken > 0 ? ' Tokenised gold counts here, not in Crypto.' : ''}</div>` +
+        `<div class="parts">${PHEAD}${parts.map(partHtml).join('')}${missing.length && parts.length ? `<div class="empty">Not held yet: ${missing.join(', ')}. Add them under Settings, with their value and date.</div>` : ''}${!parts.length ? '<div class="empty">Add parts under Settings, with their value and date.</div>' : ''}</div>`;
+    document.querySelectorAll('.prow').forEach(b => b.addEventListener('click', () => { const it = b.parentElement, o = it.classList.toggle('open'); b.setAttribute('aria-expanded', o); openIds[it.dataset.part] = o; }));
+}
+function renderLadder() {
+    const L = LAD, price = state0.btcPrice, qty = state0.btcQty, started = nn(P.ladder.baseQty);
+    const base = started ? `the ${(+L.baseQty.toFixed(4))} BTC held on the start date` : `today’s ${(+L.baseQty.toFixed(4))} BTC (frozen on ${dateText(P.start.date)})`;
+    const n = L.next;
+    const boxes = [];
+    if (n) boxes.push(`<div class="box"><div class="k">Next step</div><div class="v">${usdP(n.price)}</div><div class="d">${n.reached ? `<b class="warnc">Reached</b>: BTC is ${usdP(price)} now` : `BTC is ${usdP(price)} now: <b>${pw(n.toGo)} to go</b> (${usdP(n.toGoUsd)})`}</div></div>`);
+    else boxes.push(`<div class="box"><div class="k">Next step</div><div class="v">None</div><div class="d">${L.atFloor ? 'The floor is reached: nothing more can be sold.' : 'Every step is in the log.'}</div></div>`);
+    boxes.push(`<div class="box"><div class="k">Step size</div><div class="v">${(+L.stepQty.toFixed(4))} BTC</div><div class="d">${P.ladder.stepPct}% of ${base}${n ? ` · about <span class="sensitive">${money(n.sellQty * n.price)}</span> at ${usdP(n.price)}` : ''}</div></div>`);
+    boxes.push(`<div class="box"><div class="k">Floor</div><div class="v">${(+L.floorQty.toFixed(4))} BTC</div><div class="d">${P.ladder.floorPct}% of ${started ? 'the start-date holding' : 'the holding'} is never sold. Up to ${L.nSteps} steps, ${usdP(L.firstPrice)} to ${L.lastPrice ? usdP(L.lastPrice) : 'n/a'}.</div></div>`);
+    boxes.push(`<div class="box"><div class="k">Forced-close price now</div><div class="v">${L.fcNow ? usdP(L.fcNow) : 'No loan'}</div><div class="d">${L.fcNow ? pw(1 - L.fcNow / price) + ' below today’s price' : ''}</div></div>`);
+    let h = `<div class="row"><h2>BTC ladder</h2><span class="sub">Sell a little at each price step. Nothing is sold automatically.</span></div><div class="answer" id="ladBoxes">${boxes.join('')}</div>`;
+    if (n && n.reached) h += `<div class="warnbox" id="ladCard"><b>Step ${n.n} reached: proposal to confirm.</b> Sell ${(+n.sellQty.toFixed(4))} BTC (about <span class="sensitive">${money(n.gross)}</span>). Tax: 0% if it comes from coins held over 365 days, otherwise 28% on the gain. <b>Nothing is sold automatically.</b> You decide, then tick one:<div class="row" style="margin-top:8px;"><button class="btn small" type="button" data-log="done">Mark as done</button><button class="btn small" type="button" data-log="skip">Skip this step</button></div></div>`;
+    if (n) {
+        const rows = L.variants.map(v => {
+            const rule = v.key === P.ladder.proceeds, sub = v.key === 'level' ? 'Same share of the loan as of the BTC sold' : v.key === 'loan' ? 'All of it repays the loan' : 'Nothing goes to the loan';
+            return `<tr class="${rule ? 'rule' : ''}"><td><b>${esc(v.label)}</b> ${rule ? '<span class="tag rule">your rule</span>' : '<span class="tag assume">comparison, not your rule</span>'}<small>${sub}</small></td><td class="n"><b>${v.fcAfter ? usdP(v.fcAfter) : 'no loan'}</b></td><td class="n">$${Math.round(v.toLoanUsd).toLocaleString('en-US')}</td><td class="n"><span class="sensitive">${money(v.toRwUsd)}</span></td><td class="n">${nn(v.shareAfter) ? pw(v.shareAfter) : 'n/a'}</td></tr>`;
+        }).join('');
+        const sn = L.variants[0];
+        h += `<div class="sub" style="margin-top:16px;">If step ${n.n} is reached (${usdP(n.price)}, loan $${Math.round(state0.aaveDebt).toLocaleString('en-US')}), where does the sale money go? Your rule is to keep the forced-close price where it is. The other two are shown only for comparison.</div>` +
+            `<div class="tw"><table id="ladTable"><thead><tr><th>Where the money goes</th><th class="n">Forced-close price after (now ${L.fcNow ? usdP(L.fcNow) : 'n/a'})</th><th class="n">To the loan</th><th class="n">To Real-World</th><th class="n">Real-World share after (now ${nn(sn.shareNow) ? pw(sn.shareNow) : 'n/a'} at that price)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        const r12 = E.riseOdds(n.price / price - 1, 12, E.BTC_VOL, 0), r24 = E.riseOdds(n.price / price - 1, 24, E.BTC_VOL, 0);
+        const fo = L.fcNow ? E.touchOdds(L.fcNow / price - 1, 12, E.BTC_VOL, 0) : null;
+        if (!n.reached) h += `<div class="note">On the Lab’s flat assumption, the chance that BTC touches ${usdP(n.price)} is ${inTen(r12)} within 12 months and ${inTen(r24)} within 24 ${tag('estimated')}.${fo !== null ? ` The forced close is ${inTen(fo)} within 12 months. The ladder deals with the upside, while the nearer risk is on the downside.` : ''}</div>`;
+    }
+    h += `<div class="note">Tax: 0% if the BTC sold has been held over a year (otherwise 28% on the gain). Nothing is sold automatically: you confirm each step, then tick “done” or “skip”.</div>`;
+    const lg = P.ladder.log.slice().sort((a, b) => a.price - b.price);
+    if (lg.length) h += `<div class="logl">${lg.map(e => `<div>Step at ${usdP(e.price)}: <b>${e.status === 'done' ? 'done' : 'skipped'}</b>${e.at ? ' <span class="muted">(' + esc(dateText(e.at.slice(0, 10))) + ')</span>' : ''} <button class="lnk" type="button" data-undo="${e.price}">undo</button></div>`).join('')}</div>`;
+    $('ladder').innerHTML = h;
+    $('ladder').querySelectorAll('[data-log]').forEach(b => b.addEventListener('click', () => logStep(b.dataset.log)));
+    $('ladder').querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => undoStep(Number(b.dataset.undo))));
+}
+function renderAll() { compute(); renderTop(); renderMonth(); renderSides(); renderLadder(); }
+
+// ── Ladder log: a tick is only a record of what the owner did; nothing is sold from here ──
+async function logStep(status) {
+    const n = LAD.next; if (!n) return;
+    const log = P.ladder.log.concat([{ price: n.price, status, at: new Date().toISOString() }]);
+    try { await writePortfolio({ ladder: { log } }); } catch (e) { $('saveMsg').textContent = 'Could not save: ' + e.message; }
+    renderAll();
+}
+async function undoStep(price) {
+    const log = P.ladder.log.filter(e => e.price !== price);
+    try { await writePortfolio({ ladder: { log } }); } catch (e) { $('saveMsg').textContent = 'Could not save: ' + e.message; }
+    renderAll();
+}
+
+// ── Settings ──
+const val = id => $(id).value.trim();
+const numOrNull = id => { const v = val(id); if (v === '') return null; const x = Number(v); return isFinite(x) ? x : null; };
+function partRowHtml(p, i) {
+    const opts = E.RW_KINDS.map(k => `<option value="${k}"${k === p.kind ? ' selected' : ''}>${esc(E.PART_KINDS[k].name)}</option>`).join('');
+    return `<div class="prt" data-i="${i}"><select aria-label="Kind">${opts}</select><input type="number" min="0" step="100" value="${p.valueEur}" aria-label="Value in euros"><span class="muted">&euro;</span><input type="date" value="${esc(p.date)}" aria-label="Date"><input type="text" value="${esc(p.reason)}" placeholder="reason (optional)" maxlength="200" aria-label="Reason"><span class="pextra" ${p.kind === 'other' ? '' : 'style="display:none"'}><input type="number" min="0" max="100" step="5" value="${p.badPct === null ? '' : p.badPct}" placeholder="bad yr %" aria-label="Bad year loss percent"> <input type="number" min="0" max="100" step="5" value="${p.crashPct === null ? '' : p.crashPct}" placeholder="crash %" aria-label="Crash loss percent"></span><button class="x" type="button" aria-label="Remove this part">&times;</button></div>`;
+}
+function drawParts() {
+    $('partsList').innerHTML = draftParts.map(partRowHtml).join('');
+    $('partsList').querySelectorAll('.prt').forEach(el => {
+        const i = Number(el.dataset.i);
+        el.querySelector('select').addEventListener('change', e => { readParts(); draftParts[i].kind = e.target.value; drawParts(); });
+        el.querySelector('.x').addEventListener('click', () => { readParts(); draftParts.splice(i, 1); drawParts(); });
+    });
+}
+function readParts() {
+    $('partsList').querySelectorAll('.prt').forEach(el => {
+        const i = Number(el.dataset.i), ins = el.querySelectorAll('input'), p = draftParts[i]; if (!p) return;
+        p.kind = el.querySelector('select').value; p.valueEur = Math.max(0, Number(ins[0].value) || 0); p.date = ins[1].value; p.reason = ins[2].value.trim();
+        p.badPct = ins[3].value === '' ? null : Number(ins[3].value); p.crashPct = ins[4].value === '' ? null : Number(ins[4].value);
+    });
+}
+function fillSettings() {
+    const set = (id, v) => { $(id).value = v === null || v === undefined ? '' : v; };
+    set('s1', P.target.rwShare); set('sDate', P.start.date); set('s2', P.limits.cryptoBad); set('s3', P.limits.rwCrash); set('s4', P.limits.rwBad);
+    set('s5', P.money.amount); set('s5a', P.money.min); set('s5b', P.money.max); set('s6', P.money.minAct);
+    set('s7', P.mix.shares); set('s8', P.mix.gold); set('s9', P.mix.safe);
+    set('s10', P.ladder.first); set('s10b', P.ladder.spacing); set('s11', P.ladder.stepPct); set('s12', P.ladder.floorPct);
+    $('sKind').innerHTML = E.RW_KINDS.map(k => `<option value="${k}"${k === P.fundKind ? ' selected' : ''}>${esc(E.PART_KINDS[k].name)}</option>`).join('');
+    set('sIdle', P.idleReason); set('sOcB', P.otherCrypto.badPct); set('sOcC', P.otherCrypto.crashPct);
+    draftParts = clone(P.parts);
+    drawParts();
+    $('sDateNote').textContent = nn(P.start.rwShare) ? 'Frozen on ' + dateText((P.start.frozenAt || '').slice(0, 10)) + ' at ' + Math.round(P.start.rwShare * 100) + '% Real-World.' : (todayIso() < P.start.date ? 'The share is frozen on the first visit on or after this date.' : '');
+    mixNote();
+}
+function mixNote() { const s = (Number(val('s7')) || 0) + (Number(val('s8')) || 0) + (Number(val('s9')) || 0); $('mixNote').textContent = 'adds to ' + s + '%' + (s === 100 ? '' : ' (should be 100)'); }
+['s7', 's8', 's9'].forEach(id => $(id).addEventListener('input', mixNote));
+$('addPart').addEventListener('click', () => { readParts(); draftParts.push({ id: 'p' + Date.now().toString(36) + draftParts.length, kind: 'safe', valueEur: 0, date: todayIso(), reason: '', badPct: null, crashPct: null }); drawParts(); });
+$('saveBtn').addEventListener('click', async () => {
+    readParts();
+    const msg = $('saveMsg'), notes = [];
+    const pct = (id, d) => { const v = numOrNull(id); return v === null ? d : Math.min(100, Math.max(0, v)); };
+    let min = Math.max(0, numOrNull('s5a') === null ? P.money.min : numOrNull('s5a')), max = Math.max(min, numOrNull('s5b') === null ? P.money.max : numOrNull('s5b'));
+    let amount = numOrNull('s5'); if (amount !== null) { const k = Math.min(max, Math.max(min, amount)); if (k !== amount) notes.push('This month’s amount was kept between €' + min + ' and €' + max + '.'); amount = k; }
+    const date = /^\d{4}-\d{2}-\d{2}$/.test($('sDate').value) ? $('sDate').value : P.start.date;
+    const patch = {
+        target: { rwShare: pct('s1', P.target.rwShare) }, limits: { cryptoBad: pct('s2', P.limits.cryptoBad), rwCrash: pct('s3', P.limits.rwCrash), rwBad: pct('s4', P.limits.rwBad) },
+        money: { amount, min, max, minAct: Math.max(0, numOrNull('s6') === null ? P.money.minAct : numOrNull('s6')) },
+        mix: { shares: pct('s7', P.mix.shares), gold: pct('s8', P.mix.gold), safe: pct('s9', P.mix.safe) },
+        ladder: { first: Math.max(1, numOrNull('s10') || P.ladder.first), spacing: Math.max(1, numOrNull('s10b') || P.ladder.spacing), stepPct: Math.min(100, Math.max(0.1, numOrNull('s11') || P.ladder.stepPct)), floorPct: pct('s12', P.ladder.floorPct), proceeds: P.ladder.proceeds, oneWay: true },
+        start: { date }, fundKind: $('sKind').value, idleReason: val('sIdle').slice(0, 200), otherCrypto: { badPct: numOrNull('sOcB'), crashPct: numOrNull('sOcC') },
+        parts: draftParts.filter(p => p.valueEur > 0 || p.reason).map(p => ({ id: p.id, kind: p.kind, valueEur: p.valueEur, date: p.date, reason: p.reason, badPct: p.kind === 'other' ? p.badPct : null, crashPct: p.kind === 'other' ? p.crashPct : null })),
+    };
+    if (date !== P.start.date) { patch.start.rwShare = null; patch.start.btcQty = null; patch.start.frozenAt = null; patch.ladder.baseQty = null; notes.push('The start date changed: the share and the BTC holding are frozen again on the first visit on or after it.'); }
+    if (patch.mix.shares + patch.mix.gold + patch.mix.safe !== 100) notes.push('The mix adds to ' + (patch.mix.shares + patch.mix.gold + patch.mix.safe) + '%, not 100.');
+    msg.textContent = 'Saving…';
+    try { await writePortfolio(patch); fillSettings(); renderAll(); msg.textContent = 'Saved. ' + notes.join(' '); }
+    catch (e) { msg.textContent = 'Could not save: ' + e.message; }
+});
+$('ccyBtn').addEventListener('click', () => { ccy = ccy === 'EUR' ? 'USD' : 'EUR'; try { localStorage.setItem(CCY_KEY, ccy); } catch (e) {} $('ccyBtn').textContent = ccy === 'EUR' ? '€ EUR' : '$ USD'; if (SD) renderAll(); });
+$('privBtn').addEventListener('click', () => document.body.classList.toggle('privacy'));
+
+// ── Boot ──
+function showGate(msg) { $('app').style.display = 'none'; $('gate').style.display = ''; if (msg) $('gateMsg').textContent = msg; }
+(async function boot() {
+    $('ccyBtn').textContent = ccy === 'EUR' ? '€ EUR' : '$ USD';
+    await ZhAuth.require();   // the Edge Runner entry screen shows here when nobody is signed in
+    try {
+        // reads only what the Lab already reads; nothing is written while the page loads, except the one-time freeze of the start share (below)
+        const [bootstrap, manualAssets, loanDetails, loanSim, yieldList] = await Promise.all([
+            rpc('dashboard_bootstrap'), rpc('manual_assets_list'), rpc('loan_details_list').catch(() => []), rpc('loan_sim_get').catch(() => null), rpc('yield_positions_latest').catch(() => null)]);
+        await loadLabState();
+        let liveFx = null;
+        try { const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD'); const d = await r.json(); if (d && d.rates && d.rates.USD > 0) liveFx = d.rates.USD; } catch (e) {}
+        fxPickRes = E.pickEurUsd({ live: liveFx, liveAt: Date.now(), stored: E.storedEurUsd(manualAssets, bootstrap), now: Date.now() }); fx = fxPickRes.rate;   // the same rule as the dashboard
+        let aave = null;
+        try { if (loanSim && loanSim.wallet) aave = await fetchAave(loanSim.wallet); } catch (e) { aave = null; }
+        const lp = isObj(labDoc.plan) ? labDoc.plan : {};
+        ({ src, state: state0 } = E.inputsFrom({ bootstrap, manualAssets, loanDetails, loanSim, eurUsd: fx, aave, lp, yieldList }));   // the same call the dashboard and the Lab make
+        compute();
+        // On the first visit on or after the start date, today's Real-World share and BTC holding are frozen for the two-year line and the ladder.
+        if (todayIso() >= P.start.date && !nn(P.start.rwShare) && nn(SD.share)) {
+            try { await writePortfolio({ start: { rwShare: SD.share, btcQty: state0.btcQty, frozenAt: new Date().toISOString() }, startControlled: { rw: SD.rw.value / fx, crypto: SD.crypto.value / fx }, ladder: { baseQty: state0.btcQty } }); } catch (e) { $('saveMsg').textContent = 'Could not save the start-date share: ' + e.message; }
+        }
+        fillSettings();
+        $('app').style.display = '';
+        renderAll();
+    } catch (e) {
+        if (e.zhEnded) return;
+        showGate('Could not load your data: ' + e.message);
+    }
+})();
+</script>
+</body>
+</html>
