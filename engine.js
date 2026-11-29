@@ -1527,7 +1527,7 @@ const eurTxt = v => '€' + Math.round(Math.abs(num(v))).toLocaleString('en-US')
 const aboutEur = v => { const a = Math.abs(num(v)); return '€' + (a >= 1000 ? Math.round(a / 100) * 100 : a >= 100 ? Math.round(a / 10) * 10 : Math.round(a)).toLocaleString('en-US'); };
 const fineEur = v => '€' + (Math.abs(num(v)) >= 100 ? Math.round(Math.abs(num(v)) / 10) * 10 : Math.round(Math.abs(num(v)))).toLocaleString('en-US');   // to the nearest 10: €1,840
 const aboutUsd = v => '$' + (Math.abs(num(v)) >= 1000 ? Math.round(Math.abs(num(v)) / 100) * 100 : Math.round(Math.abs(num(v)) / 10) * 10).toLocaleString('en-US');
-const pctTxt = f => String(+(num(f) * 100).toFixed(1)) + '%';
+const pctTxt = f => String(+(num(f) * 100).toFixed(2)) + '%';
 const c2 = v => Math.round(num(v) * 100) / 100;
 const r10 = v => Math.round(num(v) / 10) * 10;
 const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -1660,10 +1660,10 @@ E.split = function (inp) {
             if (safety === 'amber') text = 'All ' + eurTxt(A) + ' to the loan: ' + (claimTxt ? claimTxt + ', and ' : '') + eurTxt(r.L + cLoan) + ' because the forced-close price is ' + pct0(d) + ' away (under the ' + pct0(sf.amber) + ' amber line).';
             why = small && cLoan > 0.005 && destWhy !== 'notCompared' && destWhy !== 'rates' ? 'the loan’s interest comes first, and what is left is too small to place' : (extraWhy || 'the loan’s interest comes first');
         } else {
-            const bits = [];
+            const bits = [], claimShown = r.Rp >= 100 ? r10(r.Rp) : Math.round(r.Rp);   // the parts shown add up to the line: the extra is what is left of it
             if (claimTxt) bits.push(claimTxt);
             if (r.L > 0.005) bits.push(eurTxt(r.L) + ' because the forced-close price is ' + pct0(d) + ' away (under the ' + pct0(sf.amber) + ' amber line)');
-            if (cLoan > 0.005) bits.push(eurTxt(cLoan) + ' extra');
+            if (cLoan > 0.005) bits.push(eurTxt(Math.max(0, loanEur - claimShown - r.L)) + ' extra');
             text = eurTxt(loanEur) + ' to the loan' + (bits.length ? ': ' + bits.join(bits.length > 2 ? ', ' : ' and ') + '.' : '.');
             if (bits.length === 1 && claimTxt) text = eurTxt(loanEur) + ' to the loan: ' + (dest === 'loan' ? 'this month’s interest.' : 'your planned repayment.');
             why = extraWhy;
@@ -1681,7 +1681,7 @@ E.split = function (inp) {
     }
     if (safety !== 'none') reasons.push('Nothing is proposed for sale.');
     // information lines
-    if (!noLoan && loanEur * fx < num(inp.planUsd) - 1) info.push('Your planned loan payment of about ' + aboutUsd(num(inp.planUsd)) + ' is about ' + aboutUsd(loanEur * fx) + ' this month.');
+    if (!noLoan && loanEur * fx < num(inp.planUsd) - 10) info.push('Your planned loan payment of about ' + aboutUsd(num(inp.planUsd)) + ' is about ' + aboutUsd(loanEur * fx) + ' this month.');
     if (!noLoan && pace === 'path' && rates.r !== null && rates.r !== undefined && rates.r > E.SAFE_YIELD.high) info.push('A faster move to Real-World would put money into parts that earn less than the loan costs (safe money about ' + pctTxt(E.SAFE_YIELD.low) + ' to ' + pctTxt(E.SAFE_YIELD.high) + ', loan ' + RR + '%), so the line is followed.');
     if (mode === 'auto' && !noLoan && !rates.compared && cLoan > 0.005) info.push('Rates could not be compared today' + (rates.why === 'stale' ? ' (the saved yield list is older than a day)' : rates.why === 'typed' ? ' (the stablecoin rates are typed, not live)' : rates.why === 'noEarning' ? ' (no earning positions on the list)' : ' (the loan rate was not read live)') + ', so the certain option is used.');
     if (mode === 'auto' && rates.compared && Y !== null) info.push('The two rates today: stablecoin positions about ' + Y + '%' + (rates.taxOn ? ' (after tax ' + YN + '%)' : '') + ', the loan ' + RR + '%.');
@@ -1743,7 +1743,7 @@ E.allocate = function (o) {
         if (need > 1e-6) months = Math.ceil(need / money - 1e-9);
         const why = 'the side is over its ' + (which === 'crash' ? 'crash' : 'bad-year') + ' limit (' + pct0n(before[which]) + ' against ' + pct0n(lim) + '), and ' + named(kind).toLowerCase() + ' lowers it fastest';
         const line = mk(kind, money, why);
-        const text = eurTxt(money) + ' into Real-World ' + named(kind).toLowerCase() + '. Why: ' + why + '. After: ' + (+(aft[which] * 100).toFixed(1)) + '%.' + (months > 0 ? ' At this pace it is inside in about ' + months + (months === 1 ? ' month.' : ' months.') : ' That brings it inside.');
+        const text = eurTxt(money) + ' into Real-World ' + named(kind).toLowerCase() + '. Why: ' + why + '. After: ' + (which === 'crash' ? 'crash test ' : 'bad-year test ') + (+(aft[which] * 100).toFixed(1)) + '%.' + (months > 0 ? ' At this pace it is inside in about ' + months + (months === 1 ? ' month.' : ' months.') : ' That brings it inside.');
         return Object.assign(base, { over: true, lines: [line], placed: money, after: { crash: aft.crash, bad: aft.bad }, monthsToInside: months, partsAfter: snap(add), text, message: text });
     }
     // inside the limits: fill the gaps in the target mix
@@ -1787,21 +1787,28 @@ E.ratesFrom = function (state, src, lp, margin) {
     return Object.assign(E.cryptoRates({ rows, source: yi.source, stale: !!yi.stale, rate, rateLive: live, tax: E.taxFrom(lp), margin }), { rate, rateLive: live });
 };
 
-/* splitFrom(state, src, settings, o) -> E.split on the page's own objects. o: { A, month (default: E.noteMonth from the settings' start date and o.nowMs),
- * nowMs, lp (the Lab's plan settings, for the tax switch), sides, overLimit (skip the test run when the page already has it), margin, preview (true: the money put in
- * is today's, nothing frozen yet) }. The Real-World slice is placed by E.allocate (res.place). */
-E.splitFrom = function (state, src, settings, o) {
+/* splitInputs(state, src, settings, o) -> the figures E.split and E.splitSkip take (everything except the typed amount), built from the page's own objects.
+ * o: { month (default: E.noteMonth from the settings' start date and o.nowMs), nowMs, lp (the Lab's plan settings, for the tax switch), sides, overLimit (skip the test run when the
+ * page already has it), margin, preview (true: the money put in is today's, nothing frozen yet) }. The Real-World share on the start date and the money put in come from the saved settings once they are frozen; before that (or with o.preview) today's figures stand in. */
+E.splitInputs = function (state, src, settings, o) {
     o = o || {};
     const P = E.portfolioClean(settings), sd = o.sides || E.sides(state, src, settings), fx = num(src && src.eurUsd) > 0 ? num(src.eurUsd) : 1, put = E.putIn(P);
     const rwv = sd.rw.value / fx, crv = sd.crypto.value / fx, frozen = put.frozen && !o.preview;
     const overLimit = o.overLimit !== undefined ? o.overLimit : (E.sideTests(state, src, settings).crypto.over > 0);
     const rates = E.ratesFrom(state, src, o.lp, o.margin), rate = rates.rate;
-    const inp = { A: o.A, month: o.month !== undefined ? o.month : E.noteMonth(P.start.date, o.nowMs), fx, settings, price: num(state.btcPrice), debtUsd: num(state.aaveDebt), qty: num(state.btcQty), lt: state.aaveLT,
+    const inp = { month: o.month !== undefined ? o.month : E.noteMonth(P.start.date, o.nowMs), fx, settings, price: num(state.btcPrice), debtUsd: num(state.aaveDebt), qty: num(state.btcQty), lt: state.aaveLT,
         borrowRate: rate, planUsd: E.newMoney(src && src.loanSim).loan, rwc: frozen ? put.rwc : rwv, crc: frozen ? put.crc : crv, rwv, crv, s0: (frozen && P.start.rwShare !== null) ? P.start.rwShare : sd.share,
         overLimit, rates };
+    inp.frozen = frozen; inp.rwParts = sd.rw.parts.map(p => ({ kind: p.kind, value: p.value / fx, bad: p.bad, crash: p.crash }));
+    return inp;
+};
+// splitFrom: E.split on the page's own objects (o as splitInputs, plus A, the typed amount). The Real-World slice is placed by E.allocate (res.place).
+E.splitFrom = function (state, src, settings, o) {
+    o = o || {};
+    const inp = E.splitInputs(state, src, settings, o); inp.A = o.A;
     const res = E.split(inp);
-    res.inp = inp; res.frozen = frozen;
-    if (res.ok) res.place = E.allocate({ money: res.rwEur, parts: sd.rw.parts.map(p => ({ kind: p.kind, value: p.value / fx, bad: p.bad, crash: p.crash })), settings, fx });
+    res.inp = inp; res.frozen = inp.frozen;
+    if (res.ok) res.place = E.allocate({ money: res.rwEur, parts: inp.rwParts, settings, fx: inp.fx });
     return res;
 };
 

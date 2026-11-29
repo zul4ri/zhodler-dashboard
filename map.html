@@ -116,6 +116,8 @@ td small{color:var(--text2);display:block;font-size:12px;}
 tr.rule td{background:rgba(171,255,26,.04);}
 .logl{font-size:13px;margin-top:10px;}
 .logl div{padding:3px 0;}
+.nl{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:14px;}
+#noteLines .nl:first-child{border-top:0;padding-top:0;}
 /* settings */
 details{margin-top:0;} summary{cursor:pointer;color:var(--text);font-weight:600;font-size:14.5px;} summary:hover{color:var(--accent);}
 details.plain summary{color:var(--text2);font-weight:400;font-size:13.5px;}
@@ -365,22 +367,146 @@ function renderTop() {
         k('Crypto bad-year test', nn(c.bad.loss) ? lossTxt(c.bad.loss) : 'n/a', `Limit ${Math.round(c.limit * 100)}%. ${over(c.over)}`, 'neg') +
         k('Real-World crash test', nn(r.crash.loss) ? lossTxt(r.crash.loss) : 'n/a', nn(r.crash.loss) ? `Limit ${Math.round(r.limitCrash * 100)}%. ${over(r.overCrash)}` : 'Nothing held here yet.', 'neg');
     const rw = (nn(SD.share) ? SD.share : 0) * 100, tgt = li.now * 100, goal = li.goal * 100;
-    const putIn = P.monthlyLog.reduce((t, e) => t + (Number(e.rwEur) || 0), 0), sc = P.startControlled.rw;
-    const needs = (li.started && nn(sc)) ? Math.max(0, li.now * SD.pot / fx - sc) : null;
+    const pin = E.putIn(P), putIn = pin.rwIn, sc = P.startControlled.rw;
+    let needs = null;                                          // what the line needs of Real-World money put in, counted on the money put in (ladder sales and price moves are left out)
+    if (li.started && pin.frozen) {
+        const last = P.monthlyLog.reduce((t, e) => Math.max(t, monthIdx(e.month)), 0), mRef = Math.min(last || 0, Math.max(0, E.noteMonth(P.start.date, Date.now())));
+        needs = Math.max(0, E.waypoint(mRef, { start: nn(P.start.rwShare) ? P.start.rwShare : 0, goal: li.goal, months: P.target.months }) * (sc + P.startControlled.crypto + pin.total) - sc);
+    }
     $('splitBox').innerHTML =
         `<div class="split" role="img" aria-label="Real-World is ${Math.round(rw)} percent of the pot; target now ${Math.round(tgt)} percent; goal ${Math.round(goal)} percent"><div class="rw" style="width:${rw.toFixed(2)}%"></div><div class="mk" style="left:${tgt.toFixed(2)}%"></div><div class="mk goal" style="left:${goal.toFixed(2)}%"></div></div>` +
         `<div class="legend"><span><i style="background:var(--accent)"></i>Real-World ${Math.round(rw)}%</span><span><i style="background:#404040"></i>Crypto ${100 - Math.round(rw)}%</span><span><i class="t"></i>Target for this month ${Math.round(tgt)}%</span><span><i class="g"></i>Goal ${Math.round(goal)}%</span></div>` +
         `<div class="sub" style="margin-top:14px;">Money you control: ` + (li.started
-            ? `<b style="color:var(--text);font-weight:500" class="sensitive">€${Math.round(putIn).toLocaleString('en-US')}</b> put into Real-World since ${dateText(P.start.date)}, against <span class="sensitive">€${Math.round(needs === null ? 0 : needs).toLocaleString('en-US')}</span> the line needs so far <span class="muted">(nothing is logged until the monthly note, stage 3)</span>`
+            ? `<b style="color:var(--text);font-weight:500" class="sensitive">€${Math.round(putIn).toLocaleString('en-US')}</b> put into Real-World since ${dateText(P.start.date)}, against <span class="sensitive">€${Math.round(needs === null ? 0 : needs).toLocaleString('en-US')}</span> the line needs so far <span class="muted">(${pin.count ? pin.count + ' month' + (pin.count === 1 ? '' : 's') + ' logged, ' + eurT(pin.total) + ' in all, loan repayment included' : 'nothing is logged yet'}; ladder sales and price moves are left out)</span>`
             : `starts on ${dateText(P.start.date)}; nothing counts before then`) + `</div>` +
         `<div class="note">The split measures exposure, not success: when BTC moves, the split moves with it.</div>`;
 }
+// ── The monthly note (stage 3): one amount, divided between the two sides by the engine's rule (E.split), placed inside Real-World (E.allocate) ──
+// Nothing is moved by this page. "Done" and "Skip" only write the month into lab_state.portfolio.monthlyLog, through the same merged save as the settings.
+let noteAmt = null, tryOpen = false, noteBusy = false, noteMsg = '';
+const eurT = v => '€' + Math.round(Math.abs(v)).toLocaleString('en-US');
+const eurFine = v => { const r = Math.abs(v) >= 100 ? Math.round(Math.abs(v) / 10) * 10 : Math.round(Math.abs(v)); return '€' + r.toLocaleString('en-US'); };
+const monthIdx = key => { const m = /^(\d{4})-(\d{2})/.exec(key || ''), s = /^(\d{4})-(\d{2})/.exec(P.start.date); return m && s ? (Number(m[1]) - Number(s[1])) * 12 + Number(m[2]) - Number(s[2]) + 1 : 0; };
+const monthLong = key => { const m = /^(\d{4})-(\d{2})/.exec(key || ''); return m ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[2]) - 1] + ' ' + m[1] : ''; };
+const nextKey = key => { const m = /^(\d{4})-(\d{2})/.exec(key); const d = new Date(Date.UTC(Number(m[1]), Number(m[2]), 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+const prevKey = key => { const m = /^(\d{4})-(\d{2})/.exec(key); const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 2, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+const labPlan = () => isObj(labDoc.plan) ? labDoc.plan : {};
+const noteOpts = preview => ({ nowMs: Date.now(), lp: labPlan(), sides: SD, overLimit: nn(T.crypto.over) ? T.crypto.over > 0 : true, preview: !!preview, margin: nn(Number(PRAW.rateMargin)) ? Math.max(0, Number(PRAW.rateMargin)) / 100 : 0 });
+const noteInput = (amount, preview) => { const inp = E.splitInputs(state0, src, P, noteOpts(preview)); inp.A = amount; return inp; };
+const logOf = key => P.monthlyLog.find(e => e && e.month === key);
+function refusalText(res) {
+    const lo = '€' + Math.round(res.bounds.min).toLocaleString('en-US'), hi = '€' + Math.round(res.bounds.max).toLocaleString('en-US');
+    if (res.refused === 'invalid') return `Type a number between ${lo} and ${hi}. No note is made until there is one.`;
+    return `${eurT(res.A)} is ${res.refused === 'low' ? 'under' : 'over'} the limit you set: this month’s amount has to be between ${lo} and ${hi}, loan repayment included. No note is made for it.`;
+}
+const smallUsd = eur => `<span class="usd sensitive">about ${money(eur * fx, 'USD')}</span>`;
+function afterHtml(res) {
+    const a = res.after, f1 = v => nn(v) ? (+(v * 100).toFixed(1)) + '%' : 'n/a', bits = [];
+    if (a.fc !== null) bits.push(`Forced-close price about <b>${usdP(Math.round(a.fc / 100) * 100)}</b>, ${nn(a.d) ? pw(a.d) : 'n/a'} below BTC` + (nn(a.dBefore) && pw(a.dBefore) !== pw(a.d) ? ` (${pw(a.dBefore)} now)` : '') + (Math.abs(a.fcChangeUsd) >= 50 ? `, about $${(Math.round(Math.abs(a.fcChangeUsd) / 10) * 10).toLocaleString('en-US')} ${a.fcChangeUsd < 0 ? 'lower' : 'higher'} than today` : ''));
+    bits.push(`Real-World share by money put in: ${f1(a.shareCBefore)} to ${f1(a.shareC)} (the line asks ${f1(res.line)}); at today’s prices: ${f1(a.shareVBefore)} to ${f1(a.shareV)}`);
+    return `<div class="note" id="noteAfter" style="color:var(--text)"><b>After this month:</b> ${bits.join('. ')}.</div>`;
+}
+function ladderNoteHtml(res) {
+    const n = LAD.next; if (!n || !n.reached) return '';
+    const v = LAD.variants.find(x => x.key === P.ladder.proceeds) || LAD.variants[0], rwEur = v.toRwEur;
+    let place = null;
+    if (rwEur >= 1) { const parts = (res && res.ok && res.place && res.place.partsAfter) ? res.place.partsAfter : (res && res.inp ? res.inp.rwParts : SD.rw.parts.map(p => ({ kind: p.kind, value: p.value / fx, bad: p.bad, crash: p.crash }))); place = E.allocate({ money: rwEur, parts, settings: P, fx }); }
+    const lines = place && place.lines.length ? place.lines.map(l => `${eurT(l.eur)} into ${esc(l.name.toLowerCase())}`).join(', ') : '';
+    return `<div class="warnbox" id="noteLadder"><b>BTC step ${n.n} reached: proposal to confirm.</b> Sell ${(+n.sellQty.toFixed(4))} BTC (about <span class="sensitive">${eurFine(n.grossEur)}</span>). ` +
+        `Sale money, by your rule${P.ladder.proceeds === 'level' ? ' (keep the forced-close price where it is)' : ''}: <span class="sensitive">$${Math.round(v.toLoanUsd).toLocaleString('en-US')} to the loan${v.fcAfter ? ' (forced-close price after about ' + usdP(Math.round(v.fcAfter / 100) * 100) + ')' : ''}, ${eurFine(rwEur)} into Real-World</span>` +
+        (place ? `: <span class="sensitive">${esc(place.text)}</span>` : '') + `. Sale money does not count as money you put in, so your monthly plan is unchanged. <b>Nothing is sold automatically.</b> Tick it in the ladder card below.</div>`;
+}
+function cryptoStatusHtml() {
+    const c = T.crypto;
+    return `<div class="sub" id="noteCrypto" style="margin-top:10px">Crypto side: the loan money is in the lines above. Bad-year test ${lossTxt(c.bad.loss)} against ${Math.round(c.limit * 100)}% (${nn(c.over) && c.over > 0 ? `<span class="warnc">over by ${pts(c.over) || 'under 1'} point${pts(c.over) === 1 ? '' : 's'}</span>` : 'inside the limit'}). No sale is proposed because of a limit.</div>`;
+}
+function noteBodyHtml(res, preview) {
+    if (!res.ok) return `<div class="warnbox" id="noteRefuse">${esc(refusalText(res))}</div>`;
+    const flags = [];
+    if (res.safety === 'red') flags.push(`Red month: the forced-close price is ${pw(res.distance)} below BTC, under the ${pw(P.safety.red)} red line, so all of it goes to the loan.`);
+    else if (res.safety === 'amber') flags.push(`Amber month: the forced-close price is ${pw(res.distance)} below BTC, under the ${pw(P.safety.amber)} amber line, so half of what is left after the first claim goes to the loan first.`);
+    if (res.shortfall > 0.005 && !res.noLoan && res.growthEur > 0.5) flags.push(`This amount does not cover the loan’s interest: the debt grows by about ${eurFine(res.growthEur)}.`);
+    if (res.mode === 'auto' && !res.noLoan && !res.rates.compared && res.extraLoanEur > 0.005) flags.push('Rates could not be compared today, so the certain option (the loan) is used' + (res.rates.why === 'stale' ? ': the saved yield list is older than a day.' : res.rates.why === 'typed' ? ': the stablecoin rates are typed, not live.' : res.rates.why === 'noEarning' ? ': no earning positions on the list.' : ': the loan rate was not read live.'));
+    const lines = res.lines.map(l => {
+        const place = l.dest === 'rw' && res.place ? `<div class="sub sensitive" style="margin-top:4px">Placed inside Real-World: ${esc(res.place.text)}${res.place.lines.map(pl => ` <span class="muted">(${esc([pl.name + ': ' + pl.cost, pl.fee, pl.tax].map(t => String(t).replace(/[.]$/, '')).join('. '))}.)</span>`).join('')}</div>` : '';
+        const why = (l.dest === 'stable' || !l.why || /could not be compared/.test(l.why)) ? '' : `<div class="sub" style="margin-top:2px">Why: ${esc(l.why)}</div>`;
+        return `<div class="nl" data-dest="${l.dest}" data-eur="${l.eur}"><div><span class="sensitive">${esc(l.text)}</span> ${smallUsd(l.eur)}</div>${why}${place}</div>`;
+    }).join('');
+    const extra = [];
+    if (res.rwEur === 0) { const waits = res.reasons.filter(t => /^(Real-World waits|Nothing to Real-World)/.test(t)); waits.forEach(t => extra.push(`<div class="sub" style="margin-top:6px">${esc(t)}</div>`)); }
+    if (res.safety !== 'none') extra.push('<div class="sub" style="margin-top:6px">Nothing is proposed for sale.</div>');
+    res.info.filter(t => !/^Rates could not be compared/.test(t)).forEach(t => extra.push(`<div class="sub" style="margin-top:6px">${esc(t)}</div>`));
+    return flags.map(t => `<div class="warnbox" style="margin-top:10px">${esc(t)}</div>`).join('') + `<div id="noteLines">${lines}</div>${extra.join('')}${afterHtml(res)}${ladderNoteHtml(res)}${cryptoStatusHtml()}`;
+}
+function skipLine(key) {                                         // the line about a month that was skipped (or never typed): interest added, the gap
+    const e = logOf(key);
+    if (e && e.status === 'skipped' && nn(e.interestEur)) return E.skipText(monthLong(key), { noLoan: !!e.noLoan, interestEur: e.interestEur, fcUpUsd: e.fcUpUsd, behindEur: e.behindEur });
+    if (e) return '';
+    const idx = monthIdx(key); if (idx < 1) return '';
+    const sk = E.splitSkip(Object.assign(noteInput(0, false), { month: idx }));
+    return E.skipText(monthLong(key), sk);
+}
 function renderMonth() {
-    const m = P.money, a = m.amount;
-    $('monthCard').innerHTML = `<div class="row"><h2>This month</h2></div>` + (a === null
-        ? `<p style="margin-top:6px;">No amount typed for this month. Type it in Settings (between €${Math.round(m.min).toLocaleString('en-US')} and €${Math.round(m.max).toLocaleString('en-US')}).</p>`
-        : `<p style="margin-top:6px;">This month: <b class="sensitive" data-eur="${a}">€${Math.round(a).toLocaleString('en-US')}</b> <span class="muted">, everything you put in, loan repayment included (€${Math.round(m.min).toLocaleString('en-US')} to €${Math.round(m.max).toLocaleString('en-US')})</span>. How it divides comes with the monthly note.</p>`) +
-        `<div class="note">Nothing is moved by this page.</div>`;
+    const m = P.money, key = E.monthKey(Date.now()), started = todayIso() >= P.start.date, idx = started ? E.noteMonth(P.start.date, Date.now()) : 0;
+    const lo = '€' + Math.round(m.min).toLocaleString('en-US'), hi = '€' + Math.round(m.max).toLocaleString('en-US');
+    const head = `<div class="row"><h2>This month</h2><span class="sub">${started ? monthLong(key) + ' · month ' + idx + ' of ' + P.target.months : ''}</span></div><p class="sub" style="margin-top:4px;" id="noteDisclaimer">Proposals only; you decide. Informational, not financial advice.</p>`;
+    const saved = m.amount === null ? '' : `<p class="sub" style="margin-top:4px;" id="noteSaved">This month: <b class="sensitive" data-eur="${m.amount}" style="color:var(--text);font-weight:500">€${Math.round(m.amount).toLocaleString('en-US')}</b> is the amount saved in Settings (everything you put in, loan repayment included, ${lo} to ${hi}).</p>`;
+    const foot = `<div class="note">Nothing is moved by this page. “Done” only writes the month into your log.</div>`;
+    const entry = started ? logOf(key) : null;
+    const logList = P.monthlyLog.length ? `<div class="logl" id="monthLog">${P.monthlyLog.map((e, i) => `<div>${esc(monthLong(e.month))}: <b>${e.status === 'skipped' ? 'skipped (€0)' : 'done'}</b>${e.status === 'skipped' ? '' : ` <span class="sensitive">${eurT(e.typedEur)} typed, ${eurT(e.rwEur)} to Real-World</span>`}${e.at ? ' <span class="muted">(' + esc(dateText(String(e.at).slice(0, 10))) + ')</span>' : ''}${i === P.monthlyLog.length - 1 ? ' <button class="lnk" type="button" id="noteUndo">undo</button>' : ''}</div>`).join('')}</div>` : '';
+    let body;
+    if (!started) {
+        body = `<p style="margin-top:8px;" id="noteBefore">The clock starts on ${dateText(P.start.date)}. Until then nothing is logged and no month is due.</p>` +
+            `<div class="row" style="margin-top:8px"><button class="btn" type="button" id="tryBtn" aria-expanded="${tryOpen}">${tryOpen ? 'Hide the preview' : 'Try it'}</button><span class="sub">See a note for any amount. Nothing is saved.</span></div>` +
+            (tryOpen ? `<div class="warnbox" id="tryBox"><b>Preview only: nothing is saved.</b> It uses today’s figures as if the clock had started.<div class="lc"><label for="noteAmt">Amount for the preview</label><input type="number" id="noteAmt" min="${m.min}" max="${m.max}" step="10" value="${noteAmt === null ? '' : noteAmt}"><span class="muted">€ (${lo} to ${hi}, loan repayment included)</span></div><div id="noteOut"></div></div>` : '');
+    } else if (entry) {
+        const sk = entry.status === 'skipped';
+        body = `<p style="margin-top:8px;" id="noteDone"><b class="pos">${sk ? 'Skipped' : 'Done'}</b>: ${esc(monthLong(key))} is logged ${sk ? 'as €0' : 'as <span class="sensitive">' + eurT(entry.typedEur) + '</span>'}${entry.at ? ' on ' + esc(dateText(String(entry.at).slice(0, 10))) : ''}.</p>` +
+            (sk ? `<div class="sub" style="margin-top:6px">${esc(skipLine(key))}</div>` : (entry.lines || []).map(l => `<div class="nl"><span class="sensitive">${esc(l.text)}</span> ${smallUsd(l.eur)}</div>`).join('')) +
+            `<p class="sub" style="margin-top:10px" id="noteNext">Next note: due on 1 ${esc(monthLong(nextKey(key)).replace(/ \d{4}$/, ''))} ${esc(nextKey(key).slice(0, 4))}.</p>`;
+    } else {
+        const pk = prevKey(key), pl = monthIdx(pk) >= 1 ? skipLine(pk) : '';
+        body = (pl ? `<div class="warnbox" id="noteGap">${esc(pl)}</div>` : '') +
+            `<div class="lc"><label for="noteAmt">What you put in this month, everything, loan repayment included</label><input type="number" id="noteAmt" min="${m.min}" max="${m.max}" step="10" value="${noteAmt === null ? '' : noteAmt}"><span class="muted">€ (${lo} to ${hi})</span></div><div id="noteOut"></div>` +
+            `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="noteDoneBtn" disabled>Done</button><button class="btn" type="button" id="noteSkipBtn">Skip this month</button><span class="sub" id="noteBtnMsg">${esc(noteMsg)}</span></div>`;
+    }
+    $('monthCard').innerHTML = head + saved + body + logList + foot;
+    const inp = $('noteAmt');
+    if (inp) { inp.addEventListener('input', () => { const v = inp.value.trim(); noteAmt = v === '' ? null : Number(v); updateNote(); }); updateNote(); }
+    if ($('tryBtn')) $('tryBtn').addEventListener('click', () => { tryOpen = !tryOpen; renderMonth(); });
+    if ($('noteDoneBtn')) $('noteDoneBtn').addEventListener('click', () => logMonth('done'));
+    if ($('noteSkipBtn')) $('noteSkipBtn').addEventListener('click', () => logMonth('skip'));
+    if ($('noteUndo')) $('noteUndo').addEventListener('click', undoMonth);
+}
+let noteRes = null;
+function updateNote() {                                          // redraw only the note under the input, so typing is never interrupted
+    const out = $('noteOut'); if (!out) return;
+    const started = todayIso() >= P.start.date;
+    if (noteAmt === null || !isFinite(noteAmt)) { noteRes = null; out.innerHTML = `<div class="sub" style="margin-top:8px">Type this month’s amount to see the note.</div>`; }
+    else { noteRes = E.splitFrom(state0, src, P, Object.assign(noteOpts(!started), { A: noteAmt })); out.innerHTML = noteBodyHtml(noteRes, !started); }
+    const b = $('noteDoneBtn'); if (b) b.disabled = !(noteRes && noteRes.ok) || noteBusy;
+}
+async function saveLog(patch, okMsg) {
+    noteBusy = true; noteMsg = 'Saving…'; if ($('noteBtnMsg')) $('noteBtnMsg').textContent = noteMsg;
+    try { await writePortfolio(patch); noteMsg = ''; } catch (e) { noteMsg = 'Could not save: ' + e.message; }
+    noteBusy = false; renderAll();
+}
+async function logMonth(kind) {
+    if (noteBusy || todayIso() < P.start.date) return;
+    const key = E.monthKey(Date.now()); if (logOf(key)) return;
+    if (kind === 'done') {
+        if (!noteRes || !noteRes.ok) return;
+        await saveLog({ monthlyLog: P.monthlyLog.concat([Object.assign(E.logEntry(noteRes, { month: key, nowMs: Date.now() }), { prevAmount: P.money.amount })]), money: { amount: noteRes.A } });
+    } else {
+        const sk = E.splitSkip(Object.assign(noteInput(0, false), { month: E.noteMonth(P.start.date, Date.now()) }));
+        await saveLog({ monthlyLog: P.monthlyLog.concat([E.skipEntry(sk, { month: key, nowMs: Date.now() })]) });
+    }
+}
+async function undoMonth() {
+    if (noteBusy || !P.monthlyLog.length) return;
+    const last = P.monthlyLog[P.monthlyLog.length - 1], patch = { monthlyLog: P.monthlyLog.slice(0, -1) };
+    if (last && last.prevAmount !== undefined) patch.money = { amount: last.prevAmount };      // the typed amount goes back to what it was before "Done"
+    await saveLog(patch);
 }
 function earnsHtml(p) {
     if (p.id === 'loan') { const r = A0.borrowRate; return `<span class="neg">Costs ${+(r * 100).toFixed(1)}%/yr</span>`; }
@@ -574,7 +700,7 @@ $('saveBtn').addEventListener('click', async () => {
     if (date !== P.start.date) { patch.start.rwShare = null; patch.start.btcQty = null; patch.start.frozenAt = null; patch.ladder.baseQty = null; notes.push('The start date changed: the share and the BTC holding are frozen again on the first visit on or after it.'); }
     if (patch.mix.shares + patch.mix.gold + patch.mix.safe !== 100) notes.push('The mix adds to ' + (patch.mix.shares + patch.mix.gold + patch.mix.safe) + '%, not 100.');
     msg.textContent = 'Saving…';
-    try { await writePortfolio(patch); fillSettings(); renderAll(); msg.textContent = 'Saved. ' + notes.join(' '); }
+    try { await writePortfolio(patch); noteAmt = P.money.amount; fillSettings(); renderAll(); msg.textContent = 'Saved. ' + notes.join(' '); }
     catch (e) { msg.textContent = 'Could not save: ' + e.message; }
 });
 $('ccyBtn').addEventListener('click', () => { ccy = ccy === 'EUR' ? 'USD' : 'EUR'; try { localStorage.setItem(CCY_KEY, ccy); } catch (e) {} $('ccyBtn').textContent = ccy === 'EUR' ? '€ EUR' : '$ USD'; if (SD) renderAll(); });
@@ -602,6 +728,7 @@ function showGate(msg) { $('app').style.display = 'none'; $('gate').style.displa
         if (todayIso() >= P.start.date && !nn(P.start.rwShare) && nn(SD.share)) {
             try { await writePortfolio({ start: { rwShare: SD.share, btcQty: state0.btcQty, frozenAt: new Date().toISOString() }, startControlled: { rw: SD.rw.value / fx, crypto: SD.crypto.value / fx }, ladder: { baseQty: state0.btcQty } }); } catch (e) { $('saveMsg').textContent = 'Could not save the start-date share: ' + e.message; }
         }
+        noteAmt = P.money.amount;
         fillSettings();
         $('app').style.display = '';
         renderAll();
