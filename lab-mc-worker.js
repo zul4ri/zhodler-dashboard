@@ -3,7 +3,7 @@
  * chunk of runs ({ type: 'chunk', res }) and a final { type: 'done' }. All the maths is in engine.js (E.mcChunk), so this
  * file does nothing but split the work and send the results back. The page runs the same chunks itself if Workers are missing. */
 'use strict';
-importScripts('engine.js?v=12');   // raise ?v= together with the one in lab.html and index.html
+importScripts('engine.js?v=13');   // raise ?v= together with the one in lab.html and index.html
 const E = self.ZhEngine;
 self.onmessage = function (ev) {
     const m = ev.data;

@@ -1094,6 +1094,298 @@ E.pickEurUsd = function (o) {
     return { rate, source, at, ageHours, old, flag, tip };
 };
 
+/* ---- The Portfolio Map, stage 1 (map.html): pure helpers ------------------------------------------------------------------
+ * Everything below is a VIEW of the figures the engine already has, or closed-form arithmetic. Nothing here changes simulate,
+ * defaultAssumptions, buildState or worth, and nothing here touches the network or the page.
+ *   - The portfolio is cut into two SIDES: Crypto (BTC, stablecoins, other crypto, minus the Aave loan) and Real-World (the manual
+ *     investments, plus any tokenised gold). The two sides always add up to worth(state).pot.
+ *   - The two limit tests: Crypto runs simulate as it is (12 months on the Lab's "does badly" BTC line, no new money, a stablecoin
+ *     haircut as an ordinary one-off event) and a fall of BTC to a quarter of its price in 3 months (a btcPath); Real-World is
+ *     closed form from E.PART_KINDS.
+ * Losses are positive fractions of the side's value today (0.25 = a 25% loss). Settings are the saved lab_state.portfolio
+ * (percentages typed as 25; euros typed as euros); every function accepts them raw and cleans them with portfolioClean. */
+E.GOLD_TOKENS = ['PAXG', 'XAUT'];
+E.isGoldToken = function (s) { return E.GOLD_TOKENS.includes(String(s === undefined || s === null ? '' : s).toUpperCase()); };
+// Past stablecoin slips used as the stablecoin figures in the tests: one vault haircut (Nov 2025) and the worst slip on record (USDC at $0.88 in 2023).
+E.STABLE_HAIRCUT = { bad: 0.035, crash: 0.12 };
+// The crash test for BTC: a fall to a quarter of today's price within 3 months (the worst calendar year was about -74%).
+E.BTC_CRASH = { to: 0.25, months: 3 };
+
+/* The parts, one fact-sheet entry per kind. bad / crash = loss in an ordinary bad year / a harsh crash (positive fractions, null =
+ * typed by the owner); *Label = how sure: 'measured' (from past data), 'estimated' (a judgement from data) or 'assumed' (a plain
+ * assumption); *Note = where it comes from. */
+E.PART_KINDS = {
+    btc: { side: 'crypto', name: 'BTC', job: 'Growth', earns: 'upside', earnsText: 'Upside only (price)',
+        bad: 1 - Math.exp(-E.Z_BAND * E.BTC_VOL), badLabel: 'estimated', badNote: 'a 1-in-10 year at the usual swing size (' + Math.round(E.BTC_VOL * 100) + '% a year, ' + E.BTC_VOL_SOURCE + ')',
+        crash: 0.75, crashLabel: 'measured', crashNote: 'BTC’s worst calendar year was about −74%',
+        expected: 'No forecast.', expectedLabel: 'assumed', exit: 'Minutes. Swap cost about 0.05% to 0.3% (estimate). Tax 0% on coins held over a year, otherwise 28%.', automatable: 'No' },
+    loan: { side: 'crypto', name: 'Aave loan', job: 'Leverage', earns: 'cost', earnsText: 'Costs',
+        bad: null, badLabel: 'estimated', badNote: 'it magnifies the BTC loss', crash: null, crashLabel: 'estimated', crashNote: 'it magnifies the BTC loss',
+        expected: 'Cost is the live borrow rate.', expectedLabel: 'live', exit: 'Repay any time, no fee.', automatable: 'No' },
+    stableEarning: { side: 'crypto', name: 'Stablecoins earning', job: 'Income', earns: 'earns', earnsText: 'Earns',
+        bad: E.STABLE_HAIRCUT.bad, badLabel: 'measured', badNote: 'one past vault haircut (Nov 2025)', crash: E.STABLE_HAIRCUT.crash, crashLabel: 'measured', crashNote: 'a past stablecoin slip (USDC at $0.88 in 2023)',
+        expected: 'From your saved yield list.', expectedLabel: 'estimated', exit: 'Hours. A fixed-term position can cost a fraction of a percent to leave early. Swaps between crypto are untaxed.', automatable: 'Not yet' },
+    stableIdle: { side: 'crypto', name: 'Stablecoins idle', job: 'Buffer', earns: 'none', earnsText: 'Earns nothing, no upside',
+        bad: E.STABLE_HAIRCUT.bad, badLabel: 'measured', badNote: 'one past vault haircut (Nov 2025)', crash: E.STABLE_HAIRCUT.crash, crashLabel: 'measured', crashNote: 'a past stablecoin slip (USDC at $0.88 in 2023)',
+        expected: 'None.', expectedLabel: 'assumed', exit: 'Hours.', automatable: 'No' },
+    otherCrypto: { side: 'crypto', name: 'Other crypto', job: 'Upside', earns: 'upside', earnsText: 'Upside only (held flat)',
+        bad: null, badLabel: 'typed', badNote: 'typed by you (held flat in the tests until you type one)', crash: null, crashLabel: 'typed', crashNote: 'typed by you (held flat in the tests until you type one)',
+        expected: 'None assumed.', expectedLabel: 'assumed', exit: 'Minutes to hours.', automatable: 'No' },
+    strategies: { side: 'crypto', name: 'Strategies', job: 'Income', earns: 'empty', earnsText: 'Empty. Paper only',
+        bad: null, badLabel: null, badNote: '', crash: null, crashLabel: null, crashNote: '',
+        expected: 'Nothing yet.', expectedLabel: null, exit: 'n/a', automatable: 'Only after a strategy passes its test' },
+    shares: { side: 'rw', name: 'Shares', job: 'Growth', earns: 'upside', earnsText: 'Upside only',
+        bad: 0.175, badLabel: 'measured', badNote: 'the held fund’s worst year since 2016', crash: 0.55, crashLabel: 'assumed', crashNote: 'the plan’s figure for shares (a fund’s own stress case can be −75%)',
+        expected: 'No forecast.', expectedLabel: 'assumed', exit: 'A few working days. A fee can apply to units held under a year. 28% tax on the gain, less a holding discount.', automatable: 'No' },
+    safe: { side: 'rw', name: 'Safe money', job: 'Protection', earns: 'earns', earnsText: 'Earns about 2% to 2.75% a year',
+        bad: 0, badLabel: 'estimated', badNote: 'money-market and savings products', crash: 0, crashLabel: 'assumed', crashNote: 'money-market and savings products',
+        expected: '2% to 2.75% a year', expectedLabel: 'estimated', exit: 'Same day (money-market fund) to 3 months (savings certificates). 28% tax on interest.', automatable: 'No' },
+    gold: { side: 'rw', name: 'Gold', job: 'Protection', earns: 'upside', earnsText: 'Upside only',
+        bad: 0.10, badLabel: 'estimated', badNote: 'a judgement from past gold years', crash: 0.20, crashLabel: 'assumed', crashNote: 'the plan’s figure (gold fell 37% at its worst since 2011)',
+        expected: 'No forecast. Cost about 0.12% a year (ETC).', expectedLabel: 'assumed', exit: 'Same day. 28% on the gain (ETC). Tax on tokenised gold: ask a tax adviser.', automatable: 'No' },
+    commodities: { side: 'rw', name: 'Commodities', job: 'Protection', earns: 'upside', earnsText: 'Upside only',
+        bad: 0.15, badLabel: 'estimated', badNote: 'a judgement', crash: 0.50, crashLabel: 'assumed', crashNote: 'the plan’s figure',
+        expected: 'No forecast. Cost about 0.34% a year.', expectedLabel: 'assumed', exit: 'Same day.', automatable: 'No' },
+    realestate: { side: 'rw', name: 'Real estate (listed)', job: 'Growth', earns: 'typed', earnsText: 'Typed',
+        bad: 0.175, badLabel: 'assumed', badNote: 'assumed equal to shares', crash: 0.55, crashLabel: 'assumed', crashNote: 'assumed equal to shares',
+        expected: 'Typed by you.', expectedLabel: 'assumed', exit: 'Same day for listed funds.', automatable: 'No' },
+    other: { side: 'rw', name: 'Other', job: 'Typed', earns: 'typed', earnsText: 'Typed',
+        bad: 0.175, badLabel: 'assumed', badNote: 'no source: the shares figure is used until you type one', crash: 0.55, crashLabel: 'assumed', crashNote: 'no source: the shares figure is used until you type one',
+        expected: 'Typed by you.', expectedLabel: 'assumed', exit: 'Typed by you.', automatable: 'No' },
+};
+E.RW_KINDS = ['shares', 'safe', 'gold', 'commodities', 'realestate', 'other'];
+
+/* The saved settings (lab_state.portfolio). portfolioClean(raw) returns the full, valid shape whatever it is given: a missing
+ * block, a missing or unknown key, a wrong type, a number out of range. Unknown keys are simply not returned (the page keeps
+ * them when it saves). Percentages are typed as 25 (not 0.25); euros are euros. */
+E.PORTFOLIO_DEFAULTS = {
+    target: { rwShare: 25, months: 24 },
+    start: { date: '2026-12-01', rwShare: null, btcQty: null, frozenAt: null },
+    limits: { cryptoBad: 25, rwCrash: 20, rwBad: 15 },
+    money: { amount: null, min: 200, max: 1250, minAct: 100 },
+    mix: { shares: 30, gold: 15, safe: 55 },
+    fundKind: 'shares',
+    idleReason: '',
+    otherCrypto: { badPct: null, crashPct: null },
+    parts: [],
+    ladder: { first: 85000, spacing: 5000, stepPct: 5, floorPct: 70, oneWay: true, proceeds: 'level', log: [] },
+};
+E.portfolioClean = function (raw) {
+    const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {}, D = E.PORTFOLIO_DEFAULTS;
+    const grp = k => (r[k] && typeof r[k] === 'object' && !Array.isArray(r[k])) ? r[k] : {};
+    const n = (v, d, lo, hi) => { const x = (v === null || v === undefined || v === '' || typeof v === 'boolean') ? NaN : Number(v); return isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+    const dateOk = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isFinite(Date.parse(s + 'T00:00:00Z'));
+    const t = grp('target'), st = grp('start'), li = grp('limits'), mo = grp('money'), mx = grp('mix'), oc = grp('otherCrypto'), ld = grp('ladder');
+    const min = n(mo.min, D.money.min, 0, 1e7), max = Math.max(min, n(mo.max, D.money.max, 0, 1e7));
+    const amountRaw = n(mo.amount, null, 0, 1e9);
+    const parts = (Array.isArray(r.parts) ? r.parts : []).slice(0, 40).filter(p => p && typeof p === 'object').map((p, i) => ({
+        id: typeof p.id === 'string' && p.id ? p.id.slice(0, 40) : 'p' + (i + 1),
+        kind: E.RW_KINDS.includes(p.kind) ? p.kind : 'other', valueEur: n(p.valueEur, 0, 0, 1e9), date: dateOk(p.date) ? p.date : '',
+        reason: typeof p.reason === 'string' ? p.reason.slice(0, 200) : '', badPct: n(p.badPct, null, 0, 100), crashPct: n(p.crashPct, null, 0, 100) }));
+    const log = (Array.isArray(ld.log) ? ld.log : []).filter(e => e && typeof e === 'object' && (e.status === 'done' || e.status === 'skip') && Number(e.price) > 0)
+        .map(e => ({ price: Number(e.price), status: e.status, at: typeof e.at === 'string' ? e.at.slice(0, 40) : '' }));
+    return {
+        target: { rwShare: n(t.rwShare, D.target.rwShare, 0, 100), months: Math.round(n(t.months, D.target.months, 1, 240)) },
+        start: { date: dateOk(st.date) ? st.date : D.start.date, rwShare: n(st.rwShare, null, 0, 1), btcQty: n(st.btcQty, null, 0, 1e9), frozenAt: typeof st.frozenAt === 'string' ? st.frozenAt.slice(0, 40) : null },
+        limits: { cryptoBad: n(li.cryptoBad, D.limits.cryptoBad, 0, 100), rwCrash: n(li.rwCrash, D.limits.rwCrash, 0, 100), rwBad: n(li.rwBad, D.limits.rwBad, 0, 100) },
+        money: { amount: amountRaw === null ? null : Math.min(max, Math.max(min, amountRaw)), min, max, minAct: n(mo.minAct, D.money.minAct, 0, 1e7) },
+        mix: { shares: n(mx.shares, D.mix.shares, 0, 100), gold: n(mx.gold, D.mix.gold, 0, 100), safe: n(mx.safe, D.mix.safe, 0, 100) },
+        fundKind: E.RW_KINDS.includes(r.fundKind) ? r.fundKind : D.fundKind,
+        idleReason: typeof r.idleReason === 'string' ? r.idleReason.slice(0, 200) : '',
+        otherCrypto: { badPct: n(oc.badPct, null, 0, 100), crashPct: n(oc.crashPct, null, 0, 100) },
+        parts,
+        ladder: { first: n(ld.first, D.ladder.first, 1, 1e9), spacing: n(ld.spacing, D.ladder.spacing, 1, 1e9), stepPct: n(ld.stepPct, D.ladder.stepPct, 0.1, 100),
+                  floorPct: n(ld.floorPct, D.ladder.floorPct, 0, 100), baseQty: n(ld.baseQty, null, 0, 1e9), oneWay: ld.oneWay !== false,
+                  proceeds: ['level', 'loan', 'rw'].includes(ld.proceeds) ? ld.proceeds : D.ladder.proceeds, log },
+    };
+};
+// Whole months from a date (YYYY-MM-DD) to now (ms); 0 before the date.
+E.monthsSince = function (dateStr, nowMs) {
+    const a = new Date(String(dateStr) + 'T00:00:00Z'), b = new Date(nowMs === undefined || nowMs === null ? Date.now() : nowMs);
+    if (isNaN(a.getTime()) || isNaN(b.getTime()) || b < a) return 0;
+    let m = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
+    if (b.getUTCDate() < a.getUTCDate()) m -= 1;
+    return Math.max(0, m);
+};
+/* The target line: the Real-World share runs straight from its share on the start date to the goal at the end of the period.
+ * waypoint(m, { start (fraction), goal (fraction, 0.25), months (24) }) -> the share the line asks for in month m. */
+E.waypoint = function (m, o) {
+    o = o || {};
+    const start = num(o.start), goal = o.goal === undefined || o.goal === null ? 0.25 : num(o.goal), months = num(o.months) > 0 ? num(o.months) : 24;
+    const k = Math.min(1, Math.max(0, num(m) / months));
+    return start + (goal - start) * k;
+};
+
+/* sides(state, src, settings) -> the portfolio cut into Crypto and Real-World (a view; nothing is changed or recomputed).
+ *   crypto.value = BTC + stablecoins + other crypto - Aave loan (tokenised gold taken out); rw.value = the manual investments + tokenised gold;
+ *   pot = crypto.value + rw.value = worth(state).pot, whatever the rows say. Each part: { id, kind, name, value, ... } in dollars.
+ * The Real-World parts are the dashboard's manual-investment rows (kind from settings.fundKind, "shares" at first) with the parts typed in
+ * the settings carved out of them in the order typed (a typed value above what the dashboard holds is capped and reported in rw.typedOver),
+ * so money typed on the Map can never be counted twice. src is the same object inputsFrom returns (it carries the rows and the rate). */
+E.sides = function (state, src, settings) {
+    const s = state || {}, P = E.portfolioClean(settings), fx = (src && num(src.eurUsd)) || 1;
+    const qty = num(s.btcQty), price = num(s.btcPrice), debt = num(s.aaveDebt), sleeves = num(s.sleeves), oc = num(s.otherCrypto), fund = num(s.fund);
+    const sp = Array.isArray(s.sleeveParts) ? s.sleeveParts : [];
+    const goldS = Math.min(sleeves, Math.max(0, sp.reduce((t, p) => t + (E.isGoldToken(p.asset) ? num(p.value) : 0), 0)));
+    const goldO = Math.min(oc, Math.max(0, Array.isArray(s.yieldRows) ? s.yieldRows.reduce((t, r) => t + (r.group === 'other' && E.isGoldToken(r.token) ? num(r.amount) : 0), 0) : 0));
+    const sleevesNG = sleeves - goldS, otherNG = oc - goldO, btcValue = qty * price;
+    // stablecoins: earning (a rate above 0) and idle (the rest)
+    let earning = 0, yearly = 0, allLive = true, aboveGuard = false, fromList = Array.isArray(s.yieldRows);
+    if (fromList) {
+        s.yieldRows.forEach(r => { if (E.isGoldToken(r.token) || r.group !== 'earning') return; earning += r.amount; yearly += r.amount * num(r.aprPct) / 100; if (r.source !== 'live') allLive = false; if (r.aboveGuard) aboveGuard = true; });
+    } else {
+        const apr = {}; E.sleeveYield(s, src && src.loanSim).parts.forEach(x => { apr[x.protocol] = x.apr; });
+        sp.forEach(p => { if (E.isGoldToken(p.asset)) return; const a = num(apr[p.protocol]); if (a > 0) { earning += num(p.value); yearly += num(p.value) * a / 100; } });
+        allLive = false;
+    }
+    earning = Math.min(earning, sleevesNG);
+    const idle = sleevesNG - earning;
+    const kf = (kind, over) => { const k = E.PART_KINDS[kind]; return Object.assign({ kind, name: k.name, job: k.job, bad: k.bad, badLabel: k.badLabel, badNote: k.badNote, crash: k.crash, crashLabel: k.crashLabel, crashNote: k.crashNote }, over || {}); };
+    const lt = s.aaveLT || E.AAVE_LIQ_THRESHOLD_DEFAULT;
+    const cparts = [
+        kf('btc', { id: 'btc', value: btcValue, qty, price }),
+        kf('loan', { id: 'loan', value: -debt, indent: true, liqPrice: E.liquidationPrice(s), lt }),
+        kf('stableEarning', { id: 'earning', value: earning, aprPct: earning > 0 ? yearly / earning * 100 : 0, rateLive: fromList && allLive, fromList, aboveGuard }),
+        kf('stableIdle', { id: 'idle', value: idle, reason: P.idleReason.trim() }),
+        kf('otherCrypto', { id: 'other', value: otherNG, bad: P.otherCrypto.badPct === null ? null : P.otherCrypto.badPct / 100, crash: P.otherCrypto.crashPct === null ? null : P.otherCrypto.crashPct / 100,
+            badLabel: P.otherCrypto.badPct === null ? 'assumed' : 'typed', crashLabel: P.otherCrypto.crashPct === null ? 'assumed' : 'typed' }),
+        kf('strategies', { id: 'strategies', value: 0 }),
+    ];
+    const cryptoValue = btcValue + sleevesNG + otherNG - debt;
+    // Real-World: the dashboard's manual-investment rows, then the typed parts carved out of them, then tokenised gold
+    const rows = [], hs = src && src.bootstrap && Array.isArray(src.bootstrap.holdings) ? src.bootstrap.holdings : [];
+    hs.forEach(h => {
+        if (h.position_type === 'borrow') return;
+        const v = num(h.usd_value), manual = h.protocol === 'manual';
+        if (!manual && h.scope_class === 'crypto') return;
+        if (manual) { if (['real_estate', 'motorbike', 'vehicle', 'bank'].includes(h.account_type)) return; rows.push({ label: String(h.account_label || h.asset || 'Investment'), value: v }); }
+        else if (v > 0) rows.push({ label: String(h.account_label || h.asset || 'Investment'), value: v });
+    });
+    if (!(Math.abs(rows.reduce((t, r) => t + r.value, 0) - fund) <= 0.005)) { rows.length = 0; if (fund !== 0) rows.push({ label: 'Recorded investments', value: fund }); }
+    const left = rows.map(r => r.value);
+    let room = left.reduce((t, v) => t + Math.max(0, v), 0), typedOver = 0;
+    const tparts = P.parts.map(tp => {
+        const want = tp.valueEur * fx, take = Math.min(want, room);
+        typedOver += want - take; room -= take;
+        let need = take; for (let i = 0; i < left.length && need > 1e-9; i++) { const c = Math.min(need, Math.max(0, left[i])); left[i] -= c; need -= c; }
+        return kf(tp.kind, { id: tp.id, value: take, source: 'typed', date: tp.date, reason: tp.reason, asked: want,
+            bad: tp.badPct === null ? E.PART_KINDS[tp.kind].bad : tp.badPct / 100, crash: tp.crashPct === null ? E.PART_KINDS[tp.kind].crash : tp.crashPct / 100,
+            badLabel: tp.badPct === null ? E.PART_KINDS[tp.kind].badLabel : 'typed', crashLabel: tp.crashPct === null ? E.PART_KINDS[tp.kind].crashLabel : 'typed' });
+    });
+    const rparts = [];
+    rows.forEach((r, i) => { if (Math.abs(left[i]) > 0.005) rparts.push(kf(P.fundKind, { id: 'row' + i, name: r.label, value: left[i], source: 'dashboard' })); });
+    tparts.forEach(p => rparts.push(p));
+    if (goldS + goldO > 0) rparts.push(kf('gold', { id: 'goldtoken', name: 'Gold (tokenised)', value: goldS + goldO, source: 'gold token' }));
+    const rwValue = fund + goldS + goldO, pot = cryptoValue + rwValue;
+    return { pot, share: pot > 0 ? rwValue / pot : null, fx,
+        crypto: { value: cryptoValue, btcValue, debt, sleeves: sleevesNG, otherCrypto: otherNG, earning, idle, others: sleevesNG + otherNG, goldMoved: goldS + goldO, parts: cparts },
+        rw: { value: rwValue, parts: rparts, typedOver, goldToken: goldS + goldO } };
+};
+
+// A copy of the state with only the Crypto side in it (tokenised gold, the fund, cash, the home and the bank loans left out), for the Crypto tests.
+E.cryptoState = function (state, sd) {
+    const s = Object.assign({}, state);
+    s.sleeves = sd.crypto.sleeves; s.otherCrypto = sd.crypto.otherCrypto; s.fund = 0; s.cash = 0; s.house = 0; s.vehicles = 0; s.otherDebt = 0; s.loans = [];
+    if (Array.isArray(s.sleeveParts)) s.sleeveParts = s.sleeveParts.filter(p => !E.isGoldToken(p.asset));
+    if (Array.isArray(s.yieldRows)) s.yieldRows = s.yieldRows.filter(r => !E.isGoldToken(r.token));
+    return s;
+};
+
+/* limitFall(cryptoState, limit) -> the fall in BTC's price (a fraction) at which the Crypto side has lost `limit` of its value, all else equal
+ * (stablecoins unchanged, the Aave loan force-closed with its penalty if the price falls through the forced-close price). null when the
+ * side is worth nothing or never loses that much. */
+E.limitFall = function (state, limit) {
+    const q = num(state.btcQty), p = num(state.btcPrice), d = num(state.aaveDebt), lt = state.aaveLT || E.AAVE_LIQ_THRESHOLD_DEFAULT, others = num(state.sleeves) + num(state.otherCrypto);
+    const v0 = q * p + others - d;
+    if (!(v0 > 0) || !(limit > 0) || !(q * p > 0)) return null;
+    const after = f => {
+        const px = p * (1 - f); let qq = q, dd = d;
+        if (dd > 0 && dd >= lt * qq * px) { const sold = Math.min(qq, dd * (1 + E.AAVE_LIQ_PENALTY) / px); dd = Math.max(0, dd - sold * px / (1 + E.AAVE_LIQ_PENALTY)); qq -= sold; if (qq <= 1e-9) dd = 0; }
+        return qq * px + others - dd;
+    };
+    const loss = f => (v0 - after(f)) / v0;
+    if (loss(1 - 1e-9) < limit) return null;
+    let lo = 0, hi = 1 - 1e-9;
+    for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (loss(mid) >= limit) hi = mid; else lo = mid; }
+    return hi;
+};
+
+/* sideTests(state, src, settings) -> the two limit tests and the whole-pot line. All losses are fractions of the side's value today.
+ * Crypto bad year: E.simulate as it is on the Lab's starting line ("if nothing changes"), 12 months, BTC on the "does badly" line
+ *   (btcZ = -Z_BAND), no new money, the stablecoin haircut as an ordinary one-off cash event in month 1, the Crypto side only.
+ * Crypto crash: the same, with BTC falling to a quarter of today's price over 3 months (a btcPath) and the bigger stablecoin haircut.
+ * Real-World: each part's loss figure applied at once, weighted by value (closed form). */
+E.sideTests = function (state, src, settings) {
+    const P = E.portfolioClean(settings), sd = E.sides(state, src, settings), cs = E.cryptoState(state, sd), S = src || {};
+    const start = sd.crypto.value, oc = sd.crypto.otherCrypto;
+    const ocBad = P.otherCrypto.badPct === null ? 0 : P.otherCrypto.badPct / 100, ocCrash = P.otherCrypto.crashPct === null ? 0 : P.otherCrypto.crashPct / 100;
+    const run = (path, months, haircut, ocLoss) => {
+        const a = E.defaultAssumptions(S, cs, 'flat');
+        Object.assign(a, { newMoneyInvest: 0, newMoneyLoan: 0, horizonMonths: months, yieldGuard: true, events: [{ month: 1, type: 'cash', amount: -haircut * cs.sleeves }] });
+        if (path) a.btcPath = path; else a.btcZ = -E.Z_BAND;
+        const sim = E.simulate(cs, a), end = sim.pot[months] - oc * ocLoss;
+        return { end, loss: start > 0 ? (start - end) / start : null, liqMonth: sim.liqMonth, months, sim };
+    };
+    const path = [cs.btcPrice]; for (let m = 1; m <= E.BTC_CRASH.months; m++) path.push(cs.btcPrice * Math.pow(E.BTC_CRASH.to, m / E.BTC_CRASH.months));
+    const bad = run(null, 12, E.STABLE_HAIRCUT.bad, ocBad), crash = run(path, E.BTC_CRASH.months, E.STABLE_HAIRCUT.crash, ocCrash);
+    const limC = P.limits.cryptoBad / 100;
+    // Real-World, closed form
+    const rwLoss = key => { let V = 0, L = 0; sd.rw.parts.forEach(p => { V += p.value; L += p.value * num(p[key]); }); return { value: V, amount: L, loss: V > 0 ? L / V : null }; };
+    const rwCrash = rwLoss('crash'), rwBad = rwLoss('bad'), limR = P.limits.rwCrash / 100, limRB = P.limits.rwBad / 100;
+    const toInside = (r, lim) => (r.loss !== null && r.loss > lim && lim > 0) ? Math.max(0, r.amount / lim - r.value) : 0;   // safe money to add (no loss of its own) that brings the side inside the limit
+    const whole = (c, r, key) => { const t = start + sd.rw.value; return t > 0 ? (t - (c + sd.rw.value - r.amount)) / t : null; };
+    return {
+        sides: sd,
+        crypto: { start, limit: limC, bad, crash, over: bad.loss === null ? null : bad.loss - limC, fall: E.limitFall(cs, limC), state: cs },
+        rw: { start: sd.rw.value, limitCrash: limR, limitBad: limRB, crash: rwCrash, bad: rwBad, overCrash: rwCrash.loss === null ? null : rwCrash.loss - limR,
+              overBad: rwBad.loss === null ? null : rwBad.loss - limRB, safeToInside: toInside(rwCrash, limR) },
+        whole: { bad: whole(bad.end, rwBad), crash: whole(crash.end, rwCrash) },
+    };
+};
+
+/* riseOdds(rise, months, vol, growth) -> the chance that BTC touches a price `rise` ABOVE today's (e.g. 0.40 for +40%) at some point
+ * within `months`. touchOdds gives 1 for any rise, so this is the same reflection formula with the sign reversed. */
+E.riseOdds = function (rise, months, vol, growth) {
+    const b = Math.log(1 + rise), t = months / 12, s = (vol === undefined || vol === null) ? E.BTC_VOL : vol;
+    if (!(b > 0) || !(t > 0) || !(s > 0)) return b <= 0 ? 1 : 0;
+    const mu = Math.log(1 + (growth || 0));
+    const phi = x => { const z = Math.abs(x) / Math.SQRT2, k = 1 / (1 + 0.3275911 * z); const erf = 1 - (((((1.061405429 * k - 1.453152027) * k) + 1.421413741) * k - 0.284496736) * k + 0.254829592) * k * Math.exp(-z * z); return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf); };
+    const sd = s * Math.sqrt(t);
+    return Math.min(1, phi((-b + mu * t) / sd) + Math.exp(2 * mu * b / (s * s)) * phi((-b - mu * t) / sd));
+};
+
+/* ladderNext(state, settings, o) -> the BTC ladder, as rules to read (nothing is sold by the page).
+ * Steps: the first price, then every `spacing`; each sells stepPct% of the BTC held on the start date (baseQty; today's holding until
+ * that is frozen), never taking the holding below floorPct% of it. A step in the log (done or skipped) is not offered again (one-way).
+ * o: { fx (dollars per euro), rwUsd (the Real-World side, dollars), cryptoOthers (stablecoins + other crypto of the Crypto side, dollars) }.
+ * The three ways to use the sale money (computed at the step's price, today's BTC and today's loan):
+ *   level: the same share of the loan is repaid as the share of the BTC sold, so the forced-close price does not move; the rest goes to Real-World
+ *   loan:  everything repays the loan (up to the loan);   rw: nothing repays the loan, everything goes to Real-World. */
+E.ladderNext = function (state, settings, o) {
+    o = o || {};
+    const P = E.portfolioClean(settings), L = P.ladder, fx = num(o.fx) || 1;
+    const price = num(state.btcPrice), qty = num(state.btcQty), debt = num(state.aaveDebt), lt = state.aaveLT || E.AAVE_LIQ_THRESHOLD_DEFAULT;
+    const baseQty = L.baseQty > 0 ? L.baseQty : qty, stepQty = baseQty * L.stepPct / 100, floorQty = baseQty * L.floorPct / 100;
+    const nSteps = Math.max(0, Math.floor((1 - L.floorPct / 100) / (L.stepPct / 100) + 1e-9));
+    const steps = []; for (let i = 0; i < nSteps; i++) steps.push({ n: i + 1, price: L.first + i * L.spacing });
+    const logged = {}; L.log.forEach(e => { logged[e.price] = e; });
+    const fcNow = (debt > 0 && qty > 0) ? debt / (lt * qty) : null;
+    const res = { baseQty, stepQty, floorQty, nSteps, steps, firstPrice: L.first, lastPrice: nSteps ? steps[nSteps - 1].price : null, fcNow, next: null, variants: [], atFloor: qty <= floorQty + 1e-9, allDone: false, rule: L.proceeds };
+    const next = res.atFloor ? null : steps.find(x => !logged[x.price]);
+    res.allDone = !res.atFloor && !next;
+    if (!next) return res;
+    const sellQty = Math.max(0, Math.min(stepQty, qty - floorQty)), gross = sellQty * next.price;
+    res.next = { n: next.n, price: next.price, reached: price >= next.price, toGo: price > 0 ? next.price / price - 1 : null, toGoUsd: next.price - price, sellQty, gross, grossEur: gross / fx };
+    const potAt = (o.cryptoOthers !== undefined && o.rwUsd !== undefined) ? qty * next.price + num(o.cryptoOthers) - debt + num(o.rwUsd) : null;
+    const variant = (key, label, toLoan) => {
+        const toRw = gross - toLoan, q2 = qty - sellQty, d2 = debt - toLoan;
+        return { key, label, toLoanUsd: toLoan, toRwUsd: toRw, toRwEur: toRw / fx, fcAfter: (d2 > 0 && q2 > 0) ? d2 / (lt * q2) : null, debtAfter: d2,
+                 shareNow: potAt > 0 ? num(o.rwUsd) / potAt : null, shareAfter: potAt > 0 ? (num(o.rwUsd) + toRw) / potAt : null };
+    };
+    res.variants = [variant('level', 'Keep the forced-close price', qty > 0 ? Math.min(debt, debt * sellQty / qty) : 0), variant('loan', 'Loan first', Math.min(debt, gross)), variant('rw', 'All to Real-World', 0)];
+    return res;
+};
+
 root.ZhEngine = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
 })(typeof window !== 'undefined' ? window : globalThis);
