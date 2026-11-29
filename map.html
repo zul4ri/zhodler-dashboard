@@ -401,7 +401,7 @@ function sheetHtml(p) {
     const figRow = (k, f, lab, note) => row(k, nn(f) ? `${kindPct(f)} ${tag(lab)} <span class="usd">${esc(note)}</span>` : `Held flat in the tests (no figure typed) ${tag('assumed')}`);
     if (p.id === 'strategies') {
         row('Value now', both(0)); row('Status', 'Paper only. Review 11 Dec; the paper tests run to Feb to May 2027.'); row('Earns or upside', 'Nothing yet. A strategy appears here only after it passes its test.');
-        row('Automatable', esc(K.automatable)); row('More', 'See the Bot Dashboard.');
+        row('Automatable', esc(K.automatable)); row('More', '<a href="https://bot-dashboard-weld.vercel.app" target="_blank" rel="noopener">Open the Bot Dashboard</a> for the paper bots and tests.');
         return `<dl class="fs">${dl.join('')}</dl>`;
     }
     if (p.id === 'loan') {
