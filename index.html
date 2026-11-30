@@ -974,7 +974,7 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
     <div class="info-pop" id="i-ai" style="margin-bottom:12px;">
         <b>Why this is kept apart.</b> This is money you have already spent: it has left your bank accounts, which the dashboard already reads. So it is deliberately kept <b>out of net worth, FIRE and every projection</b> &mdash; counting it again would count it twice.<br><br>
         <b>The money column</b> is real, realised money: what an AI-assisted project actually paid you, or lost you (a losing bot shows as a negative, in pink).<br><br>
-        <b>The hours column</b> is your own estimate of time saved. It is valued at the hourly rate you set and is shown on its own line, so an estimate never blurs into real money.<br><br>
+        <b>The money column</b> is real money: cash that actually moved. <b>The estimate column</b> is your own judgement, in euros, of value that did not move as cash. It comes in two kinds. <b>Loss avoided</b> is capital that had a real plan to go in, where the work showed the idea did not work, so the money stayed out. <b>Replacement cost</b> is what paying someone to build or write the thing would have cost. Both are your own estimates, and they are shown apart from real money on purpose, so an estimate never blurs into cash.<br><br>
         A dollar payment is saved in euros, and that euro figure is then fixed. It starts as today's rate applied to the dollar amount, but for an older payment the true figure is what your card was actually charged: type it over the suggestion, straight from your statement. A figure you typed by hand is marked "euro figure entered by hand" in the row's note, so it is never mistaken for a converted one.
     </div>
     <div class="ai-note" id="aiNote" style="display:none"></div>
@@ -986,11 +986,6 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
     <div class="wcard" style="margin-top:12px;">
         <div class="whead"><span class="wtitle">What came back</span></div>
         <div class="twrap" id="aiProj"></div>
-        <div class="ai-rate">
-            <label for="aiRate">Value of one hour saved (&euro;)</label>
-            <input class="minput" id="aiRate" type="number" min="0" step="0.01" inputmode="decimal" onchange="aiSaveRate()">
-            <span id="aiRateMsg" class="ai-msg" role="status" style="margin:0"></span>
-        </div>
     </div>
     <div class="ai-2">
         <div class="wcard">
@@ -1022,7 +1017,8 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
                     <div><label for="aiRDate">Date</label><input class="minput" id="aiRDate" type="date"></div>
                     <div class="wide"><label for="aiRLabel">What it was</label><input class="minput" id="aiRLabel" autocomplete="off" placeholder="e.g. Bot profit, October"></div>
                     <div><label for="aiRMoney">Money (&euro;, may be negative)</label><input class="minput" id="aiRMoney" type="number" step="0.01" inputmode="decimal"></div>
-                    <div><label for="aiRHours">Hours saved (your estimate)</label><input class="minput" id="aiRHours" type="number" min="0" step="0.25" inputmode="decimal"></div>
+                    <div><label for="aiREst">Estimate (&euro;, your own, not cash)</label><input class="minput" id="aiREst" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiKindSync()"></div>
+                    <div><label for="aiRKind">What the estimate is</label><select class="minput" id="aiRKind" disabled><option value="">Choose&hellip;</option><option value="loss_avoided">Loss avoided</option><option value="replacement_cost">Replacement cost</option></select></div>
                     <div class="wide"><label for="aiRNote">Note (optional)</label><input class="minput" id="aiRNote" autocomplete="off"></div>
                 </div>
                 <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiRBtn">Add return</button></div>
@@ -4843,7 +4839,7 @@ async function startApp() {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AI SPEND & RETURN. Reads and writes its own three tables only, through ai_overview / ai_spend_add / ai_spend_delete /
-// ai_return_add / ai_return_delete / ai_rate_set. Nothing here touches net worth, FIRE, the Lab or any projection.
+// ai_return_add / ai_return_delete. Nothing here touches net worth, FIRE, the Lab or any projection.
 // Every change is followed by a fresh ai_overview() and a full re-render; the DOM is never patched by hand.
 // Called once from startApp(), i.e. only after sign-in, so a signed-out page makes no call at all.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -4857,7 +4853,7 @@ function aiEur(n) {
     return (v < 0 ? '-' : '') + '€' + s;
 }
 const aiCls = n => { const v = aiR2(n); return v < 0 ? 'neg' : v > 0 ? 'pos' : ''; };
-const aiHrs = n => String(+(Number(n) || 0).toFixed(2));
+const aiKindName = k => k === 'loss_avoided' ? 'loss avoided' : k === 'replacement_cost' ? 'replacement cost' : '';
 const aiNum = v => { const x = Number(v); return isFinite(x) ? x : 0; };
 function aiToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function aiMonthName(ym) { const p = String(ym).split('-'); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][(+p[1] || 1) - 1] + ' ' + (p[0] || ''); }
@@ -4867,9 +4863,11 @@ function aiMsg(id, text, kind) { const e = document.getElementById(id); if (!e) 
 function aiNorm(d) {     // tolerate a missing or partial answer: every list defaults to empty, every figure to 0
     d = d || {}; const s = d.spend || {}, r = d.return || {};
     return {
-        rate: aiNum(d.rate_eur_per_hour), net: aiNum(d.net_eur),
+        // old-shape answer (database not yet updated to the estimate measure): the return half degrades to a note
+        stale: !!d.return && (r.estimate_eur === undefined || 'rate_eur_per_hour' in d),
+        net: aiNum(d.net_eur),
         s: { total: aiNum(s.total_eur), run: aiNum(s.run_rate_eur), plat: s.by_platform || [], months: s.by_month || [], rows: s.rows || [] },
-        r: { money: aiNum(r.money_eur), hours: aiNum(r.hours_saved), hval: aiNum(r.hours_value_eur), total: aiNum(r.total_eur), proj: r.by_project || [], rows: r.rows || [] },
+        r: { money: aiNum(r.money_eur), est: aiNum(r.estimate_eur), total: aiNum(r.total_eur), proj: r.by_project || [], rows: r.rows || [] },
     };
 }
 
@@ -4885,7 +4883,8 @@ function aiRender() {
     if (aiErr === 'missing') { note.style.display = ''; note.textContent = 'AI Spend & Return is not switched on yet: the database update for it (phase 62) has not been applied. Nothing is lost; this section will fill in once it is.'; }
     else if (aiErr) { note.style.display = ''; note.textContent = 'Could not load AI spend: ' + aiErr; }
     else note.style.display = 'none';
-    ['aiPBtn', 'aiRBtn'].forEach(id => { el(id).disabled = aiErr === 'missing'; });
+    el('aiPBtn').disabled = aiErr === 'missing'; el('aiRBtn').disabled = aiErr === 'missing' || d.stale;
+    const wait = '<div class="ai-empty">The return figures are being updated; they will be back shortly.</div>';
 
     // tiles
     const first = d.s.rows.reduce((m, x) => (x.paid_on && (!m || x.paid_on < m)) ? x.paid_on : m, '');
@@ -4896,15 +4895,15 @@ function aiRender() {
             <div class="ai-big sensitive" id="aiSpent">${aiEur(d.s.total)}</div>
             <div class="ai-line"><b class="sensitive">${aiEur(d.s.run)}</b> / month <span title="average of the last three complete months">(recent run rate)</span></div>
             <div class="ai-line">across ${nPlat} platform${nPlat === 1 ? '' : 's'}</div></div>
-         <div class="wcard"><div class="whead"><span class="wtitle">Return to date</span></div>
+         <div class="wcard"><div class="whead"><span class="wtitle">Return to date</span></div>${d.stale ? wait : `
             <div class="ai-big sensitive ${aiCls(d.r.money)}" id="aiRetMoney">${aiEur(d.r.money)}</div>
             <div class="ai-line">money, realised</div>
-            <div class="ai-line sensitive">+ ${aiHrs(d.r.hours)} h &times; ${aiEur(d.rate)} = <span class="${aiCls(d.r.hval)}">${aiEur(d.r.hval)}</span> <span title="your own estimate">(estimate)</span></div>
-            <div class="ai-line sensitive">= <b class="${aiCls(d.r.total)}">${aiEur(d.r.total)}</b> total</div></div>
-         <div class="wcard"><div class="whead"><span class="wtitle">Net</span></div>
+            <div class="ai-line sensitive">+ <span class="${aiCls(d.r.est)}">${aiEur(d.r.est)}</span> <span title="your own estimate, not cash">estimate: loss avoided or replacement cost</span></div>
+            <div class="ai-line sensitive">= <b class="${aiCls(d.r.total)}">${aiEur(d.r.total)}</b> total</div>`}</div>
+         <div class="wcard"><div class="whead"><span class="wtitle">Net</span></div>${d.stale ? wait : `
             <div class="ai-big sensitive ${aiCls(d.net)}" id="aiNet">${aiEur(d.net)}</div>
             <div class="ai-line">return minus spend</div>
-            <div class="ai-line">${escapeHtml(since)}</div></div>`;
+            <div class="ai-line">${escapeHtml(since)}</div>`}</div>`;
 
     // by platform
     el('aiPlat').innerHTML = !d.s.plat.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
@@ -4926,13 +4925,11 @@ function aiRender() {
         ms.map(x => `<div class="ai-bar" title="${aiMonthName(x.m)}: ${aiEur(x.v)}"><span class="v">${Math.round(x.v)}</span><i style="height:${Math.max(2, Math.round(x.v / top * 100))}px"></i><span class="m">${aiMonthName(x.m).slice(0, 3)}</span></div>`).join('') +
         `</div><div class="wnote">Euros per month, newest on the right${d.s.months.length > 12 ? ' (last 12 months)' : ''}.</div>`;
 
-    // by project + the hourly rate
-    el('aiProj').innerHTML = !d.r.proj.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
-        `<table><thead><tr><th>Project</th><th class="r">Money</th><th class="r">Hours</th><th class="r">Hours value</th><th class="r">Total</th></tr></thead><tbody>` +
-        d.r.proj.map(p => `<tr><td>${escapeHtml(p.project)}</td><td class="r sensitive ${aiCls(p.money_eur)}">${aiEur(p.money_eur)}</td><td class="r">${aiHrs(p.hours_saved)}</td><td class="r sensitive ${aiCls(p.hours_value_eur)}">${aiEur(p.hours_value_eur)}</td><td class="r sensitive ${aiCls(p.total_eur)}">${aiEur(p.total_eur)}</td></tr>`).join('') +
-        `<tr class="ai-tot"><td>Total</td><td class="r sensitive ${aiCls(d.r.money)}">${aiEur(d.r.money)}</td><td class="r">${aiHrs(d.r.hours)}</td><td class="r sensitive ${aiCls(d.r.hval)}">${aiEur(d.r.hval)}</td><td class="r sensitive ${aiCls(d.r.total)}">${aiEur(d.r.total)}</td></tr></tbody></table>` +
-        (d.r.hours > 0 && d.rate === 0 ? '<div class="wnote">Hours are worth €0 until you set an hourly value below.</div>' : '');
-    const ri = el('aiRate'); if (document.activeElement !== ri) ri.value = d.rate ? String(d.rate) : '0';
+    // by project: real money and the estimate in separate columns
+    el('aiProj').innerHTML = d.stale ? wait : !d.r.proj.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<table><thead><tr><th>Project</th><th class="r">Money</th><th class="r">Estimate</th><th class="r">Total</th></tr></thead><tbody>` +
+        d.r.proj.map(p => `<tr><td>${escapeHtml(p.project)}</td><td class="r sensitive ${aiCls(p.money_eur)}">${aiEur(p.money_eur)}</td><td class="r sensitive ${aiCls(p.estimate_eur)}">${aiEur(p.estimate_eur)}</td><td class="r sensitive ${aiCls(p.total_eur)}">${aiEur(p.total_eur)}</td></tr>`).join('') +
+        `<tr class="ai-tot"><td>Total</td><td class="r sensitive ${aiCls(d.r.money)}">${aiEur(d.r.money)}</td><td class="r sensitive ${aiCls(d.r.est)}">${aiEur(d.r.est)}</td><td class="r sensitive ${aiCls(d.r.total)}">${aiEur(d.r.total)}</td></tr></tbody></table>`;
 
     // every payment / every return (the delete asks first, in place)
     const ask = (k, id, what) => (aiConfirm && aiConfirm.k === k && aiConfirm.id === id)
@@ -4942,10 +4939,10 @@ function aiRender() {
         `<table><thead><tr><th>Date</th><th>Platform</th><th class="r">Paid</th><th class="r">In euro</th><th></th></tr></thead><tbody>` +
         d.s.rows.map(x => `<tr data-id="${aiNum(x.id)}"><td>${escapeHtml(x.paid_on)}</td><td class="aiw">${escapeHtml(x.platform)}<span class="sm">${escapeHtml(x.kind)}${x.note ? ' &middot; ' + escapeHtml(x.note) : ''}</span></td>` +
             `<td class="r sensitive">${x.currency === 'USD' ? '$' : '€'}${aiNum(x.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="r sensitive">${aiEur(x.amount_eur)}</td><td class="r">${ask('spend', x.id, 'payment')}</td></tr>`).join('') + '</tbody></table>';
-    el('aiRetRows').innerHTML = !d.r.rows.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
-        `<table><thead><tr><th>Date</th><th>Project</th><th class="r">Money</th><th class="r">Hours</th><th></th></tr></thead><tbody>` +
+    el('aiRetRows').innerHTML = d.stale ? wait : !d.r.rows.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<table><thead><tr><th>Date</th><th>Project</th><th class="r">Money</th><th class="r">Estimate</th><th></th></tr></thead><tbody>` +
         d.r.rows.map(x => `<tr data-id="${aiNum(x.id)}"><td>${escapeHtml(x.occurred_on)}</td><td class="aiw">${escapeHtml(x.project)}<span class="sm">${escapeHtml(x.label)}${x.note ? ' &middot; ' + escapeHtml(x.note) : ''}</span></td>` +
-            `<td class="r sensitive ${aiCls(x.money_eur)}">${aiEur(x.money_eur)}</td><td class="r">${aiHrs(x.hours_saved)}</td><td class="r">${ask('return', x.id, 'return')}</td></tr>`).join('') + '</tbody></table>';
+            `<td class="r sensitive ${aiCls(x.money_eur)}">${aiEur(x.money_eur)}</td><td class="r sensitive">${aiNum(x.estimate_eur) > 0 ? `<span class="${aiCls(x.estimate_eur)}">${aiEur(x.estimate_eur)}</span><span class="sm">${escapeHtml(aiKindName(x.estimate_kind))}</span>` : aiEur(0)}</td><td class="r">${ask('return', x.id, 'return')}</td></tr>`).join('') + '</tbody></table>';
 
     // suggestions + form defaults
     el('aiPlatList').innerHTML = d.s.plat.map(p => `<option value="${escapeHtml(p.platform)}">`).join('');
@@ -4995,20 +4992,20 @@ async function aiAddSpend() {
 }
 async function aiAddReturn() {
     const v = id => document.getElementById(id).value, project = v('aiRProj').trim(), label = v('aiRLabel').trim(), date = v('aiRDate');
-    const money = v('aiRMoney').trim() === '' ? 0 : parseFloat(v('aiRMoney')), hours = v('aiRHours').trim() === '' ? 0 : parseFloat(v('aiRHours'));
+    const money = v('aiRMoney').trim() === '' ? 0 : parseFloat(v('aiRMoney')), est = v('aiREst').trim() === '' ? 0 : parseFloat(v('aiREst')), kind = v('aiRKind');
     if (!project) return aiMsg('aiRMsg', 'Enter the project.', 'err');
     if (!label) return aiMsg('aiRMsg', 'Say what it was.', 'err');
     if (!date) return aiMsg('aiRMsg', 'Enter the date.', 'err');
-    if (!isFinite(money) || !isFinite(hours)) return aiMsg('aiRMsg', 'Money and hours must be numbers.', 'err');
-    if (hours < 0) return aiMsg('aiRMsg', 'Hours saved cannot be negative.', 'err');
-    if (money === 0 && hours === 0) return aiMsg('aiRMsg', 'Enter some money (it may be negative) or some hours.', 'err');
-    const ok = await aiWrite('ai_return_add', { p_project: project, p_label: label, p_money_eur: money, p_hours_saved: hours, p_occurred_on: date, p_note: v('aiRNote').trim() }, 'aiRMsg', 'Return added.');
-    if (ok) ['aiRLabel', 'aiRMoney', 'aiRHours', 'aiRNote'].forEach(id => { document.getElementById(id).value = ''; });
+    if (!isFinite(money) || !isFinite(est)) return aiMsg('aiRMsg', 'Money and estimate must be numbers.', 'err');
+    if (est < 0) return aiMsg('aiRMsg', 'The estimate cannot be negative.', 'err');
+    if (money === 0 && est === 0) return aiMsg('aiRMsg', 'Enter some money (it may be negative) or an estimate.', 'err');
+    if (est > 0 && kind !== 'loss_avoided' && kind !== 'replacement_cost') return aiMsg('aiRMsg', 'Say what the estimate is: loss avoided or replacement cost.', 'err');
+    const ok = await aiWrite('ai_return_add', { p_project: project, p_label: label, p_money_eur: money, p_estimate_eur: est, p_estimate_kind: est > 0 ? kind : null, p_occurred_on: date, p_note: v('aiRNote').trim() }, 'aiRMsg', 'Return added.');
+    if (ok) { ['aiRLabel', 'aiRMoney', 'aiREst', 'aiRKind', 'aiRNote'].forEach(id => { document.getElementById(id).value = ''; }); aiKindSync(); }
 }
-async function aiSaveRate() {
-    const x = parseFloat(document.getElementById('aiRate').value);
-    if (!isFinite(x) || x < 0) return aiMsg('aiRateMsg', 'Enter a rate of zero or more.', 'err');
-    await aiWrite('ai_rate_set', { p_hourly_rate_eur: x }, 'aiRateMsg', 'Saved.');
+function aiKindSync() {     // the kind is only choosable (and required) while the estimate is above zero
+    const est = parseFloat(document.getElementById('aiREst').value), k = document.getElementById('aiRKind');
+    const on = isFinite(est) && est > 0; k.disabled = !on; if (!on) k.value = '';
 }
 function aiAsk(k, id) { aiConfirm = { k, id }; aiRender(); }
 function aiCancel() { aiConfirm = null; aiRender(); }
