@@ -3751,7 +3751,7 @@ function eaMoneyFigures(i, dir) {
     if (newVal < -0.004) err = `That is more than the investment is worth (${eaFmt(val, sym)}).`;
     lines.push(`Value: ${eaFmt(val, sym)} → <b>${eaFmt(Math.max(0, newVal), sym)}</b>`);
     if (inv !== null) lines.push(`Money you put in: ${eaFmt(inv, eaSymOf(b.currency))} → <b>${eaFmt(Math.max(0, dir === 'in' ? inv + amt : inv - amt), eaSymOf(b.currency))}</b>`);
-    else lines.push(dir === 'in' ? `Money you put in: not set yet → <b>${eaFmt(amt, sym)}</b>` : 'Money you put in: not set yet, stays unset');
+    else lines.push('Money you put in: not set yet, so only the value changes. Use “Set money put in” first if you want the gain shown.');
     if (bank) {
         const bv = eaNative(bank), nb = dir === 'in' ? bv - amt : bv + amt;
         if (nb < -0.004 && !err) err = `${bank.label} only has ${eaFmt(bv, eaSym(bank))}.`;
@@ -4626,7 +4626,7 @@ async function saveCostBasis() {
             if (balanceChanged && wantUpdate) {
                 await rpcAuth('manual_loan_upsert', {
                     p_label: loan.account_label,
-                    p_value: -(f.loanBalance * eurUsdRate),
+                    p_value: f.loanBalance * eurUsdRate,          // positive: the database stores a loan as debt by itself and refuses a negative figure
                     p_is_liquid: !!loan.is_liquid, p_scope_class: loan.scope_class || 'tradfi',
                     p_currency: 'EUR', p_original_value: f.loanBalance,
                 });
