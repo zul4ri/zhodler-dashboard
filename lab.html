@@ -15,7 +15,7 @@
 <script src="zh-auth.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- Raise ?v= here AND in index.html whenever engine.js changes. -->
-<script src="engine.js?v=16"></script>
+<script src="engine.js?v=17"></script>
 <style>
 :root{
     --bg:#0a0a0a; --card:#0a0a0a; --card2:#171717; --border:#262626; --text:#fafafa; --text2:#a3a3a3;
@@ -454,7 +454,11 @@ function applyScenario(a0, plan, sc) {
     }
     if (L.sell) {
         const m = Math.max(1, Math.round(Number(L.sell.month) || 1));
-        if (L.sell.how === 'pct') a.events.push({ month: m, type: 'sellBtc', pct: Number(L.sell.pct) || 0, to: 'loan' });
+        if (L.sell.how === 'pct') {
+            const ev = { month: m, type: 'sellBtc', pct: Number(L.sell.pct) || 0, to: 'loan' };
+            if (typeof L.sell.pool === 'string' && L.sell.pool !== '') ev.toPool = L.sell.pool;       // all the left-over into that pool (by name); none = shared by "New money %"
+            a.events.push(ev);
+        }
         else a.events.push({ month: m, type: 'sellBtcRepay' });
     }
     if (L.realloc) a.pools = reallocView(L.realloc).map(x => {
@@ -815,6 +819,22 @@ function lumpTargets() {
     state0.loans.forEach(l => t.push({ key: l.label, name: l.label, aave: false }));
     return t;
 }
+// The pools a scenario's BTC sale can send its left-over to: the names of the scenario's own reallocation, else of the starting line's pools.
+function sellPoolNames(sc, a0) {
+    const P = sc.levers && sc.levers.realloc ? reallocView(sc.levers.realloc) : ((a0 && a0.pools) || []), out = [];
+    P.forEach(x => { const n = String(x.name || ''); if (n !== '' && !out.includes(n)) out.push(n); });
+    return out;
+}
+function sellPoolOptions(sc, a0) {
+    const names = sellPoolNames(sc, a0), cur = (sc.levers.sell || {}).pool, pick = names.includes(cur) ? cur : '';
+    return `<option value=""${pick === '' ? ' selected' : ''}>my pools, shared by their “New money %”</option>` +
+        names.map(n => `<option value="${esc(n)}"${n === pick ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+// A pool renamed in the table: the sale lever's choice follows it, and its list is refreshed in place (the table keeps focus, so no full redraw).
+function refreshSellPool(sc) {
+    const el = sc.levers && sc.levers.sell ? $(`${sc.id}-sell-pool`) : null;
+    if (el) el.innerHTML = sellPoolOptions(sc, baselineAssumptions());
+}
 function leverHtml(sc, key, a0) {
     if (!LEVERS[key] || !sc.levers[key] || typeof sc.levers[key] !== 'object') return '';        // a saved change this page does not know (a newer page saved it) is skipped, and kept as it is
     const v = sc.levers[key], id = `${sc.id}-${key}`, set = (f, ex) => `onchange="setLever('${sc.id}','${key}','${f}',${ex || 'this.value'})"`;
@@ -838,7 +858,9 @@ function leverHtml(sc, key, a0) {
         body = `<div class="lc"><select ${set('how')}>${o('clear', 'Just enough to clear the loan')}${o('pct', 'A share of my BTC')}</select>` +
             (v.how === 'pct' ? `<input type="number" min="1" max="100" step="1" value="${v.pct}" ${set('pct', 'Number(this.value)')}><label>% of my BTC</label>` : '') +
             `<label>in</label><input type="number" min="1" max="480" step="1" value="${v.month}" ${set('month', 'Number(this.value)')} style="width:80px"><label>months from now</label></div>` +
-            `<div class="help">Sold at that month's price on the scenario's BTC path. Proceeds repay the loan; anything left over is invested.</div>`;
+            (v.how === 'pct' && sellPoolNames(sc, a0).length ? `<div class="lc"><label>What is left after the loan goes to</label><select id="${id}-pool" style="max-width:100%" ${set('pool')}>${sellPoolOptions(sc, a0)}</select></div>` : '') +
+            `<div class="lres" id="${id}-res"></div>` +
+            `<div class="help">Sold at that month's price on the scenario's BTC path. The sale repays the loan first; anything left over goes into your stablecoin positions.</div>`;
     } else if (key === 'yields') {
         body = `<div class="lc"><label>Yield on stablecoin positions</label><input type="number" step="0.5" min="-20" max="20" value="${v.sleevePts}" ${set('sleevePts', 'Number(this.value)')}><label>points (now ${pct(a0.sleeveYield)})</label></div>` +
             `<div class="lc"><label>Aave borrow rate becomes</label><input type="number" step="0.1" min="0" max="50" style="width:80px" value="${blank(v.borrowNewPct) ? '' : +Number(v.borrowNewPct).toFixed(2)}" ${set('borrowNewPct', 'Number(this.value)')}>` +
@@ -961,7 +983,13 @@ function setPool(id, i, field, el) {
     reallocRebase(r.L);
     const x = r.L.pools[i]; if (!x) return;
     let note = '';
-    if (field === 'name') x.name = String(el.value).slice(0, 40);
+    if (field === 'name') {
+        const was = x.name;
+        x.name = String(el.value).slice(0, 40);
+        const sl = r.sc.levers.sell;
+        if (sl && typeof sl === 'object' && typeof sl.pool === 'string' && sl.pool !== '' && sl.pool === was && was !== x.name) sl.pool = x.name;   // the sale's pool choice follows a rename
+        refreshSellPool(r.sc);
+    }
     else if (field === 'basis') { x.basis = el.value === 'apy' ? 'apy' : 'apr'; const lab = $(id + '-pb-' + i); if (lab) lab.textContent = '% ' + x.basis.toUpperCase(); }
     else if (field === 'rate') { x.rate = Math.min(200, Math.max(0, Number(el.value) || 0)) / 100; el.value = +(x.rate * 100).toFixed(2); }
     else if (field === 'thenRate') { x.thenRate = Math.min(200, Math.max(0, Number(el.value) || 0)) / 100; el.value = +(x.thenRate * 100).toFixed(2); }
@@ -1003,7 +1031,10 @@ function togglePoolEnd(id, i, on) {
 function removePool(id, i) {
     const r = reallocOf(id); if (!r) return;
     reallocRebase(r.L);
+    const gone = (r.L.pools[i] || {}).name;
     r.L.pools.splice(i, 1);                 // its money becomes "not allocated" until it is given to another pool
+    const sl = r.sc.levers.sell;            // a BTC sale that sent its left-over to this pool goes back to "shared by New money %"
+    if (sl && typeof sl === 'object' && typeof sl.pool === 'string' && sl.pool === gone && !r.L.pools.some(x => x.name === gone)) delete sl.pool;
     renderScenarios(); refresh(); saveLabState();
 }
 // The newest saved typed rates and plan: the Simulator also writes per-position entries into this record, so a save
@@ -1094,6 +1125,41 @@ function lumpResult(sc, runs, i) {
     if (v.keep === 'term') return `The payment falls from ${pay(rec.payBefore)} to ${pay(rec.payAfter)} a month from ${monthLabel(rec.month + 1)}, and the ${pay(rec.payBefore - rec.payAfter)} freed is invested. The end date stays ${endNow}.` + capTxt;
     return (endNow === endBase ? `${nm} still ends ${endNow} (the lump sum is too small to move it)` : `${nm} ends ${endNow} instead of ${endBase}`) + `; the payment stays ${pay(rec.payBefore)} a month.` + capTxt;
 }
+// "Sell BTC to pay down the loan": how the sale money divided (read from the scenario's own run: its first sale record). The loan is repaid
+// first; what is left goes to the pool the owner chose, or is shared by "New money %". A sale smaller than the loan leaves nothing: say so.
+function sellResult(sc, runs, i) {
+    const v = sc.levers.sell, r = runs[i + 1], rec = (r.pr.mid.btcSales || [])[0];
+    if (!rec) return 'No effect: that month is beyond the projection.';
+    const amt = x => `<span class="sensitive">${fmtFull(x)}</span>`, usd = x => '$' + Math.round(x).toLocaleString('en-US');
+    if (rec.qty < 1e-9) {
+        if (rec.type === 'sellBtcRepay' && !(rec.debtBefore > 0)) return 'There is no Aave loan left by then, so nothing is sold.';
+        if (rec.type === 'sellBtc' && rec.btcBefore >= 1e-9) return 'Type a share above 0% to see its effect.';
+        return 'No BTC is left to sell by then.';
+    }
+    let h = `Sells <span class="sensitive">${(+rec.qty).toFixed(4)}</span> BTC in ${monthLabel(rec.month)} at ${usd(rec.price)}: ${amt(rec.gross)}.`;
+    if (rec.tax > 0) h += ` ${amt(rec.tax)} of tax comes off first.`;
+    if (rec.debtBefore > 0) h += rec.debtAfter <= 0.005 ? ` ${amt(rec.toLoan)} repays the Aave loan in full.` : ` ${amt(rec.toLoan)} goes to the Aave loan, which is still ${amt(rec.debtAfter)} afterwards.`;
+    else h += ' There is no Aave loan left by then.';
+    if (rec.type === 'sellBtcRepay') {
+        if (rec.debtAfter <= 0.005) h += ' Nothing is left over by design. To put sale money into a pool, choose “A share of my BTC”.';
+        return h;
+    }
+    if (rec.toPositions > 0.005) {
+        if (rec.pool) h += ` <b>${amt(rec.toPositions)} is left and goes into ${esc(rec.pool)}</b>.`;
+        else if (!Array.isArray(r.a.pools)) h += ` <b>${amt(rec.toPositions)} is left and goes into your stablecoin positions</b>.`;
+        else {
+            h += ` <b>${amt(rec.toPositions)} is left and is shared between your pools by their “New money %”</b>.`;
+            const share = r.a.pools.reduce((t, x) => t + (Number(x.newPct) || 0), 0), idle = Math.round((100 - share) * 10) / 10;
+            if (idle > 0) h += ` ${idle}% of it sits idle at 0%, because your “New money” shares add up to less than 100%.`;
+        }
+    } else {
+        h += `<div class="warnbox">` + (rec.clearPct !== null && rec.clearPct > 100
+            ? 'Nothing is left over for your pools: even all of your BTC would not clear the loan at that month’s price.'
+            : `Nothing is left over for your pools: the sale is smaller than the loan.${rec.clearPct !== null ? ` To have money left, sell more than about ${Math.ceil(rec.clearPct)}% of your BTC.` : ''}`) + `</div>`;
+    }
+    if (rec.poolMissing) h += ' The pool you chose is not in this scenario any more, so the left-over is shared by “New money %”.';
+    return h;
+}
 // "Borrow more": what it does to the risk, shown in violet and never as a suggestion. The forced-close price and its odds are worked out the way
 // the box under "Where you stand today" does it (E.touchOdds, BTC's usual swings), now and after the borrow.
 function borrowResult(sc, runs, i) {
@@ -1143,6 +1209,7 @@ function renderLeverResults(runs) {
         if (sc.levers.monthlyAll && typeof sc.levers.monthlyAll === 'object') { const el = $(`${sc.id}-monthlyAll-res`); if (el) el.innerHTML = monthlyAllResult(sc, runs, i); }
         if (sc.levers.borrow && typeof sc.levers.borrow === 'object') { const el = $(`${sc.id}-borrow-res`); if (el) el.innerHTML = borrowResult(sc, runs, i); }
         if (sc.levers.loanLump && typeof sc.levers.loanLump === 'object') { const el = $(`${sc.id}-loanLump-res`); if (el) el.innerHTML = lumpResult(sc, runs, i); }
+        if (sc.levers.sell && typeof sc.levers.sell === 'object') { const el = $(`${sc.id}-sell-res`); if (el) el.innerHTML = sellResult(sc, runs, i); }
     });
 }
 function renderScenarios() {

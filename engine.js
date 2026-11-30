@@ -166,7 +166,14 @@ E.touchOdds = function (dropFrac, months, vol, growth) {
  * events:
  *   {type:'cash', amount}            one-off money in (+) or out (-) of the stablecoin positions
  *   {type:'sellBtcRepay', fraction}  sell just enough BTC to repay that share of the Aave loan (default all)
- *   {type:'sellBtc', pct, to}        sell pct% of the BTC held then; proceeds to 'loan' (rest to positions) or 'invest'
+ *   {type:'sellBtc', pct, to, toPool}   sell pct% of the BTC held then; proceeds to 'loan' (rest to positions) or 'invest'. What goes to the
+ *       positions is shared between the pools by their newPct, unless toPool (a pool NAME) names a pool: then all of it goes to the first
+ *       such pool. A toPool that names no pool (or a run without pools) is ignored.
+ *       Output for both sale events: out.btcSales[] = {month, type, qty, price, gross, tax, toLoan, toPositions, pool, poolMissing,
+ *       btcBefore, btcAfter, debtBefore, debtAfter, clearPct} (only when a sale event is used). gross = qty x price = tax + toLoan + toPositions
+ *       (sellBtcRepay: the tax is taken from the positions, so toPositions is 0). pool = the pool that got the left-over (else null);
+ *       poolMissing = toPool was asked for but not found; clearPct = the percent of the BTC held just before the sale whose after-tax
+ *       money equals the Aave loan then (null when there is no loan; may be above 100).
  *   {type:'sleevesRepay', amount}    repay Aave from the stablecoin positions (default: as much as possible)
  *   {type:'loanLump', target, amount, from, keep}   pay a lump sum off a loan, after that month's normal payment. target = 'aave' or the
  *       label of a loan in state.loans (a loan with a payment schedule; an unknown or finished one is ignored). pay = the smaller of
@@ -327,6 +334,13 @@ E.simulate = function (state, a) {
         sleeves = poolSum();
     };
     const cleared = m => { if (debt < 0.005) { debt = 0; if (out.aaveClearMonth === null) { out.aaveClearMonth = m; out.events.push({ month: m, type: 'aaveCleared' }); } } };
+    // One line of out.btcSales for a sellBtc / sellBtcRepay event; called right after the sale, so qty and debt are the "after" values.
+    // clearPct = the share of the BTC held before the sale that, sold at this month's price after tax, would just equal the loan then.
+    const saleRecord = (m, type, q, p, tax, toLoan, toPositions, pool, poolMissing, btcBefore, debtBefore) => {
+        const netPerBtc = p - Math.max(0, p - num(state.btcPrice)) * tBtc, den = btcBefore * netPerBtc;
+        return { month: m, type, qty: q, price: p, gross: q * p, tax, toLoan, toPositions, pool, poolMissing, btcBefore, btcAfter: qty,
+                 debtBefore, debtAfter: debt, clearPct: debtBefore > 0 && den > 0 ? debtBefore / den * 100 : null };
+    };
     snap(0);
     for (let m = 1; m <= H; m++) {
         const p = priceAt(m);
@@ -363,15 +377,25 @@ E.simulate = function (state, a) {
             if (ev.month !== m) return;
             if (ev.type === 'cash') move(num(ev.amount));
             else if (ev.type === 'sellBtcRepay') {
+                const btcBefore = qty, debtBefore = debt;
                 const q = Math.min(qty, debt * (ev.fraction === undefined ? 1 : num(ev.fraction)) / p);
                 qty -= q; debt -= q * p;
-                if (tBtc > 0) { const t = q * Math.max(0, p - num(state.btcPrice)) * tBtc; if (t > 0) move(-t); }   // tax on the gain, taken from the positions
+                let taxPaid = 0;
+                if (tBtc > 0) { const t = q * Math.max(0, p - num(state.btcPrice)) * tBtc; if (t > 0) { move(-t); taxPaid = t; } }   // tax on the gain, taken from the positions
+                (out.btcSales = out.btcSales || []).push(saleRecord(m, 'sellBtcRepay', q, p, taxPaid, q * p, 0, null, false, btcBefore, debtBefore));
             } else if (ev.type === 'sellBtc') {
+                const btcBefore = qty, debtBefore = debt;
                 const q = Math.min(qty, qty * num(ev.pct) / 100);
                 let cashIn = q * p; qty -= q;
-                if (tBtc > 0) cashIn -= q * Math.max(0, p - num(state.btcPrice)) * tBtc;     // tax on the gain, taken from the sale cash
-                if (ev.to === 'loan') { const pay = Math.min(debt, cashIn); debt -= pay; cashIn -= pay; }
-                move(cashIn);
+                let taxPaid = 0, paidLoan = 0, poolName = null, poolMissing = false;
+                if (tBtc > 0) { taxPaid = q * Math.max(0, p - num(state.btcPrice)) * tBtc; cashIn -= taxPaid; }     // tax on the gain, taken from the sale cash
+                if (ev.to === 'loan') { const pay = Math.min(debt, cashIn); debt -= pay; cashIn -= pay; paidLoan = pay; }
+                const wantPool = typeof ev.toPool === 'string' && ev.toPool !== '';
+                const target = wantPool && pools && cashIn > 0 ? pools.find(x => !x.idle && x.name === ev.toPool) : null;
+                if (target) { target.bal += cashIn; sleeves = poolSum(); poolName = target.name; }
+                else move(cashIn);
+                if (wantPool && !(pools && pools.some(x => !x.idle && x.name === ev.toPool))) poolMissing = true;
+                (out.btcSales = out.btcSales || []).push(saleRecord(m, 'sellBtc', q, p, taxPaid, paidLoan, cashIn, poolName, poolMissing, btcBefore, debtBefore));
             } else if (ev.type === 'sleevesRepay') {
                 const pay = Math.max(0, Math.min(debt, sleeves, ev.amount === undefined ? Infinity : num(ev.amount)));
                 move(-pay); debt -= pay;
