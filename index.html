@@ -19,7 +19,7 @@ html{background:#000;}
     </style>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- engine.js is shared with lab.html. Raise ?v= in BOTH pages whenever engine.js changes, or a browser can pair a new page with an old engine. -->
-    <script src="engine.js?v=16"></script>
+    <script src="engine.js?v=15"></script>
     <!-- Geist + Geist Mono: only USED under body.theme-lime; browsers download the font files only when a rule applies them. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -587,6 +587,145 @@ body.theme-lime *:focus-visible{outline:2px solid var(--accent);outline-offset:2
     body.theme-lime .topbar{padding:10px 14px;}
     body.theme-lime .whero{font-size:30px;}
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   EDIT ASSETS — one sheet, a rail of sections, ONE scrolling area (.ea-content).
+   Forms open in place (never on top of anything); nothing here is position:absolute/fixed.
+   ═════════════════════════════════════════════════════════════════════════════ */
+body.ea-open{overflow:hidden;}
+#eaModal{padding:16px;}
+.ea-sheet{display:flex;flex-direction:column;width:min(1040px,100%);height:92vh;height:92dvh;max-height:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;color-scheme:dark;outline:0;}
+.ea-head{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:14px 20px;border-bottom:1px solid var(--border);}
+.ea-head .mtitle{margin:0;flex:0 0 auto;}
+.ea-head-meta{flex:1 1 180px;min-width:0;font-size:12px;line-height:1.45;color:var(--text2);overflow-wrap:anywhere;}
+.ea-gstatus{flex:0 0 auto;padding:0 20px;font-size:13px;line-height:1.4;}
+.ea-gstatus:not(:empty){padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.ea-body{display:flex;flex:1 1 auto;min-height:0;}
+.ea-rail{flex:0 0 212px;display:flex;flex-direction:column;gap:2px;padding:12px;border-right:1px solid var(--border);}
+.ea-tab{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--text2);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;}
+.ea-tab:hover{background:#171717;color:var(--text);}
+.ea-tab[aria-selected="true"]{background:#262626;color:var(--text);}
+.ea-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:700;color:var(--yellow);border:1px solid var(--yellow);background:var(--warn-tint);}
+.ea-count[hidden]{display:none;}
+.ea-content{flex:1 1 auto;min-width:0;overflow-x:hidden;overflow-y:auto;padding:22px 26px 32px;}
+.ea-sec{display:none;}
+.ea-sec.on{display:block;}
+.ea-h{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px;}
+.ea-sub{font-size:13px;line-height:1.5;color:var(--text2);margin:0 0 16px;}
+.ea-notice{font-size:13px;line-height:1.5;color:var(--text2);border:1px dashed var(--border);border-radius:8px;padding:10px 12px;margin-bottom:16px;}
+.ea-notice[hidden]{display:none;}
+.ea-group{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.02em;margin:22px 0 4px;}
+.ea-group:first-child{margin-top:0;}
+.ea-empty{font-size:13px;line-height:1.5;color:var(--text2);padding:10px 0;}
+
+/* cards and rows */
+.ea-card{border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;background:var(--card);min-width:0;}
+.ea-card-top{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;}
+.ea-name{font-size:15px;font-weight:600;overflow-wrap:anywhere;}
+.ea-meta{font-size:12px;line-height:1.45;color:var(--text2);overflow-wrap:anywhere;}
+.ea-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.ea-tag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;border:1px solid var(--border);color:var(--text2);white-space:nowrap;}
+.ea-tag.warn{color:var(--yellow);border-color:var(--yellow);background:var(--warn-tint);}
+.ea-tag.good{color:var(--accent);border-color:rgba(171,255,26,.4);}
+.ea-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);gap:6px 16px;align-items:center;padding:13px 0;border-top:1px solid var(--border);}
+.ea-row-main{min-width:0;}
+.ea-row-side{min-width:0;}
+.ea-auto{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
+.ea-auto b{font-size:16px;letter-spacing:-.01em;}
+.ea-slot{grid-column:1 / -1;min-width:0;}
+.ea-slot:empty{display:none;}
+.ea-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin-top:14px;}
+.ea-stat{border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-width:0;}
+.ea-stat .k{font-size:12px;color:var(--text2);}
+.ea-stat .v{font-size:18px;font-weight:700;letter-spacing:-.02em;margin-top:2px;overflow-wrap:anywhere;}
+.ea-stat .s{font-size:12px;color:var(--text2);margin-top:2px;line-height:1.4;overflow-wrap:anywhere;}
+.ea-stat .s button{margin-left:4px;}
+.gain{color:var(--accent);}
+.loss{color:var(--red);}
+.ea-warnline{font-size:13px;line-height:1.45;color:var(--yellow);border:1px solid var(--yellow);background:var(--warn-tint);border-radius:8px;padding:8px 10px;margin-top:12px;}
+.ea-line{font-size:13px;line-height:1.5;color:var(--text2);margin-top:12px;}
+.ea-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;}
+.ea-bar .grow{flex:1 1 auto;}
+.ea-btn{padding:7px 12px;border-radius:6px;background:#262626;border:1px solid #262626;color:var(--text);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:normal;}
+.ea-btn:hover{background:#2e2e2e;}
+.ea-btn.sm{padding:4px 9px;font-size:12px;}
+.ea-btn.danger{color:var(--red);}
+.ea-btn.primary{background:var(--accent);border-color:var(--accent);color:#0a0a0a;font-weight:600;}
+.ea-btn.primary:hover{background:#bfff4d;}
+.ea-btn.ghost{background:transparent;border-color:var(--border);}
+.ea-btn.ghost:hover{background:#262626;}
+.ea-btn[disabled]{opacity:.4;cursor:not-allowed;}
+.ea-st{font-size:13px;line-height:1.4;color:var(--text2);min-width:0;overflow-wrap:anywhere;}
+.ea-st:empty{display:none;}
+.ea-st.ok{color:var(--accent);}
+.ea-st.err{color:var(--red);}
+
+/* forms that open in place */
+.ea-form{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--card2);min-width:0;}
+.ea-form h4{font-size:14px;font-weight:600;margin:0 0 4px;}
+.ea-form .ea-hint{font-size:12px;line-height:1.5;color:var(--text2);margin:0 0 12px;}
+.ea-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;}
+.ea-field{min-width:0;}
+.ea-field>label,.ea-lab{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px;}
+.ea-field.wide{grid-column:1 / -1;}
+.ea-sheet .minput{font-size:14px;padding:9px 10px;min-width:0;}
+.ea-money{display:flex;align-items:center;gap:6px;padding-left:10px;border:1px solid var(--border);border-radius:6px;min-width:0;}
+.ea-money:focus-within{outline:2px solid var(--accent);outline-offset:1px;}
+.ea-money>span{flex:0 0 auto;font-size:14px;color:var(--text2);}
+.ea-money .minput{border:0;outline:0;background:transparent;padding-left:0;width:100%;}
+.ea-money .minput:focus{outline:0;}
+body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border:0;outline:0;background:transparent;border-radius:0;}
+.ea-choice{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:4px 0;cursor:pointer;}
+.ea-choice input{margin-top:3px;flex:0 0 auto;}
+.ea-preview{font-size:13px;line-height:1.55;background:rgba(255,255,255,.03);border:1px dashed var(--border);border-radius:8px;padding:10px 12px;margin-top:12px;overflow-wrap:anywhere;}
+.ea-preview:empty{display:none;}
+.ea-preview .bad{color:var(--red);}
+.ea-confirm{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--text);}
+
+/* recent movements / payments */
+.ea-evh{font-size:12px;font-weight:600;color:var(--text2);margin:16px 0 2px;}
+.ea-ev{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;padding:8px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.45;}
+.ea-ev .d{color:var(--text2);}
+.ea-ev .r{text-align:right;margin-left:auto;}
+
+/* switch ("goes down by itself") */
+.ea-switch{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.4;}
+.ea-switch button{flex:0 0 auto;width:38px;height:22px;border-radius:11px;border:1px solid var(--border);background:#262626;padding:0;cursor:pointer;display:flex;align-items:center;}
+.ea-switch button::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--text2);margin-left:2px;transition:margin-left .15s,background .15s;}
+.ea-switch button[aria-checked="true"]{background:rgba(171,255,26,.25);border-color:var(--accent);}
+.ea-switch button[aria-checked="true"]::after{margin-left:18px;background:var(--accent);}
+
+/* salary and portfolio entries */
+.ea-sal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;}
+.ea-pos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;padding:7px 0;border-top:1px solid var(--border);font-size:13px;}
+.ea-more{margin-top:20px;}
+
+@media (max-width:900px){
+    #eaModal{padding:0;}
+    .ea-sheet{width:100%;height:100vh;height:100dvh;border-radius:0;border:0;box-shadow:none;}
+    .ea-head{padding:12px 14px;}
+    .ea-gstatus{padding-left:14px;padding-right:14px;}
+    .ea-body{flex-direction:column;}
+    .ea-rail{flex:0 0 auto;flex-direction:row;flex-wrap:wrap;gap:5px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--border);}
+    .ea-tab{width:auto;flex:0 0 auto;padding:6px 9px;font-size:12.5px;gap:6px;border:1px solid var(--border);}
+    .ea-tab[aria-selected="true"]{border-color:#3a3a3a;}
+    .ea-content{padding:16px 14px 28px;}
+}
+@media (max-width:560px){
+    #eaSignedInAs,#eaSignedInAs+br{display:none;}
+    .ea-row{grid-template-columns:minmax(0,1fr);}
+    .ea-sheet .minput{font-size:16px;}
+    .ea-card{padding:14px;}
+    .ea-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .ea-grid{grid-template-columns:minmax(0,1fr);}
+    .ea-sal-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+/* the one-line nudge next to the staleness badge */
+.stale-nudge{display:none;font-size:12px;font-weight:600;padding:2px 8px;margin-left:8px;border-radius:6px;border:1px solid var(--yellow);color:var(--yellow);background:var(--warn-tint);text-decoration:none;cursor:pointer;letter-spacing:0;}
+.stale-nudge.on{display:inline-flex;align-items:center;gap:4px;}
+.stale-nudge:hover{filter:brightness(1.15);}
+@media (max-width:640px){ .topbar .stale-nudge{max-width:100%;white-space:normal;overflow-wrap:anywhere;margin-left:0;} }
     </style>
 </head>
 <body data-filter="portfolio" class="theme-lime">
@@ -635,6 +774,7 @@ body.theme-lime *:focus-visible{outline:2px solid var(--accent);outline-offset:2
     <span class="brand" style="font-size:18px;">Wealth Dashboard</span>
     <span class="ts">Updated <span id="ts">--:--</span></span>
     <span class="stale-badge" id="staleBadge"></span>
+    <a class="stale-nudge" id="eaNudge" href="#" onclick="openEditAssets('monthly'); return false;"></a>
     <div class="top-actions">
         <button class="ibtn" id="ccyBtn" onclick="toggleCcy()" aria-label="Switch display currency between dollars and euros" title="Show amounts in dollars or euros">&euro; EUR</button>
         <button class="ibtn" id="privacyBtn" onclick="togglePrivacy()" aria-label="Toggle privacy blur">&#128065; Privacy</button>
@@ -929,173 +1069,157 @@ body.theme-lime *:focus-visible{outline:2px solid var(--accent);outline-offset:2
     </div>
 </div>
 
-<!-- EDIT ASSETS MODAL (Supabase mode only) -->
-<div class="modal" id="eaModal">
-    <div class="mbox" style="width:720px;">
-        <div class="mtitle">Edit Assets</div>
+<!-- EDIT ASSETS SHEET (Supabase mode only). One sheet, a rail of sections, one scrolling area. -->
+<div class="modal" id="eaModal" role="dialog" aria-modal="true" aria-labelledby="eaTitle">
+    <div class="ea-sheet" id="eaSheet" tabindex="-1">
+        <div class="ea-head">
+            <div class="mtitle" id="eaTitle">Edit Assets</div>
+            <div class="ea-head-meta"><span id="eaSignedInAs"></span><br><span id="eaRateCaption" title="">&nbsp;</span></div>
+            <button class="mcancel" onclick="closeEditAssets()">Close</button>
+        </div>
+        <div class="ea-gstatus" id="eaStatusMsg" role="status" aria-live="polite"></div>
+        <div class="ea-body">
+            <nav class="ea-rail" id="eaRail" role="tablist" aria-label="Edit Assets sections">
+                <button class="ea-tab" role="tab" id="eaTab-monthly" aria-selected="true" aria-controls="eaSec-monthly" onclick="eaGo('monthly')"><span>Monthly update</span><span class="ea-count" id="eaCnt-monthly" hidden></span></button>
+                <button class="ea-tab" role="tab" id="eaTab-bank" aria-selected="false" aria-controls="eaSec-bank" onclick="eaGo('bank')"><span>Bank &amp; cash</span><span class="ea-count" id="eaCnt-bank" hidden></span></button>
+                <button class="ea-tab" role="tab" id="eaTab-invest" aria-selected="false" aria-controls="eaSec-invest" onclick="eaGo('invest')"><span>Investments</span><span class="ea-count" id="eaCnt-invest" hidden></span></button>
+                <button class="ea-tab" role="tab" id="eaTab-loans" aria-selected="false" aria-controls="eaSec-loans" onclick="eaGo('loans')"><span>Loans</span><span class="ea-count" id="eaCnt-loans" hidden></span></button>
+                <button class="ea-tab" role="tab" id="eaTab-home" aria-selected="false" aria-controls="eaSec-home" onclick="eaGo('home')"><span>Home &amp; vehicles</span><span class="ea-count" id="eaCnt-home" hidden></span></button>
+                <button class="ea-tab" role="tab" id="eaTab-salary" aria-selected="false" aria-controls="eaSec-salary" onclick="eaGo('salary')"><span>Salary</span><span class="ea-count" id="eaCnt-salary" hidden></span></button>
+            </nav>
+            <div class="ea-content" id="eaContent">
+                <div class="ea-notice" id="eaNotice" hidden></div>
 
-        <!-- Edit panel — shown once signed in -->
-        <div id="eaPanel">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-                <div style="font-size:clamp(9px,0.85vw,11px);color:var(--text2);" id="eaSignedInAs"></div>
-            </div>
-            <div id="eaStatusMsg" style="font-size:clamp(9px,0.85vw,11px);min-height:15px;margin-bottom:6px;"></div>
-            <div class="twrap" id="eaListWrap" style="max-height:420px;overflow:auto;"></div>
-            <div class="card-divider" style="margin:16px 0;"></div>
-            <label class="mlabel">Add New</label>
-            <div id="eaRateCaption" style="font-size:10px;color:var(--text2);margin:-2px 0 8px;" title="">&nbsp;</div>
-            <div class="mrow-row" style="margin-top:6px;align-items:flex-start;">
-                <input class="minput" id="eaNewLabel" placeholder="Label (e.g. Savings Account)" style="flex:2;min-width:140px;">
-                <select class="minput" id="eaNewType" style="flex:1;min-width:120px;" onchange="eaNewTypeChanged()">
-                    <option value="bank">Bank</option>
-                    <option value="real_estate">Real Estate</option>
-                    <option value="motorbike">Vehicle (Motorbike)</option>
-                    <option value="vehicle">Vehicle (Car/Other)</option>
-                    <option value="manual_asset">Manual Asset</option>
-                    <option value="loan">Loan</option>
-                </select>
-                <div style="flex:1;min-width:100px;">
-                    <input class="minput" id="eaNewValue" type="number" step="0.01" min="0" placeholder="Value (€)" style="width:100%;" oninput="eaNewValuePreview()">
-                    <div id="eaNewValuePreview" style="font-size:10px;color:var(--text2);margin-top:3px;min-height:12px;"></div>
-                </div>
-            </div>
-            <div class="mrow-row" id="eaNewSubtypeRow" style="display:none;margin-top:8px;">
-                <select class="minput" id="eaNewSubtype" style="flex:1;min-width:140px;">
-                    <option value="">Account subtype (optional)</option>
-                    <option value="checking">Checking</option>
-                    <option value="savings">Savings</option>
-                    <option value="joint">Joint</option>
-                    <option value="cash">Cash</option>
-                    <option value="meal_card">Meal Card</option>
-                </select>
-            </div>
-            <div style="font-size:10px;color:var(--text2);margin-top:8px;">Loan details, vehicle purchase info, and auto-revaluation settings can be filled in via each item's <b>Details</b> button below, once it has been added here.</div>
-
-            <div class="card-divider" style="margin:16px 0;"></div>
-            <label class="mlabel">Portfolios <span style="color:var(--text2);font-weight:400;text-transform:none;letter-spacing:0;">— brokerage-style investment holdings, tracked separately from the assets above</span></label>
-            <div style="font-size:10px;color:var(--text2);margin:-2px 0 8px;">A portfolio's positions/cash update here immediately from the transaction ledger, but its dollar value only feeds Net Worth at the next update (data is collected every 6 hours).</div>
-            <div class="twrap" id="eaPortfoliosWrap" style="max-height:220px;overflow:auto;"></div>
-            <div style="margin-top:10px;">
-                <button class="mgray" style="padding:6px 12px;font-size:11px;" id="eaPfTxToggleBtn" onclick="togglePortfolioTxForm()">+ Add Transaction</button>
-            </div>
-            <div id="eaPfTxForm" style="display:none;margin-top:10px;">
-                <div class="mrow-row">
-                    <input class="minput" id="eaPfName" list="eaPfNameList" placeholder="Portfolio name (existing or new)" style="flex:2;min-width:160px;">
-                    <datalist id="eaPfNameList"></datalist>
-                    <select class="minput" id="eaPfTxType" style="flex:1;min-width:120px;" onchange="portfolioTxTypeChanged()">
-                        <option value="buy">Buy</option>
-                        <option value="sell">Sell</option>
-                        <option value="dividend">Dividend</option>
-                        <option value="deposit">Deposit</option>
-                        <option value="withdrawal">Withdrawal</option>
-                        <option value="fee">Fee</option>
-                    </select>
-                    <input class="minput" id="eaPfDate" type="date" style="flex:1;min-width:130px;">
-                </div>
-                <div class="mrow-row" id="eaPfAssetRow" style="margin-top:8px;">
-                    <input class="minput" id="eaPfAsset" placeholder="Asset (e.g. AAPL) — optional for dividend" style="flex:1;min-width:110px;">
-                    <input class="minput" id="eaPfQty" type="number" step="0.000001" min="0" placeholder="Quantity" style="flex:1;min-width:100px;" oninput="autofillPortfolioAmount()">
-                    <input class="minput" id="eaPfPrice" type="number" step="0.01" min="0" placeholder="Price per unit" style="flex:1;min-width:100px;" oninput="autofillPortfolioAmount()">
-                </div>
-                <div class="mrow-row" style="margin-top:8px;">
-                    <input class="minput" id="eaPfAmount" type="number" step="0.01" min="0" placeholder="Total amount (in portfolio's currency)" style="flex:1;min-width:130px;">
-                    <input class="minput" id="eaPfFee" type="number" step="0.01" min="0" placeholder="Fee (optional, default 0)" style="flex:1;min-width:110px;">
-                </div>
-                <div class="mrow-row" style="margin-top:8px;" id="eaPfNewOnlyRow">
-                    <select class="minput" id="eaPfBaseCcy" style="flex:1;min-width:90px;" title="Only used the first time a new portfolio is created">
-                        <option value="USD">USD</option>
-                        <option value="EUR">EUR</option>
-                    </select>
-                    <input class="minput" id="eaPfBroker" placeholder="Broker (optional)" style="flex:2;min-width:130px;" title="Only used the first time a new portfolio is created">
-                </div>
-                <div style="font-size:10px;color:var(--text2);margin-top:5px;">Currency/broker above only apply the very first time a new portfolio name is used — they can't be changed afterwards.</div>
-                <input class="minput" id="eaPfNote" placeholder="Note (optional)" style="margin-top:8px;">
-                <div style="margin-top:8px;"><button class="mgray" onclick="addPortfolioTransaction()">Save Transaction</button></div>
-            </div>
-
-            <div class="card-divider" style="margin:16px 0;"></div>
-            <label class="mlabel">Salary History <span style="color:var(--text2);font-weight:400;text-transform:none;letter-spacing:0;">— informational, doesn't affect Net Worth</span></label>
-            <div class="twrap" id="eaSalaryWrap" style="max-height:220px;overflow:auto;"></div>
-            <div class="mrow-row" style="margin-top:10px;">
-                <input class="minput" id="eaSalNewDate" type="date" style="flex:1;min-width:120px;">
-                <input class="minput" id="eaSalNewGross" type="number" step="0.01" min="0" placeholder="Gross amount" style="flex:1;min-width:100px;">
-                <input class="minput" id="eaSalNewNet" type="number" step="0.01" min="0" placeholder="Net amount (optional)" style="flex:1;min-width:110px;">
-                <select class="minput" id="eaSalNewCurrency" style="flex:0 0 80px;">
-                    <option value="EUR" selected>EUR</option>
-                    <option value="USD">USD</option>
-                </select>
-            </div>
-            <div class="mrow-row" style="margin-top:8px;">
-                <input class="minput" id="eaSalNewEmployer" placeholder="Employer (optional)" style="flex:1;min-width:130px;">
-                <input class="minput" id="eaSalNewNote" placeholder="Note (optional)" style="flex:1;min-width:130px;">
-            </div>
-            <div style="margin-top:8px;"><button class="mgray" onclick="addSalaryEntry()">+ Add Salary Entry</button></div>
-
-            <div class="card-divider" style="margin:16px 0;"></div>
-            <div class="mlabel" style="margin-bottom:4px;">FIRE target</div>
-            <div style="font-size:11px;color:var(--text2);line-height:1.5;">Your target (yearly spending, withdrawal rate, ages) and your monthly new money are set in the <a href="lab.html" style="color:var(--accent);">Scenario Lab</a>, under "Your starting line". The FIRE card and Milestones read them from there.</div>
-
-            <div class="card-divider" style="margin:14px 0;"></div>
-            <div class="mlabel" style="margin-bottom:4px;">Cost basis (invested) — what you actually put in<span class="fire-help" title="The all-time gain compares net worth against MONEY CONTRIBUTED, not the house's purchase price. Enter both sides of the house purchase below; the form derives your equity contributed and keeps every scope consistent.">?</span></div>
-            <div style="font-size:10px;color:var(--text2);margin-bottom:8px;line-height:1.5;">
-                <b>Cost side:</b> listing price + improvements + taxes &amp; paperwork. <b>Funding side:</b> initial capital (savings) + the bank loan. Your <b>equity contributed = total cost − current loan balance</b> — this is the money of yours actually sunk into the house (initial capital + principal repaid + any improvements paid from later savings, however they were funded). EUR figures are converted at the live rate. This is NOT the purchase price.
-            </div>
-            <div class="mrow-row">
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">House listing price (EUR)</label>
-                    <input class="minput" id="eaCbListing" type="number" step="0.01" min="0" oninput="renderCostBasisPreview()">
-                </div>
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Improvements costs (EUR)</label>
-                    <input class="minput" id="eaCbImprovements" type="number" step="0.01" min="0" oninput="renderCostBasisPreview()">
-                </div>
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Taxes &amp; paperwork (EUR)</label>
-                    <input class="minput" id="eaCbTaxes" type="number" step="0.01" min="0" oninput="renderCostBasisPreview()">
-                </div>
-            </div>
-            <div class="mrow-row">
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Your ownership share (%)</label>
-                    <input class="minput" id="eaCbShare" type="number" step="0.01" min="0.01" max="100"
-                           value="50" oninput="renderCostBasisPreview()">
-                    <div style="font-size:10px;color:var(--text2);margin-top:2px;">
-                        Enter the costs above for the <b>whole property</b>, as they appear on the deed.
-                        This is the share you own — the tracked home asset and the tracked
-                        loan balance are already your share only.
+                <section class="ea-sec on" id="eaSec-monthly" role="tabpanel" aria-labelledby="eaTab-monthly">
+                    <h3 class="ea-h">Monthly update</h3>
+                    <p class="ea-sub" id="eaMonthlySub">The figures that change. Type what you see today, then save once.</p>
+                    <div id="eaMonthly"></div>
+                    <div class="ea-bar" data-ea-scope="monthly">
+                        <button class="ea-btn primary" id="eaMonthlySave" onclick="eaSaveMonthly()">Save changes</button>
+                        <span class="ea-st ea-st-card"></span>
                     </div>
-                </div>
-            </div>
-            <div class="mrow-row">
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Initial capital — savings (EUR)<span class="fire-help" title="Your own money paid at purchase time (the down payment), not borrowed.">?</span></label>
-                    <input class="minput" id="eaCbInitial" type="number" step="0.01" min="0" oninput="renderCostBasisPreview()">
-                </div>
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Loan requested from the bank (EUR)<span class="fire-help" title="Ambiguity flagged 2026-09-08 (correction C1): this form currently treats this figure as the WHOLE-PROPERTY loan requested (scaled by your ownership share below) to match the whole-property cost fields above it. If you actually entered this as your half-share of the loan, tell the dashboard's maintainer — the share multiplier needs to come off this field instead. It only affects the display-only 'principal repaid' figure, not the saved cost basis.">?</span></label>
-                    <input class="minput" id="eaCbLoanAmount" type="number" step="0.01" min="0" oninput="renderCostBasisPreview()">
-                </div>
-            </div>
-            <div class="mrow-row">
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Current loan balance (EUR)<span class="fire-help" title="What you still owe today. Pre-filled from the tracked loan row — correct it if that figure is stale.">?</span></label>
-                    <input class="minput" id="eaCbLoanBalance" type="number" step="0.01" min="0" oninput="renderCostBasisPreview()">
-                </div>
-                <div style="flex:1;min-width:100px;">
-                    <label class="mlabel" style="margin-bottom:3px;">Purchase / valuation date</label>
-                    <input class="minput" id="eaCbDate" type="date" onchange="renderCostBasisPreview()">
-                </div>
-            </div>
-            <div id="eaCbPreview" style="font-size:10px;color:var(--text2);margin-top:8px;line-height:1.6;"></div>
-            <div style="margin-top:8px;">
-                <button class="mgray" onclick="saveCostBasis()">Save cost basis</button>
-                <label style="font-size:10px;color:var(--text2);margin-left:10px;"><input type="checkbox" id="eaCbUpdateLoan" checked onchange="renderCostBasisPreview()"> also update the tracked loan balance</label>
-                <span id="eaCbStatus" style="font-size:10px;color:var(--text2);margin-left:8px;"></span>
-            </div>
+                </section>
 
-            <div class="mactions">
-                <button class="mcancel" onclick="closeEditAssets()">Close</button>
-                <button class="mprimary" onclick="addEditAsset()">+ Add Asset</button>
+                <section class="ea-sec" id="eaSec-bank" role="tabpanel" aria-labelledby="eaTab-bank">
+                    <h3 class="ea-h">Bank &amp; cash</h3>
+                    <p class="ea-sub">Your bank accounts and cash. Values are in euros unless an account was added in dollars.</p>
+                    <div id="eaBankList"></div>
+                    <div class="ea-bar"><button class="ea-btn ghost" id="eaAddBtn-bank" onclick="eaToggleAdd('bank')">+ Add a bank account</button></div>
+                    <div id="eaSlot-add-bank"></div>
+                </section>
+
+                <section class="ea-sec" id="eaSec-invest" role="tabpanel" aria-labelledby="eaTab-invest">
+                    <h3 class="ea-h">Investments</h3>
+                    <p class="ea-sub">Funds and other investments you update by hand, with the money you put in and what you have gained or lost.</p>
+                    <div id="eaInvestList"></div>
+                    <div class="ea-bar"><button class="ea-btn ghost" id="eaAddBtn-invest" onclick="eaToggleAdd('invest')">+ Add an investment</button></div>
+                    <div id="eaSlot-add-invest"></div>
+
+                    <div class="ea-group ea-more">Brokerage portfolios</div>
+                    <p class="ea-sub" style="margin-bottom:8px;">Tracked from the list of buys and sells below. A portfolio&rsquo;s dollar value only reaches Net Worth at the next update (data is collected every 6 hours).</p>
+                    <div id="eaPortfoliosWrap"></div>
+                    <div class="ea-bar"><button class="ea-btn ghost" id="eaPfTxToggleBtn" onclick="togglePortfolioTxForm()">+ Add a transaction</button></div>
+                    <div class="ea-form" id="eaPfTxForm" style="display:none;" data-ea-scope="pf-add">
+                        <h4>New transaction</h4>
+                        <p class="ea-hint">Use an existing portfolio name or type a new one: a new portfolio is created the first time you use its name.</p>
+                        <div class="ea-grid">
+                            <div class="ea-field"><label for="eaPfName">Portfolio name</label><input class="minput" id="eaPfName" list="eaPfNameList" placeholder="Existing or new"></div>
+                            <datalist id="eaPfNameList"></datalist>
+                            <div class="ea-field"><label for="eaPfTxType">Type</label>
+                                <select class="minput" id="eaPfTxType" onchange="portfolioTxTypeChanged()">
+                                    <option value="buy">Buy</option>
+                                    <option value="sell">Sell</option>
+                                    <option value="dividend">Dividend</option>
+                                    <option value="deposit">Deposit</option>
+                                    <option value="withdrawal">Withdrawal</option>
+                                    <option value="fee">Fee</option>
+                                </select></div>
+                            <div class="ea-field"><label for="eaPfDate">Date</label><input class="minput" id="eaPfDate" type="date"></div>
+                        </div>
+                        <div class="ea-grid" id="eaPfAssetRow" style="margin-top:10px;">
+                            <div class="ea-field"><label for="eaPfAsset">Asset (for example AAPL)</label><input class="minput" id="eaPfAsset" placeholder="Optional for a dividend"></div>
+                            <div class="ea-field"><label for="eaPfQty">Quantity</label><input class="minput" id="eaPfQty" type="number" inputmode="decimal" step="0.000001" min="0" oninput="autofillPortfolioAmount()"></div>
+                            <div class="ea-field"><label for="eaPfPrice">Price per unit</label><input class="minput" id="eaPfPrice" type="number" inputmode="decimal" step="0.01" min="0" oninput="autofillPortfolioAmount()"></div>
+                        </div>
+                        <div class="ea-grid" style="margin-top:10px;">
+                            <div class="ea-field"><label for="eaPfAmount">Total amount (portfolio&rsquo;s currency)</label><input class="minput" id="eaPfAmount" type="number" inputmode="decimal" step="0.01" min="0"></div>
+                            <div class="ea-field"><label for="eaPfFee">Fee (optional)</label><input class="minput" id="eaPfFee" type="number" inputmode="decimal" step="0.01" min="0"></div>
+                        </div>
+                        <div class="ea-grid" id="eaPfNewOnlyRow" style="margin-top:10px;">
+                            <div class="ea-field"><label for="eaPfBaseCcy">Currency (new portfolio only)</label>
+                                <select class="minput" id="eaPfBaseCcy" title="Only used the first time a new portfolio is created">
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                </select></div>
+                            <div class="ea-field"><label for="eaPfBroker">Broker (new portfolio only)</label><input class="minput" id="eaPfBroker" placeholder="Optional" title="Only used the first time a new portfolio is created"></div>
+                        </div>
+                        <p class="ea-hint" style="margin-top:8px;">Currency and broker only apply the very first time a new portfolio name is used. They cannot be changed afterwards.</p>
+                        <div class="ea-field wide"><label for="eaPfNote">Note (optional)</label><input class="minput" id="eaPfNote"></div>
+                        <div class="ea-bar"><button class="ea-btn primary" onclick="addPortfolioTransaction()">Save transaction</button><span class="ea-st ea-st-form"></span></div>
+                    </div>
+                </section>
+
+                <section class="ea-sec" id="eaSec-loans" role="tabpanel" aria-labelledby="eaTab-loans">
+                    <h3 class="ea-h">Loans</h3>
+                    <p class="ea-sub">What you still owe, the payment, and how it goes down. A loan can go down by itself each month on its payment day.</p>
+                    <div id="eaLoanList"></div>
+                    <div class="ea-bar"><button class="ea-btn ghost" id="eaAddBtn-loan" onclick="eaToggleAdd('loan')">+ Add a loan</button></div>
+                    <div id="eaSlot-add-loan"></div>
+                </section>
+
+                <section class="ea-sec" id="eaSec-home" role="tabpanel" aria-labelledby="eaTab-home">
+                    <h3 class="ea-h">Home &amp; vehicles</h3>
+                    <p class="ea-sub">The house and your vehicles. Their value can follow the market by itself, and you can still type a figure.</p>
+                    <div id="eaHomeList"></div>
+                    <div class="ea-bar"><button class="ea-btn ghost" id="eaAddBtn-home" onclick="eaToggleAdd('home')">+ Add a house or vehicle</button></div>
+                    <div id="eaSlot-add-home"></div>
+
+                    <div class="ea-group ea-more">Money you put into the house</div>
+                    <div class="ea-bar" style="margin-top:6px;"><button class="ea-btn ghost" id="eaCbToggleBtn" onclick="eaToggleCostBasis()">Show the &ldquo;money you put in&rdquo; form</button></div>
+                    <div class="ea-form" id="eaCbWrap" style="display:none;">
+                        <h4>Cost basis: what you actually put in<span class="fire-help" title="The all-time gain compares net worth against MONEY CONTRIBUTED, not the house's purchase price. Enter both sides of the house purchase below; the form derives your equity contributed and keeps every scope consistent.">?</span></h4>
+                        <p class="ea-hint"><b>Cost side:</b> listing price + improvements + taxes &amp; paperwork. <b>Funding side:</b> initial capital (savings) + the bank loan. Your <b>equity contributed = total cost &minus; current loan balance</b>: the money of yours actually sunk into the house, however it was funded. EUR figures are converted at the live rate. This is NOT the purchase price.</p>
+                        <div class="ea-grid">
+                            <div class="ea-field"><label for="eaCbListing">House listing price</label><div class="ea-money"><span>&euro;</span><input class="minput" id="eaCbListing" type="number" inputmode="decimal" step="0.01" min="0" oninput="renderCostBasisPreview()"></div></div>
+                            <div class="ea-field"><label for="eaCbImprovements">Improvement costs</label><div class="ea-money"><span>&euro;</span><input class="minput" id="eaCbImprovements" type="number" inputmode="decimal" step="0.01" min="0" oninput="renderCostBasisPreview()"></div></div>
+                            <div class="ea-field"><label for="eaCbTaxes">Taxes &amp; paperwork</label><div class="ea-money"><span>&euro;</span><input class="minput" id="eaCbTaxes" type="number" inputmode="decimal" step="0.01" min="0" oninput="renderCostBasisPreview()"></div></div>
+                        </div>
+                        <div class="ea-grid" style="margin-top:10px;">
+                            <div class="ea-field"><label for="eaCbShare">Your ownership share (%)</label><input class="minput" id="eaCbShare" type="number" inputmode="decimal" step="0.01" min="0.01" max="100" value="50" oninput="renderCostBasisPreview()"></div>
+                            <div class="ea-field"><label for="eaCbInitial">Initial capital, savings<span class="fire-help" title="Your own money paid at purchase time (the down payment), not borrowed.">?</span></label><div class="ea-money"><span>&euro;</span><input class="minput" id="eaCbInitial" type="number" inputmode="decimal" step="0.01" min="0" oninput="renderCostBasisPreview()"></div></div>
+                            <div class="ea-field"><label for="eaCbLoanAmount">Loan requested from the bank<span class="fire-help" title="Ambiguity flagged 2026-09-08 (correction C1): this form currently treats this figure as the WHOLE-PROPERTY loan requested (scaled by your ownership share) to match the whole-property cost fields above it. If you actually entered this as your half-share of the loan, tell the dashboard's maintainer: the share multiplier needs to come off this field instead. It only affects the display-only 'principal repaid' figure, not the saved cost basis.">?</span></label><div class="ea-money"><span>&euro;</span><input class="minput" id="eaCbLoanAmount" type="number" inputmode="decimal" step="0.01" min="0" oninput="renderCostBasisPreview()"></div></div>
+                            <div class="ea-field"><label for="eaCbLoanBalance">Current loan balance<span class="fire-help" title="What you still owe today. Pre-filled from the tracked loan row; correct it if that figure is stale.">?</span></label><div class="ea-money"><span>&euro;</span><input class="minput" id="eaCbLoanBalance" type="number" inputmode="decimal" step="0.01" min="0" oninput="renderCostBasisPreview()"></div></div>
+                            <div class="ea-field"><label for="eaCbDate">Purchase / valuation date</label><input class="minput" id="eaCbDate" type="date" onchange="renderCostBasisPreview()"></div>
+                        </div>
+                        <p class="ea-hint" style="margin-top:8px;">Enter the costs above for the <b>whole property</b>, as they appear on the deed. The ownership share is the part you own: the tracked home value and the tracked loan balance are already your share only.</p>
+                        <div class="ea-preview" id="eaCbPreview"></div>
+                        <div class="ea-bar">
+                            <button class="ea-btn primary" onclick="saveCostBasis()">Save cost basis</button>
+                            <label style="font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center;"><input type="checkbox" id="eaCbUpdateLoan" checked onchange="renderCostBasisPreview()"> also update the tracked loan balance</label>
+                            <span class="ea-st" id="eaCbStatus"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="ea-sec" id="eaSec-salary" role="tabpanel" aria-labelledby="eaTab-salary">
+                    <h3 class="ea-h">Salary</h3>
+                    <p class="ea-sub">Your salary history. It is a record only and does not change Net Worth.</p>
+                    <div id="eaSalaryWrap"></div>
+                    <div class="ea-bar"><button class="ea-btn ghost" id="eaSalToggleBtn" onclick="eaToggleSalaryForm()">+ Add a salary entry</button></div>
+                    <div class="ea-form" id="eaSalForm" style="display:none;" data-ea-scope="sal-add">
+                        <h4>New salary entry</h4>
+                        <div class="ea-grid">
+                            <div class="ea-field"><label for="eaSalNewDate">Date</label><input class="minput" id="eaSalNewDate" type="date"></div>
+                            <div class="ea-field"><label for="eaSalNewEmployer">Employer (optional)</label><input class="minput" id="eaSalNewEmployer"></div>
+                            <div class="ea-field"><label for="eaSalNewGross">Gross amount</label><input class="minput" id="eaSalNewGross" type="number" inputmode="decimal" step="0.01" min="0"></div>
+                            <div class="ea-field"><label for="eaSalNewNet">Net amount (optional)</label><input class="minput" id="eaSalNewNet" type="number" inputmode="decimal" step="0.01" min="0"></div>
+                            <div class="ea-field"><label for="eaSalNewCurrency">Currency</label><select class="minput" id="eaSalNewCurrency"><option value="EUR" selected>EUR</option><option value="USD">USD</option></select></div>
+                            <div class="ea-field"><label for="eaSalNewNote">Note (optional)</label><input class="minput" id="eaSalNewNote"></div>
+                        </div>
+                        <div class="ea-bar"><button class="ea-btn primary" onclick="addSalaryEntry()">Add salary entry</button><span class="ea-st ea-st-form"></span></div>
+                    </div>
+                    <div class="ea-line" style="margin-top:22px;">Your FIRE target (yearly spending, withdrawal rate, ages) and your monthly new money are set in the <a href="lab.html" style="color:var(--accent);">Scenario Lab</a>, under &ldquo;Your starting line&rdquo;. The FIRE card and Milestones read them from there.</div>
+                </section>
             </div>
         </div>
     </div>
@@ -1726,7 +1850,7 @@ async function loadData() {
         String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
     try { renderAll(); } catch(err) { console.error('renderAll error:', err); }
     if (isFirstLoad) document.getElementById('loadOverlay').style.display = 'none';
-    toast('Data refreshed', false);
+    if (!document.body.classList.contains('ea-open')) toast('Data refreshed', false);   // not on top of the Edit Assets sheet
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2765,26 +2889,101 @@ document.getElementById('modal').addEventListener('click', e => { if(e.target===
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('modal').classList.contains('open')) closeSettings(); });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// EDIT ASSETS (Supabase mode only) — login-gated CRUD over manual TradFi
-// accounts (bank / real_estate / motorbike / vehicle / manual_asset / loans),
-// plus per-item Details sub-panels: cash account subtype (folded into the main
-// Save), loan details, vehicle purchase details, and auto-revaluation
-// overrides, with an optional value-history viewer. Backend contract:
-// manual_assets_list / manual_asset_upsert / manual_loan_upsert /
-// manual_asset_remove / loan_details_list / loan_details_upsert /
-// vehicle_details_list / vehicle_details_upsert /
-// asset_revaluation_settings_list / asset_revaluation_settings_upsert /
-// manual_asset_value_history_list, all under {SUPABASE_URL}/rest/v1/rpc/.
+// EDIT ASSETS (Supabase mode only) — one sheet, six sections, one scrolling area.
+//   Monthly update · Bank & cash · Investments (+ portfolios) · Loans · Home & vehicles (+ cost basis) · Salary
+// Every database call goes through rpcAuth (signed with the owner's session). Reads: manual_assets_list,
+// loan_details_list, vehicle_details_list, asset_revaluation_settings_list, edit_assets_extras (phase 61: when
+// it is not applied yet the sheet still works and hides the new actions), portfolios_list, salary_history_list.
+// Writes keep the calls they always had (manual_asset_upsert, manual_loan_upsert, manual_asset_remove,
+// loan_details_upsert, vehicle_details_upsert, asset_revaluation_settings_upsert, portfolio_*, salary_history_*,
+// invested_set) and gain: loan_schedule_set, loan_extra_repayment, manual_basis_set, manual_money_move,
+// loans_apply_due (once per page load, before the data is read).
 // ─────────────────────────────────────────────────────────────────────────────
 function escapeHtml(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c =>
         ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-function openEditAssets() {
-    document.getElementById('eaModal').classList.add('open');
-    ensureEurUsdRate();
-    updateEditAssetsView();
+const EA_STALE_DAYS = 35;          // a typed figure older than this is marked "check this"
+const EA_REVIEW_DAYS = 60;         // a rate review date shows a reminder from this many days before
+let _eaExtras = null;              // edit_assets_extras() answer ({basis, last_typed, events}) or null when not available
+let _eaExtrasState = 'idle';       // 'ok' | 'missing' (phase 61 not applied yet) | 'error' | 'idle'
+let _eaExtrasWhy = '';
+let _eaSec = 'monthly';
+let _eaOpen = null;                // the ONE open form: {type:'slot', slotId, key} or {type:'static', id, btnId, openText, closedText}
+let _eaLastMsg = null;             // the last status line: {key, inForm, msg, isErr}
+let _eaStatusKey = '', _eaStatusInForm = false;
+let _eaOpener = null;
+
+function eaKey(s) { return String(s === null || s === undefined ? '' : s).toLowerCase(); }
+function eaExtrasOn() { return _eaExtrasState === 'ok'; }
+
+// ── Small helpers: money, dates ────────────────────────────────────────────
+function eaIsEur(it) { return !!it && it.currency === 'EUR' && it.original_value !== null && it.original_value !== undefined; }
+function eaNative(it) { return Math.abs(Number(eaIsEur(it) ? it.original_value : it.value) || 0); }
+function eaSym(it) { return eaIsEur(it) ? '€' : '$'; }
+function eaCcy(it) { return eaIsEur(it) ? 'EUR' : 'USD'; }
+function eaSymOf(ccy) { return ccy === 'EUR' ? '€' : '$'; }
+function eaFmt(n, sym) { return (n < 0 ? '-' : '') + (sym || '') + Math.abs(Number(n) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function eaRound2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function eaToday() { return new Date().toISOString().slice(0, 10); }
+function eaParseDate(s) { return s ? new Date(String(s).slice(0, 10) + 'T00:00:00Z') : null; }
+function eaIso(d) { return d.toISOString().slice(0, 10); }
+function eaDay(s, o) {
+    const d = eaParseDate(s);
+    return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', Object.assign({day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}, o || {})) : '';
+}
+function eaEndLabel(monthsLeft) {
+    const t = new Date();
+    return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + monthsLeft, 1)).toLocaleDateString('en-GB', {month: 'short', year: 'numeric', timeZone: 'UTC'});
+}
+// The latest date on or before `todayIso` that falls on day-of-month `day` (1-28).
+function eaLastPaymentDate(day, todayIso) {
+    const t = eaParseDate(todayIso); let c = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), day));
+    if (c > t) c = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, day));
+    return eaIso(c);
+}
+// The first payment date strictly after the last payment already inside the balance.
+function eaNextPaymentDate(paidThrough, day) {
+    const p = eaParseDate(paidThrough); if (!p || !day) return null;
+    let c = new Date(Date.UTC(p.getUTCFullYear(), p.getUTCMonth(), day));
+    if (c <= p) c = new Date(Date.UTC(p.getUTCFullYear(), p.getUTCMonth() + 1, day));
+    return eaIso(c);
+}
+function eaNum(id) { const el = document.getElementById(id); return el ? parseFloat(el.value) : NaN; }
+function eaVal(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+
+// Standard annuity formula at the loan's yearly rate / 12.
+function eaAnnuity(balance, yearlyRate, months) {
+    if (!(balance > 0) || !(months > 0)) return 0;
+    const r = yearlyRate / 12;
+    return r > 0 ? balance * r / (1 - Math.pow(1 + r, -months)) : balance / months;
+}
+// Months needed to repay `balance` with a fixed `payment` (null when the payment never covers the interest).
+function eaMonthsFor(balance, yearlyRate, payment) {
+    if (!(balance > 0)) return 0;
+    const r = yearlyRate / 12;
+    if (!(payment > 0)) return null;
+    if (r <= 0) return Math.ceil(balance / payment - 1e-9);
+    if (payment <= balance * r) return null;
+    return Math.ceil(-Math.log(1 - balance * r / payment) / Math.log(1 + r) - 1e-9);
+}
+
+function eaMoneyInput(id, sym, value, opts) {
+    opts = opts || {};
+    return `<div class="ea-money"><span aria-hidden="true">${sym}</span><input class="minput" type="number" inputmode="decimal" step="0.01" min="${opts.min === undefined ? 0 : opts.min}" id="${id}" value="${escapeHtml(value)}" aria-label="${escapeHtml(opts.label || 'Amount')} in ${sym === '€' ? 'euros' : 'dollars'}"${opts.orig !== undefined ? ` data-orig="${escapeHtml(opts.orig)}"` : ''}${opts.eur ? ` data-eur="1" oninput="eaEurPrev(this)"` : ''}${opts.oninput && !opts.eur ? ` oninput="${opts.oninput}"` : ''}></div>${opts.eur ? `<div class="ea-meta" id="${id}-p"></div>` : ''}`;
+}
+// "≈ $x" under a euro input, from the rate in use.
+function eaEurPrev(input) {
+    const p = document.getElementById(input.id + '-p');
+    if (!p) return;
+    const amt = parseFloat(input.value);
+    if (isNaN(amt) || amt < 0 || eurUsdRate === null) { p.textContent = ''; return; }
+    p.textContent = `≈ $${(amt * eurUsdRate).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+}
+// Recompute all visible "≈ $" previews once the rate resolves (or changes).
+function refreshEurPreviews() {
+    document.querySelectorAll('#eaSheet input[data-eur="1"]').forEach(eaEurPrev);
 }
 
 // ── EUR -> USD rate (fetched once, cached for the session) ────────────────
@@ -2839,69 +3038,186 @@ function updateEurRateCaption() {
     }
 }
 
-// Recompute all visible "≈ $" previews once the rate resolves (or changes).
-function refreshEurPreviews() {
-    eaNewValuePreview();
-    _eaItems.forEach((it, i) => { if (it.currency === 'EUR') eaEditPreview(i); });
-}
-
-function eaNewValuePreview() {
-    const preview = document.getElementById('eaNewValuePreview');
-    if (!preview) return;
-    const amt = parseFloat(document.getElementById('eaNewValue').value);
-    if (isNaN(amt) || amt < 0 || eurUsdRate === null) { preview.textContent = ''; return; }
-    preview.textContent = `≈ $${(amt * eurUsdRate).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
-}
-
-function eaEditPreview(i) {
-    const input = document.getElementById(`eaVal-${i}`);
-    const preview = document.getElementById(`eaValPreview-${i}`);
-    if (!input || !preview) return;
-    if (input.dataset.currency !== 'EUR') { preview.textContent = ''; return; }
-    const amt = parseFloat(input.value);
-    if (isNaN(amt) || amt < 0 || eurUsdRate === null) { preview.textContent = ''; return; }
-    preview.textContent = `≈ $${(amt * eurUsdRate).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+// ── Opening, closing, sections ─────────────────────────────────────────────
+function openEditAssets(sec) {
+    _eaOpener = document.activeElement;
+    document.getElementById('eaModal').classList.add('open');
+    document.body.classList.add('ea-open');
+    ensureEurUsdRate();
+    eaGo(typeof sec === 'string' ? sec : 'monthly');
+    updateEditAssetsView();
+    setTimeout(() => { const s = document.getElementById('eaSheet'); if (s) s.focus(); }, 0);
 }
 
 function closeEditAssets() {
+    eaCloseOpen();
     document.getElementById('eaModal').classList.remove('open');
+    document.body.classList.remove('ea-open');
+    if (_eaOpener && _eaOpener.focus) { try { _eaOpener.focus(); } catch (e) {} }
+    _eaOpener = null;
+    eaRefreshNudge();
+}
+
+function eaGo(sec) {
+    _eaSec = sec;
+    document.querySelectorAll('#eaSheet .ea-sec').forEach(s => s.classList.toggle('on', s.id === 'eaSec-' + sec));
+    document.querySelectorAll('#eaSheet .ea-tab').forEach(t => t.setAttribute('aria-selected', t.id === 'eaTab-' + sec ? 'true' : 'false'));
+    const c = document.getElementById('eaContent'); if (c) c.scrollTop = 0;
 }
 
 function updateEditAssetsView() {
     const ss = zhLoadSession();
     document.getElementById('eaSignedInAs').textContent = ss && ss.email ? `Signed in as ${ss.email}` : 'Signed in';
-    eaStatus('', false);
+    _eaLastMsg = null; eaPaintStatus();
     loadEditAssetsList();
     loadPortfolios();
     loadSalaryHistory();
 }
 
+// ── Status line: beside the thing that was saved ───────────────────────────
+// A click remembers which card/row/form it came from; the message lands on that line, and survives the re-draw
+// that follows a save. If there is no such line it goes to the strip under the title.
+document.addEventListener('click', e => {
+    const t = e.target;
+    if (!t || !t.closest || !t.closest('#eaSheet')) return;
+    const sc = t.closest('[data-ea-scope]');
+    _eaStatusKey = sc ? sc.dataset.eaScope : '';
+    _eaStatusInForm = !!t.closest('.ea-form');
+}, true);
 function eaStatus(msg, isErr) {
-    const el = document.getElementById('eaStatusMsg');
-    if (!el) return;
-    el.textContent = msg;
-    el.style.color = isErr ? 'var(--red)' : 'var(--green)';
+    _eaLastMsg = { key: _eaStatusKey, inForm: _eaStatusInForm, msg, isErr: !!isErr };
+    eaPaintStatus();
+}
+function eaPaintStatus() {
+    document.querySelectorAll('#eaSheet .ea-st-card, #eaSheet .ea-st-form').forEach(el => { el.textContent = ''; el.classList.remove('ok', 'err'); });
+    const g = document.getElementById('eaStatusMsg');
+    if (g) { g.textContent = ''; g.classList.remove('ok', 'err'); }
+    const m = _eaLastMsg;
+    if (!m) return;
+    let el = null;
+    if (m.key) {
+        const sc = [...document.querySelectorAll('#eaSheet [data-ea-scope]')].find(s => s.dataset.eaScope === m.key);
+        if (sc) el = (m.inForm && sc.querySelector('.ea-st-form')) || sc.querySelector('.ea-st-card') || sc.querySelector('.ea-st-form');
+    }
+    const tgt = el || g;
+    if (!tgt) return;
+    tgt.textContent = m.msg;
+    tgt.classList.add(m.isErr ? 'err' : 'ok');
 }
 
-async function loadEditAssetsList() {
-    const wrap = document.getElementById('eaListWrap');
-    wrap.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:10px 0;">Loading…</div>';
-    try {
-        const [items, loans, vehicles, revals] = await Promise.all([
-            rpc('manual_assets_list'),
-            rpc('loan_details_list').catch(() => []),
-            rpc('vehicle_details_list').catch(() => []),
-            rpc('asset_revaluation_settings_list').catch(() => []),
-        ]);
-        _eaLoanDetails = {};
-        (loans || []).forEach(r => { _eaLoanDetails[String(r.label).toLowerCase()] = r; });
+// ── One form open at a time, in place ──────────────────────────────────────
+function eaCloseOpen() {
+    const o = _eaOpen; _eaOpen = null;
+    if (!o) return;
+    if (o.type === 'slot') { const el = document.getElementById(o.slotId); if (el) el.innerHTML = ''; }
+    else {
+        const el = document.getElementById(o.id); if (el) el.style.display = 'none';
+        const b = document.getElementById(o.btnId); if (b) { b.textContent = o.closedText; b.setAttribute('aria-expanded', 'false'); }
+    }
+}
+function eaOpenSlot(slotId, key, html) {
+    if (_eaOpen && _eaOpen.type === 'slot' && _eaOpen.key === key) { eaCloseOpen(); return false; }
+    eaCloseOpen();
+    const el = document.getElementById(slotId);
+    if (!el) return false;
+    el.innerHTML = html;
+    _eaOpen = { type: 'slot', slotId, key };
+    const f = el.querySelector('input:not([type=hidden]),select');
+    if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    refreshEurPreviews();
+    return true;
+}
+// A form that is already in the page (portfolio transaction, salary entry, house cost basis).
+function eaToggleStatic(id, btnId, openText, closedText) {
+    const el = document.getElementById(id), btn = document.getElementById(btnId);
+    if (!el) return false;
+    const willShow = el.style.display === 'none' || !el.style.display;
+    if (!willShow) { eaCloseOpen(); return false; }
+    eaCloseOpen();
+    el.style.display = 'block';
+    if (btn) { btn.textContent = openText; btn.setAttribute('aria-expanded', 'true'); }
+    _eaOpen = { type: 'static', id, btnId, openText, closedText };
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    return true;
+}
+function eaFormShell(o) {
+    return `<div class="ea-form" role="group" aria-label="${escapeHtml(o.title)}">
+        <h4>${escapeHtml(o.title)}</h4>${o.hint ? `<p class="ea-hint">${o.hint}</p>` : ''}
+        ${o.body}
+        <div class="ea-bar"><button class="ea-btn primary" id="${o.id || ''}" onclick="${o.save}">${escapeHtml(o.saveLabel || 'Save')}</button><button class="ea-btn ghost" onclick="eaCloseOpen()">Cancel</button><span class="ea-st ea-st-form"></span></div>
+    </div>`;
+}
+// "Remove" asks once, in place.
+function eaAskRemove(btn, what, call) {
+    const host = btn.closest('.ea-rm');
+    if (!host) return;
+    host.dataset.orig = host.innerHTML;
+    host.innerHTML = `<span class="ea-confirm">Remove ${escapeHtml(what)}? This cannot be undone. <button class="ea-btn sm danger" onclick="${call}">Yes, remove</button><button class="ea-btn sm ghost" onclick="eaCancelRemove(this)">Cancel</button></span>`;
+    const y = host.querySelector('button'); if (y) y.focus();
+}
+function eaCancelRemove(btn) {
+    const host = btn.closest('.ea-rm');
+    if (host && host.dataset.orig !== undefined) { host.innerHTML = host.dataset.orig; delete host.dataset.orig; }
+}
+
+document.addEventListener('keydown', e => {
+    const modal = document.getElementById('eaModal');
+    if (!modal || !modal.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+        if (_eaOpen) eaCloseOpen(); else closeEditAssets();
+        e.stopPropagation();
+        return;
+    }
+    if (e.key === 'Tab') {      // keep keyboard focus inside the sheet while it is open
+        const f = [...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]')].filter(x => x.offsetParent !== null);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === document.getElementById('eaSheet'))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+});
+document.getElementById('eaModal').addEventListener('click', e => { if (e.target === document.getElementById('eaModal')) closeEditAssets(); });
+
+// ── Loading ────────────────────────────────────────────────────────────────
+// `light` = only what the dashboard nudge needs (items, loan schedules, extras).
+async function eaFetch(light) {
+    const extrasP = rpc('edit_assets_extras').then(v => ({ ok: true, v }), err => ({ ok: false, err }));
+    const [items, loans, vehicles, revals] = await Promise.all([
+        rpc('manual_assets_list'),
+        rpc('loan_details_list').catch(() => []),
+        light ? Promise.resolve([]) : rpc('vehicle_details_list').catch(() => []),
+        light ? Promise.resolve([]) : rpc('asset_revaluation_settings_list').catch(() => []),
+    ]);
+    const ex = await extrasP;
+    if (ex.ok && ex.v && typeof ex.v === 'object') {
+        _eaExtras = { basis: Array.isArray(ex.v.basis) ? ex.v.basis : [], last_typed: Array.isArray(ex.v.last_typed) ? ex.v.last_typed : [], events: Array.isArray(ex.v.events) ? ex.v.events : [] };
+        _eaExtrasState = 'ok'; _eaExtrasWhy = '';
+    } else {
+        _eaExtras = null;
+        const st = ex.ok ? 0 : (ex.err && ex.err.status);
+        _eaExtrasState = (st === 404 || (ex.err && /could not find|does not exist|not found/i.test(ex.err.message || ''))) ? 'missing' : 'error';
+        _eaExtrasWhy = ex.ok ? 'unexpected answer' : (ex.err && ex.err.message) || '';
+    }
+    _eaLoanDetails = {};
+    (loans || []).forEach(r => { _eaLoanDetails[eaKey(r.label)] = r; });
+    if (!light) {
         _eaVehicleDetails = {};
-        (vehicles || []).forEach(r => { _eaVehicleDetails[String(r.label).toLowerCase()] = r; });
+        (vehicles || []).forEach(r => { _eaVehicleDetails[eaKey(r.label)] = r; });
         _eaRevalSettings = {};
-        (revals || []).forEach(r => { _eaRevalSettings[String(r.label).toLowerCase()] = r; });
-        renderEditAssetsTable(Array.isArray(items) ? items : []);
+        (revals || []).forEach(r => { _eaRevalSettings[eaKey(r.label)] = r; });
+    }
+    _eaItems = Array.isArray(items) ? items : [];
+}
+
+const EA_LIST_IDS = ['eaMonthly', 'eaBankList', 'eaInvestList', 'eaLoanList', 'eaHomeList'];
+async function loadEditAssetsList() {
+    EA_LIST_IDS.forEach(id => { const el = document.getElementById(id); if (el && !el.innerHTML.trim()) el.innerHTML = '<div class="ea-empty">Loading…</div>'; });
+    try {
+        await eaFetch(false);
+        eaRenderLists();
     } catch (err) {
-        wrap.innerHTML = `<div style="color:var(--red);font-size:12px;padding:10px 0;">Failed to load: ${escapeHtml(err.message)}</div>`;
+        EA_LIST_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<div class="ea-st err" style="display:block">Failed to load: ${escapeHtml(err.message)}</div>`; });
     }
 }
 
@@ -2918,104 +3234,817 @@ function subtypeOptionsHtml(selected) {
     return opts.map(([v, l]) => `<option value="${v}" ${(selected || '') === v ? 'selected' : ''}>${l}</option>`).join('');
 }
 
-function renderEditAssetsTable(items) {
-    _eaItems = items;
-    const wrap = document.getElementById('eaListWrap');
-    if (!items.length) {
-        wrap.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:10px 0;">No manual assets yet — add one below.</div>';
-        return;
+function eaKind(it) {
+    if (it.kind === 'loan') return 'loan';
+    if (it.type === 'bank') return 'bank';
+    if (EA_REVAL_TYPES.includes(it.type)) return 'home';
+    return 'invest';
+}
+function eaIdxByLabel(label) { return _eaItems.findIndex(x => eaKey(x.label) === eaKey(label)); }
+
+// ── What we know about each loan (the engine's own reading: typed rate, else worked out from the payment) ──
+function eaLoanTerms(it) {
+    const d = _eaLoanDetails[eaKey(it.label)] || {};
+    const bal = eaNative(it);
+    const pay = Number(d.monthly_payment) || 0;
+    const auto = d.auto_reduce === true;
+    let left = Number(d.remaining_months) || 0;
+    if (left > 0 && d.updated_at && !auto) {          // as E.buildState: months typed once, counted down since
+        const u = new Date(d.updated_at), now = new Date();
+        if (!isNaN(u.getTime())) left -= Math.max(0, (now.getFullYear() - u.getFullYear()) * 12 + (now.getMonth() - u.getMonth()));
     }
-    const rowsHtml = items.map((it, i) => {
-        const kindLbl = it.kind === 'loan' ? 'Loan' : (it.type || 'asset');
-        const liq = it.is_liquid ? 'Liquid' : 'Illiquid';
-        const isEur = it.currency === 'EUR' && it.original_value !== null && it.original_value !== undefined;
-        const displayVal = isEur ? Math.abs(Number(it.original_value) || 0) : Math.abs(Number(it.value) || 0);
-        const ccySym = isEur ? '€' : '$';
-        const hasDetails = it.kind === 'loan' || EA_VEHICLE_TYPES.includes(it.type) || EA_REVAL_TYPES.includes(it.type);
-        const subtypeHtml = (it.kind !== 'loan' && it.type === 'bank')
-            ? `<select class="minput" id="eaSubtype-${i}" style="margin-top:5px;padding:4px 6px;font-size:10px;" title="Account subtype">${subtypeOptionsHtml(it.account_subtype)}</select>`
-            : '';
-        const mainRow = `<tr>
-            <td><b>${escapeHtml(it.label)}</b></td>
-            <td>${escapeHtml(kindLbl)}</td>
-            <td>${liq}</td>
-            <td>
-                <div style="display:flex;align-items:center;gap:4px;" title="${isEur ? 'Editing in EUR' : 'Editing in USD'}">
-                    <span style="font-size:11px;color:var(--text2);width:9px;">${ccySym}</span>
-                    <input class="minput" style="padding:5px 8px;width:90px;" type="number" step="0.01" min="0" id="eaVal-${i}" value="${displayVal}" data-currency="${isEur ? 'EUR' : 'USD'}" oninput="eaEditPreview(${i})">
-                </div>
-                <div id="eaValPreview-${i}" style="font-size:10px;color:var(--text2);margin-top:2px;min-height:12px;"></div>
-                ${subtypeHtml}
-            </td>
-            <td style="white-space:nowrap;">
-                <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
-                    <div>
-                        <button class="mgray" style="padding:5px 10px;" onclick="saveEditAsset(${i})">Save</button>
-                        <button class="mgray" style="padding:5px 10px;color:var(--red);" onclick="removeEditAsset(${i})">Remove</button>
-                    </div>
-                    ${hasDetails ? `<button class="mgray" style="padding:4px 9px;font-size:10px;" id="eaDetailsBtn-${i}" onclick="toggleEaDetails(${i})">Details &#9662;</button>` : ''}
-                </div>
-            </td>
-        </tr>`;
-        const detailsRow = hasDetails
-            ? `<tr id="eaDetails-${i}" style="display:none;"><td colspan="5" style="background:var(--card);padding:14px;border-top:1px dashed var(--border);">${buildDetailsPanel(it, i)}</td></tr>`
-            : '';
-        return mainRow + detailsRow;
-    }).join('');
-    wrap.innerHTML = `<table><thead><tr><th>Label</th><th>Type</th><th>Liquid</th><th>Value ($/€)</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
-    refreshEurPreviews();
-    // Reapply whichever Details panels were open before this reload.
-    items.forEach((it, i) => {
-        if (!_eaExpanded.has(String(it.label).toLowerCase())) return;
-        const row = document.getElementById(`eaDetails-${i}`);
-        const btn = document.getElementById(`eaDetailsBtn-${i}`);
-        if (row) row.style.display = 'table-row';
-        if (btn) btn.innerHTML = 'Details &#9652;';
+    const typed = d.interest_rate_pct !== null && d.interest_rate_pct !== undefined && d.interest_rate_pct !== '';
+    const hasSchedule = pay > 0 && left > 0;
+    const implied = hasSchedule ? ZhEngine.impliedRate(bal, pay, left) : 0;
+    const rate = typed ? Number(d.interest_rate_pct) / 100 : implied;
+    return { d, bal, pay, left, auto, typed, hasSchedule, implied, rate,
+             next: auto ? eaNextPaymentDate(d.paid_through, d.payment_day) : null };
+}
+function eaLoanUpsert(it, patch) {      // loan_details_upsert with every field the loan already has (an empty one leaves the stored value)
+    const T = eaLoanTerms(it), d = T.d;
+    return rpcAuth('loan_details_upsert', Object.assign({
+        p_label: it.label,
+        p_interest_rate_pct: T.typed ? Number(d.interest_rate_pct) : null,
+        p_term_months: d.term_months ?? null,
+        p_remaining_months: T.left > 0 ? T.left : (d.remaining_months ?? null),
+        p_monthly_payment: T.pay > 0 ? T.pay : null,
+        p_start_date: d.start_date || null,
+        p_loan_type: d.loan_type || null,
+        p_note: d.note || null,
+    }, patch));
+}
+
+// ── Ages ("updated 12 days ago") and the five-week nudge ───────────────────
+function eaAgeInfo(label) {
+    if (!_eaExtras) return null;
+    const x = _eaExtras.last_typed.find(r => eaKey(r.label) === eaKey(label));
+    const t = x ? (x.typed_at || x.holding_updated_at) : null;
+    if (!t) return null;
+    const ms = Date.now() - new Date(t).getTime();
+    if (isNaN(ms)) return null;
+    const days = Math.max(0, Math.floor(ms / 864e5));
+    const text = days === 0 ? 'updated today' : days === 1 ? 'updated yesterday' : days < 60 ? `updated ${days} days ago` : `updated ${Math.round(days / 30.4)} months ago`;
+    return { days, text, stale: days > EA_STALE_DAYS };
+}
+// The figures the owner types by hand: banks, investments and loans that do not go down by themselves
+// (a loan with no payments set up is held flat and is not counted).
+function eaTypedFigures() {
+    return _eaItems.filter(it => {
+        const k = eaKind(it);
+        if (k === 'bank' || k === 'invest') return true;
+        if (k === 'loan') { const T = eaLoanTerms(it); return T.hasSchedule && !T.auto; }
+        return false;
     });
 }
+function eaStaleFigures() { return eaExtrasOn() ? eaTypedFigures().filter(it => { const a = eaAgeInfo(it.label); return a && a.stale; }) : []; }
+function eaReviewDue(T) {
+    if (!T.d.rate_review_date) return null;
+    const days = Math.ceil((eaParseDate(T.d.rate_review_date).getTime() - Date.now()) / 864e5);
+    return days <= EA_REVIEW_DAYS ? days : null;
+}
+function eaUpdateCounts() {
+    const stale = eaStaleFigures(), cnt = { monthly: stale.length, bank: 0, invest: 0, loans: 0, home: 0, salary: 0 };
+    stale.forEach(it => { const k = eaKind(it); cnt[k === 'loan' ? 'loans' : k]++; });
+    _eaItems.filter(it => it.kind === 'loan').forEach(it => { if (eaExtrasOn() && eaReviewDue(eaLoanTerms(it)) !== null) cnt.loans++; });
+    Object.keys(cnt).forEach(k => {
+        const el = document.getElementById('eaCnt-' + k); if (!el) return;
+        el.hidden = !cnt[k]; el.textContent = cnt[k] || '';
+        el.title = cnt[k] ? `${cnt[k]} need${cnt[k] === 1 ? 's' : ''} a look` : '';
+    });
+}
+function eaUpdateNotice() {
+    const sub = document.getElementById('eaMonthlySub');
+    if (sub) sub.textContent = 'The figures that change. Type what you see today, then save once.' + (_eaExtrasState === 'ok' ? ' Anything not touched for more than 5 weeks is marked “check this”.' : '');
+    const el = document.getElementById('eaNotice'); if (!el) return;
+    if (_eaExtrasState === 'ok' || _eaExtrasState === 'idle') { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = _eaExtrasState === 'missing'
+        ? 'Extra repayments, adding money to an investment, the money-put-in figure, "goes down by itself" and the "updated" dates appear once the database update is applied.'
+        : 'The extra figures could not be read just now' + (_eaExtrasWhy ? ' (' + _eaExtrasWhy + ')' : '') + ', so the new actions are hidden for the moment.';
+}
+// The dashboard line: "N typed figures are more than 5 weeks old", with a link that opens Monthly update.
+function eaUpdateNudge() {
+    const el = document.getElementById('eaNudge'); if (!el) return;
+    const n = eaStaleFigures().length;
+    if (!n) { el.classList.remove('on'); el.textContent = ''; return; }
+    el.textContent = `${n} typed figure${n === 1 ? ' is' : 's are'} more than 5 weeks old`;
+    el.classList.add('on');
+}
+async function eaRefreshNudge() {
+    const m = document.getElementById('eaModal');
+    if (m && m.classList.contains('open')) { eaUpdateNudge(); return; }
+    try { await eaFetch(true); } catch (e) { const el = document.getElementById('eaNudge'); if (el) el.classList.remove('on'); return; }
+    eaUpdateNudge();
+}
+// loans_apply_due: once per page load, before the data is read. Silent when the function is missing or fails.
+async function eaApplyDue() {
+    try { const r = await rpcAuth('loans_apply_due'); return r && typeof r === 'object' ? r : null; } catch (e) { return null; }
+}
+function eaAnnounceDue(r) {
+    const applied = Array.isArray(r.applied) ? r.applied : [], skipped = Array.isArray(r.skipped) ? r.skipped : [];
+    const by = {};
+    applied.forEach(a => { (by[a.label] = by[a.label] || []).push(a); });
+    const mon = d => eaParseDate(d).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    const parts = Object.keys(by).map(label => {
+        const l = by[label], last = l[l.length - 1];
+        const owe = eaFmt(last.balance_after, eaSymOf(last.currency));
+        return l.length === 1 ? `${label}: ${mon(last.date)} payment applied, you now owe ${owe}.`
+                              : `${label}: ${l.length} payments applied (${mon(l[0].date)} to ${mon(last.date)}), you now owe ${owe}.`;
+    });
+    skipped.forEach(s => parts.push(`${s.label}: automatic payment skipped (${s.why}).`));
+    if (parts.length) toast(parts.join(' '), !applied.length, 8000);
+}
 
-function toggleEaDetails(i) {
+// ── Drawing the lists ──────────────────────────────────────────────────────
+function eaCaptureDirty() {
+    const out = [];
+    document.querySelectorAll('#eaSheet input[data-orig]').forEach(el => { if (el.id && el.value !== el.dataset.orig) out.push([el.id, el.value]); });
+    return out;
+}
+function eaRestoreDirty(list) {
+    list.forEach(([id, v]) => { const el = document.getElementById(id); if (el && el.dataset.orig !== v) el.value = v; });
+}
+function eaRenderLists() {
+    const dirty = eaCaptureDirty();
+    document.getElementById('eaMonthly').innerHTML = eaMonthlyHtml();
+    document.getElementById('eaBankList').innerHTML = eaBankHtml();
+    document.getElementById('eaInvestList').innerHTML = eaInvestHtml();
+    document.getElementById('eaLoanList').innerHTML = eaLoansHtml();
+    document.getElementById('eaHomeList').innerHTML = eaHomeHtml();
+    if (_eaOpen && _eaOpen.type === 'slot') {              // a form in a re-drawn card is gone; the "add" forms stay
+        const s = document.getElementById(_eaOpen.slotId);
+        if (!s || !s.firstElementChild) _eaOpen = null;
+    }
+    eaRestoreDirty(dirty);
+    eaUpdateNotice(); eaUpdateCounts(); eaUpdateNudge(); refreshEurPreviews(); eaPaintStatus();
+}
+
+function eaAgeHtml(it) {
+    const a = eaAgeInfo(it.label);
+    if (!a) return eaExtrasOn() ? '<span class="ea-meta">no update recorded yet</span>' : '';
+    return `<span class="ea-meta">${a.text}</span>${a.stale ? ' <span class="ea-tag warn">check this</span>' : ''}`;
+}
+
+// 1. Monthly update — the figures that change, in one short list
+function eaMonthlyHtml() {
+    const groups = [['bank', 'Bank & cash'], ['invest', 'Investments'], ['loan', 'Loans']];
+    let html = '';
+    groups.forEach(([k, title]) => {
+        const rows = [];
+        _eaItems.forEach((it, i) => {
+            if (eaKind(it) !== k) return;
+            let side, sub = '';
+            if (k === 'loan') {
+                const T = eaLoanTerms(it);
+                if (!T.hasSchedule) return;                      // a loan with no payments is held flat: nothing to update monthly
+                sub = `<div class="ea-meta">${eaFmt(T.pay, eaSym(it))} a month, ${T.left} months left</div>`;
+                if (T.auto) {
+                    side = `<div class="ea-auto"><b>${eaFmt(T.bal, eaSym(it))}</b><span class="ea-meta">${T.next ? 'next payment ' + escapeHtml(eaDay(T.next, { year: undefined })) : 'goes down by itself'}</span>${eaExtrasOn() ? `<button class="ea-btn sm" onclick="eaForm('m','correct',${i})">Correct it</button>` : ''}</div>`;
+                }
+            }
+            if (!side) side = eaMoneyInput(`eaMv-${i}`, eaSym(it), eaNative(it), { orig: eaNative(it), label: it.label });
+            const tag = k === 'loan' && eaLoanTerms(it).auto ? '<span class="ea-tag good">goes down by itself</span>' : eaAgeHtml(it);
+            rows.push(`<div class="ea-row" data-ea-scope="m:${escapeHtml(eaKey(it.label))}">
+                <div class="ea-row-main"><div class="ea-name">${escapeHtml(it.label)}</div>${sub}<div class="ea-tags">${tag}</div></div>
+                <div class="ea-row-side">${side}</div>
+                <div class="ea-slot" id="eaSlot-m-${i}"></div>
+            </div>`);
+        });
+        if (rows.length) html += `<div class="ea-group">${title}</div>${rows.join('')}`;
+    });
+    return html || '<div class="ea-empty">Nothing to update yet. Add a bank account, an investment or a loan in its own section.</div>';
+}
+
+// 2. Bank & cash
+function eaBankHtml() {
+    const cards = [];
+    _eaItems.forEach((it, i) => {
+        if (eaKind(it) !== 'bank') return;
+        cards.push(`<div class="ea-card" data-ea-scope="item:${escapeHtml(eaKey(it.label))}">
+            <div class="ea-card-top"><div><div class="ea-name">${escapeHtml(it.label)}</div><div class="ea-meta">${it.is_liquid ? 'Liquid' : 'Illiquid'}</div></div><div class="ea-tags">${eaAgeHtml(it)}</div></div>
+            <div class="ea-grid" style="margin-top:12px;">
+                <div class="ea-field"><label for="eaVal-${i}">Value now</label>${eaMoneyInput(`eaVal-${i}`, eaSym(it), eaNative(it), { orig: eaNative(it), eur: eaIsEur(it), label: it.label })}</div>
+                <div class="ea-field"><label for="eaSubtype-${i}">Kind of account</label><select class="minput" id="eaSubtype-${i}">${subtypeOptionsHtml(it.account_subtype)}</select></div>
+            </div>
+            <div class="ea-bar"><button class="ea-btn primary" onclick="saveEditAsset(${i})">Save</button><span class="ea-rm"><button class="ea-btn danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('"' + it.label + '"'))}, 'removeEditAsset(${i})')">Remove</button></span><span class="ea-st ea-st-card"></span></div>
+        </div>`);
+    });
+    return cards.join('') || '<div class="ea-empty">No bank accounts yet. Add one below.</div>';
+}
+
+// 3. Investments
+function eaBasisFor(it) {
+    if (!_eaExtras) return null;
+    return _eaExtras.basis.find(b => eaKey(b.label) === eaKey(it.label)) || null;
+}
+function eaEventsFor(it, kinds, max) {
+    if (!_eaExtras) return [];
+    return _eaExtras.events.filter(e => eaKey(e.label) === eaKey(it.label) && kinds.includes(e.kind))
+        .sort((a, b) => String(b.event_date).localeCompare(String(a.event_date))).slice(0, max || 6);
+}
+function eaInvestHtml() {
+    const cards = [];
+    _eaItems.forEach((it, i) => {
+        if (eaKind(it) !== 'invest') return;
+        const sym = eaSym(it), val = eaNative(it), b = eaBasisFor(it), on = eaExtrasOn();
+        let investedHtml = '—', gainHtml = '—', gainSub = on ? 'set the money you put in to see this' : '';
+        if (b && Number(b.invested) >= 0) {
+            const inv = Number(b.invested), bs = eaSymOf(b.currency);
+            investedHtml = eaFmt(inv, bs);
+            if (b.currency === eaCcy(it) && inv > 0) {
+                const g = val - inv, pct = g / inv * 100;
+                gainHtml = `<span class="${g >= 0 ? 'gain' : 'loss'}">${g >= 0 ? '+' : '-'}${eaFmt(Math.abs(g), sym)}</span>`;
+                gainSub = `<span class="${g >= 0 ? 'gain' : 'loss'}">${g >= 0 ? '+' : '-'}${Math.abs(pct).toFixed(1)}%</span>`;
+            } else gainSub = inv > 0 ? 'the figures are in different currencies' : '';
+        }
+        const ev = eaEventsFor(it, ['money_in', 'money_out'], 6);
+        cards.push(`<div class="ea-card" data-ea-scope="item:${escapeHtml(eaKey(it.label))}">
+            <div class="ea-card-top"><div><div class="ea-name">${escapeHtml(it.label)}</div></div><div class="ea-tags">${eaAgeHtml(it)}</div></div>
+            <div class="ea-stats">
+                <div class="ea-stat"><div class="k">Value now</div><div class="v">${eaFmt(val, sym)}</div></div>
+                ${on ? `<div class="ea-stat"><div class="k">Money you put in</div><div class="v">${investedHtml}</div></div>
+                <div class="ea-stat"><div class="k">Gain or loss</div><div class="v">${gainHtml}</div><div class="s">${gainSub}</div></div>` : ''}
+            </div>
+            <div class="ea-grid" style="margin-top:14px;max-width:280px;"><div class="ea-field"><label for="eaVal-${i}">Update the value</label>${eaMoneyInput(`eaVal-${i}`, sym, val, { orig: val, eur: eaIsEur(it), label: it.label })}</div></div>
+            <div class="ea-bar">
+                <button class="ea-btn primary" onclick="saveEditAsset(${i})">Save value</button>
+                ${on ? `<button class="ea-btn" onclick="eaForm('i','in',${i})">Add money</button><button class="ea-btn" onclick="eaForm('i','out',${i})">Take money out</button><button class="ea-btn ghost" onclick="eaForm('i','basis',${i})">Set money put in</button>` : ''}
+                <span class="ea-rm"><button class="ea-btn danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('"' + it.label + '"'))}, 'removeEditAsset(${i})')">Remove</button></span>
+                <span class="ea-st ea-st-card"></span>
+            </div>
+            <div class="ea-slot" id="eaSlot-i-${i}"></div>
+            ${ev.length ? `<div class="ea-evh">Recent movements</div>${ev.map(e => {
+                const s = eaSymOf(e.currency || eaCcy(it));
+                return `<div class="ea-ev"><span class="d">${escapeHtml(eaDay(e.event_date))}</span><span>${e.kind === 'money_in' ? 'Added' : 'Took out'} ${eaFmt(e.amount, s)}${e.note ? ' · ' + escapeHtml(e.note) : ''}</span><span class="r d">value after ${eaFmt(e.value_after, s)}</span></div>`;
+            }).join('')}` : ''}
+        </div>`);
+    });
+    return cards.join('') || '<div class="ea-empty">No manual investments yet. Add one below.</div>';
+}
+
+// 4. Loans
+function eaLoansHtml() {
+    const cards = [];
+    const on = eaExtrasOn();
+    _eaItems.forEach((it, i) => {
+        if (eaKind(it) !== 'loan') return;
+        const T = eaLoanTerms(it), d = T.d, sym = eaSym(it), rev = on ? eaReviewDue(T) : null;
+        const tags = [];
+        if (T.auto) tags.push('<span class="ea-tag good">goes down by itself</span>');
+        else if (T.hasSchedule) tags.push(eaAgeHtml(it));
+        if (rev !== null) tags.push(`<span class="ea-tag warn">${rev >= 0 ? `rate review in ${rev} day${rev === 1 ? '' : 's'}` : 'rate review date has passed'}</span>`);
+        let rateV = '—', rateS = '';
+        if (T.hasSchedule) {
+            if (T.typed) {
+                rateV = `${Number(d.interest_rate_pct)}%`;
+                rateS = on && d.rate_type ? (d.rate_type === 'fixed' ? 'fixed' : 'variable') + (d.rate_review_date ? ', review ' + escapeHtml(eaDay(d.rate_review_date)) : '') : 'typed by you';
+            } else if (T.implied > 0) {
+                rateV = `about ${(T.implied * 100).toFixed(2)}%`;
+                rateS = `worked out from your payment <button class="ea-btn sm" onclick="eaUseImplied(${i})">Use this</button>`;
+            } else { rateV = '0%'; rateS = 'payments just cover the balance'; }
+        }
+        const stats = `<div class="ea-stats">
+            <div class="ea-stat"><div class="k">What you still owe</div><div class="v">${eaFmt(T.bal, sym)}</div><div class="s">${T.auto ? 'worked out by the database' : ''}</div></div>
+            ${T.hasSchedule ? `<div class="ea-stat"><div class="k">Monthly payment</div><div class="v">${eaFmt(T.pay, sym)}</div><div class="s">${on && d.payment_day ? 'taken on day ' + d.payment_day : ''}</div></div>
+            <div class="ea-stat"><div class="k">Months left</div><div class="v">${T.left}</div><div class="s">ends ${escapeHtml(eaEndLabel(T.left))}</div></div>
+            <div class="ea-stat"><div class="k">Yearly rate</div><div class="v">${rateV}</div><div class="s">${rateS}</div></div>` : ''}
+        </div>`;
+        let swit = '';
+        if (on && T.hasSchedule) {
+            swit = `<div class="ea-switch" style="margin-top:14px;"><button type="button" role="switch" aria-checked="${T.auto}" aria-label="Goes down by itself" id="eaAuto-${i}" onclick="eaToggleAuto(${i})"></button>
+                <span><b>Goes down by itself</b>${T.auto ? (T.next ? ` · next payment ${escapeHtml(eaDay(T.next))}` : '') : ' · off: you update this loan by hand'}</span></div>`;
+        }
+        let flat = '';
+        if (!T.hasSchedule) flat = '<div class="ea-line">No payments are set up for this loan, so its balance is held flat. Add the payment and months left under Loan details to let it go down.</div>';
+        const ev = on ? eaEventsFor(it, ['payment', 'extra_repayment'], 6) : [];
+        cards.push(`<div class="ea-card" data-ea-scope="item:${escapeHtml(eaKey(it.label))}">
+            <div class="ea-card-top"><div class="ea-name">${escapeHtml(it.label)}</div><div class="ea-tags">${tags.join('')}</div></div>
+            ${stats}${swit}${flat}
+            <div class="ea-bar">
+                ${on && T.hasSchedule ? `<button class="ea-btn" onclick="eaForm('l','extra',${i})">Extra repayment</button>` : ''}
+                <button class="ea-btn" onclick="eaForm('l','correct',${i})">Correct the balance</button>
+                ${on && T.hasSchedule ? `<button class="ea-btn" onclick="eaForm('l','change',${i})">Change the payment or rate</button>` : ''}
+                <button class="ea-btn ghost" onclick="eaForm('l','details',${i})">Loan details</button>
+                <span class="ea-rm"><button class="ea-btn danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('"' + it.label + '"'))}, 'removeEditAsset(${i})')">Remove</button></span>
+                <span class="ea-st ea-st-card"></span>
+            </div>
+            <div class="ea-slot" id="eaSlot-l-${i}"></div>
+            ${ev.length ? `<div class="ea-evh">Recent payments and repayments</div>${ev.map(e => {
+                const s = eaSymOf(e.currency || eaCcy(it));
+                return `<div class="ea-ev"><span class="d">${escapeHtml(eaDay(e.event_date))}</span><span>${e.kind === 'extra_repayment' ? 'Extra repayment' : 'Payment'} ${eaFmt(e.amount, s)}${e.kind === 'payment' && e.interest !== null && e.interest !== undefined ? `, of which interest ${eaFmt(e.interest, s)}` : ''}</span><span class="r d">you owed ${eaFmt(e.value_after, s)} after</span></div>`;
+            }).join('')}` : ''}
+        </div>`);
+    });
+    return cards.join('') || '<div class="ea-empty">No loans yet. Add one below.</div>';
+}
+
+// 5. Home & vehicles
+function eaHomeHtml() {
+    const cards = [];
+    _eaItems.forEach((it, i) => {
+        if (eaKind(it) !== 'home') return;
+        const rs = _eaRevalSettings[eaKey(it.label)] || {};
+        const revOn = rs.auto_revalue_enabled !== false;
+        const hasRate = rs.custom_annual_rate_pct !== null && rs.custom_annual_rate_pct !== undefined;
+        const revLine = revOn ? (hasRate ? `Follows your own rate of ${escapeHtml(rs.custom_annual_rate_pct)}% a year` : 'Follows the market by itself') : 'Automatic revaluation is off';
+        const isVeh = EA_VEHICLE_TYPES.includes(it.type);
+        cards.push(`<div class="ea-card" data-ea-scope="item:${escapeHtml(eaKey(it.label))}">
+            <div class="ea-card-top"><div><div class="ea-name">${escapeHtml(it.label)}</div><div class="ea-meta">${it.type === 'real_estate' ? 'House' : 'Vehicle'} · ${revLine}</div></div></div>
+            <div class="ea-grid" style="margin-top:12px;max-width:280px;"><div class="ea-field"><label for="eaVal-${i}">Value now</label>${eaMoneyInput(`eaVal-${i}`, eaSym(it), eaNative(it), { orig: eaNative(it), eur: eaIsEur(it), label: it.label })}</div></div>
+            <div class="ea-bar">
+                <button class="ea-btn primary" onclick="saveEditAsset(${i})">Save value</button>
+                <button class="ea-btn" onclick="eaForm('h','reval',${i})">Automatic revaluation</button>
+                ${isVeh ? `<button class="ea-btn" onclick="eaForm('h','vehicle',${i})">Vehicle details</button>` : ''}
+                <button class="ea-btn ghost" onclick="eaForm('h','history',${i})">Value history</button>
+                <span class="ea-rm"><button class="ea-btn danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('"' + it.label + '"'))}, 'removeEditAsset(${i})')">Remove</button></span>
+                <span class="ea-st ea-st-card"></span>
+            </div>
+            <div class="ea-slot" id="eaSlot-h-${i}"></div>
+        </div>`);
+    });
+    return cards.join('') || '<div class="ea-empty">No house or vehicles yet. Add one below.</div>';
+}
+
+// ── "Add new" lives inside each section, with the type already chosen ──────
+function eaToggleAdd(sec) {
+    const typeField = sec === 'home' ? `<div class="ea-field"><label for="eaNew-home-type">What is it</label><select class="minput" id="eaNew-home-type"><option value="real_estate">House or property</option><option value="motorbike">Motorbike</option><option value="vehicle">Car or other vehicle</option></select></div>` : '';
+    const subField = sec === 'bank' ? `<div class="ea-field"><label for="eaNew-bank-subtype">Kind of account (optional)</label><select class="minput" id="eaNew-bank-subtype"><option value="">Not set</option><option value="checking">Checking</option><option value="savings">Savings</option><option value="joint">Joint</option><option value="cash">Cash</option><option value="meal_card">Meal Card</option></select></div>` : '';
+    const titles = { bank: 'New bank account', invest: 'New investment', loan: 'New loan', home: 'New house or vehicle' };
+    const valLabel = sec === 'loan' ? 'What you owe' : 'Value now';
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaNew-${sec}-label">Name</label><input class="minput" id="eaNew-${sec}-label" placeholder="${sec === 'bank' ? 'For example Savings account' : sec === 'loan' ? 'For example Student loan' : 'Name'}"></div>
+        ${typeField}
+        <div class="ea-field"><label for="eaNew-${sec}-value">${valLabel}</label>${eaMoneyInput(`eaNew-${sec}-value`, '€', '', { eur: true, label: valLabel })}</div>
+        ${subField}
+    </div>`;
+    const btn = document.getElementById('eaAddBtn-' + sec);
+    const slot = `eaSlot-add-${sec}`;
+    const el = document.getElementById(slot);
+    const wasOpen = _eaOpen && _eaOpen.type === 'slot' && _eaOpen.key === 'add:' + sec;
+    const opened = eaOpenSlot(slot, 'add:' + sec, `<div data-ea-scope="add:${sec}">` + eaFormShell({ title: titles[sec], body, save: `addEditAsset('${sec}')`, saveLabel: 'Add' }) + '</div>');
+    if (btn) btn.setAttribute('aria-expanded', opened ? 'true' : 'false');
+    return !wasOpen && el;
+}
+
+async function addEditAsset(sec) {
+    const label = eaVal(`eaNew-${sec}-label`).trim();
+    const type = sec === 'bank' ? 'bank' : sec === 'invest' ? 'manual_asset' : sec === 'loan' ? 'loan' : eaVal('eaNew-home-type');
+    const eurAmt = eaNum(`eaNew-${sec}-value`);
+    if (!label) { eaStatus('Enter a name.', true); return; }
+    if (isNaN(eurAmt) || eurAmt < 0) { eaStatus('Enter a valid non-negative value.', true); return; }
+    const rate = await ensureEurUsdRate();
+    const usdVal = eurAmt * rate;
+    eaStatus('Adding…', false);
+    try {
+        if (type === 'loan') {
+            await rpcAuth('manual_loan_upsert', { p_label: label, p_value: usdVal, p_is_liquid: false, p_scope_class: 'tradfi', p_currency: 'EUR', p_original_value: eurAmt });
+        } else {
+            const args = { p_label: label, p_type: type, p_value: usdVal, p_is_liquid: null, p_scope_class: null, p_currency: 'EUR', p_original_value: eurAmt };
+            if (type === 'bank') args.p_account_subtype = eaVal('eaNew-bank-subtype') || null;
+            await rpcAuth('manual_asset_upsert', args);
+        }
+        eaCloseOpen();
+        eaStatus('Added.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) {
+        eaStatus(err.message, true);
+    }
+}
+
+// ── Saving a typed value (one place; every list uses it) ───────────────────
+async function eaPersistValue(it, inputVal, subtype) {
+    let usdVal, currencyArgs;
+    if (eaIsEur(it)) {
+        const rate = await ensureEurUsdRate();
+        usdVal = inputVal * rate;
+        currencyArgs = { p_currency: 'EUR', p_original_value: inputVal };
+    } else {
+        usdVal = inputVal;
+        currencyArgs = {};
+    }
+    if (it.kind === 'loan') {
+        await rpcAuth('manual_loan_upsert', {
+            p_label: it.label, p_value: usdVal,
+            p_is_liquid: !!it.is_liquid, p_scope_class: it.scope_class || 'tradfi',
+            ...currencyArgs,
+        });
+    } else {
+        const args = {
+            p_label: it.label, p_type: it.type, p_value: usdVal,
+            p_is_liquid: it.is_liquid, p_scope_class: it.scope_class,
+            ...currencyArgs,
+        };
+        if (it.type === 'bank') args.p_account_subtype = (subtype !== undefined ? subtype : it.account_subtype) || null;   // omitted = the database blanks it
+        await rpcAuth('manual_asset_upsert', args);
+    }
+}
+
+async function saveEditAsset(i) {
     const it = _eaItems[i];
     if (!it) return;
-    const row = document.getElementById(`eaDetails-${i}`);
-    const btn = document.getElementById(`eaDetailsBtn-${i}`);
-    if (!row) return;
-    const willShow = row.style.display === 'none' || !row.style.display;
-    row.style.display = willShow ? 'table-row' : 'none';
-    if (btn) btn.innerHTML = willShow ? 'Details &#9652;' : 'Details &#9662;';
-    const key = String(it.label).toLowerCase();
-    if (willShow) _eaExpanded.add(key); else _eaExpanded.delete(key);
+    const inputVal = eaNum(`eaVal-${i}`);
+    if (isNaN(inputVal) || inputVal < 0) { eaStatus('Enter a valid non-negative number.', true); return; }
+    eaStatus('Saving…', false);
+    try {
+        const subtypeEl = document.getElementById(`eaSubtype-${i}`);
+        await eaPersistValue(it, inputVal, subtypeEl ? (subtypeEl.value || null) : undefined);
+        eaStatus('Saved.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) {
+        eaStatus(err.message, true);
+    }
 }
 
-// ── Details panel builder — assembles whichever sub-forms apply to this item ──
-function buildDetailsPanel(it, i) {
+async function eaSaveMonthly() {
+    const changes = [];
+    let bad = null;
+    document.querySelectorAll('#eaMonthly input[data-orig]').forEach(el => {
+        const i = Number(el.id.replace('eaMv-', ''));
+        if (el.value === el.dataset.orig) return;
+        const v = parseFloat(el.value);
+        if (isNaN(v) || v < 0) { bad = _eaItems[i] ? _eaItems[i].label : 'a row'; return; }
+        if (Math.abs(v - parseFloat(el.dataset.orig)) < 0.004) return;
+        changes.push([i, v]);
+    });
+    if (bad) { eaStatus(`Enter a valid non-negative number for ${bad}.`, true); return; }
+    if (!changes.length) { eaStatus('Nothing changed, nothing to save.', false); return; }
+    eaStatus('Saving…', false);
+    const done = [];
+    try {
+        for (const [i, v] of changes) { await eaPersistValue(_eaItems[i], v); done.push(_eaItems[i].label); }
+    } catch (err) {
+        eaStatus(`Saved ${done.length ? done.join(', ') : 'nothing'}; stopped at a problem: ${err.message}`, true);
+        await loadEditAssetsList();
+        return;
+    }
+    eaStatus(`Saved ${done.length} change${done.length === 1 ? '' : 's'}: ${done.join(', ')}.`, false);
+    await loadEditAssetsList();
+    await loadData();
+}
+
+async function removeEditAsset(i) {
+    const it = _eaItems[i];
+    if (!it) return;
+    eaStatus('Removing…', false);
+    try {
+        await rpcAuth('manual_asset_remove', { p_label: it.label });
+        eaStatus('Removed.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) {
+        eaStatus(err.message, true);
+    }
+}
+
+// ── Forms that open inside a card or row ───────────────────────────────────
+function eaForm(sec, kind, i) {
+    const it = _eaItems[i];
+    if (!it) return;
+    const slot = `eaSlot-${sec}-${i}`, key = `${sec}:${kind}:${i}`;
     let html = '';
-    if (it.kind === 'loan') html += buildLoanDetailsForm(it, i);
-    if (EA_VEHICLE_TYPES.includes(it.type)) html += buildVehicleDetailsForm(it, i);
-    if (EA_REVAL_TYPES.includes(it.type)) html += buildRevalSettingsForm(it, i);
-    if (EA_REVAL_TYPES.includes(it.type)) html += buildValueHistorySection(it, i);
-    return html;
+    if (kind === 'in' || kind === 'out') html = eaMoneyFormHtml(it, i, kind);
+    else if (kind === 'basis') html = eaBasisFormHtml(it, i);
+    else if (kind === 'correct') html = eaCorrectFormHtml(it, i);
+    else if (kind === 'extra') html = eaExtraFormHtml(it, i);
+    else if (kind === 'change') html = eaChangeFormHtml(it, i);
+    else if (kind === 'turnon') html = eaTurnOnFormHtml(it, i);
+    else if (kind === 'details') html = buildLoanDetailsForm(it, i);
+    else if (kind === 'reval') html = buildRevalSettingsForm(it, i);
+    else if (kind === 'vehicle') html = buildVehicleDetailsForm(it, i);
+    else if (kind === 'history') html = `<div class="ea-form"><h4>Value history</h4><div id="eaHistWrap-${i}"><div class="ea-meta">Loading…</div></div><div class="ea-bar"><button class="ea-btn ghost" onclick="eaCloseOpen()">Close</button></div></div>`;
+    if (!html) return;
+    const opened = eaOpenSlot(slot, key, html);
+    if (opened) {
+        if (kind === 'history') eaLoadValueHistory(i);
+        if (kind === 'in' || kind === 'out') eaMoneyPreview(i, kind);
+        if (kind === 'extra') eaExtraPreview(i);
+        if (kind === 'turnon') eaTurnOnPreview(i);
+    }
 }
 
-// ── Loan details (Phase 10) — informational only, doesn't touch the balance ──
-function buildLoanDetailsForm(it, i) {
-    const ld = _eaLoanDetails[String(it.label).toLowerCase()] || {};
-    return `
-    <div class="mrow" style="margin-bottom:14px;">
-        <label class="mlabel">Loan Details <span style="color:var(--text2);font-weight:400;text-transform:none;letter-spacing:0;">— informational only, does not change the balance above</span></label>
-        <div class="mrow-row">
-            <input class="minput" type="number" step="0.01" id="eaLoanRate-${i}" placeholder="Interest rate %" value="${escapeHtml(ld.interest_rate_pct ?? '')}" style="flex:1;min-width:100px;">
-            <input class="minput" type="number" step="1" id="eaLoanTerm-${i}" placeholder="Term (months)" value="${escapeHtml(ld.term_months ?? '')}" style="flex:1;min-width:100px;">
-            <input class="minput" type="number" step="1" id="eaLoanRemaining-${i}" placeholder="Remaining (months)" value="${escapeHtml(ld.remaining_months ?? '')}" style="flex:1;min-width:100px;">
-        </div>
-        <div class="mrow-row" style="margin-top:8px;">
-            <input class="minput" type="number" step="0.01" id="eaLoanPayment-${i}" placeholder="Monthly payment" value="${escapeHtml(ld.monthly_payment ?? '')}" style="flex:1;min-width:110px;">
-            <input class="minput" type="date" id="eaLoanStart-${i}" value="${escapeHtml(ld.start_date || '')}" title="Start date" style="flex:1;min-width:130px;">
-            <input class="minput" type="text" id="eaLoanType-${i}" placeholder="Loan type (e.g. mortgage)" value="${escapeHtml(ld.loan_type || '')}" style="flex:1;min-width:130px;">
-        </div>
-        <input class="minput" type="text" id="eaLoanNote-${i}" placeholder="Note (optional)" value="${escapeHtml(ld.note || '')}" style="margin-top:8px;">
-        <div style="margin-top:8px;"><button class="mgray" style="padding:6px 12px;" onclick="saveLoanDetails(${i})">Save Loan Details</button></div>
+// ── Investments: add money / take money out / set money put in ─────────────
+function eaBankChoices(it) {
+    return _eaItems.map((x, j) => [x, j]).filter(([x]) => eaKind(x) === 'bank' && eaCcy(x) === eaCcy(it));
+}
+function eaMoneyFormHtml(it, i, dir) {
+    const sym = eaSym(it), banks = eaBankChoices(it);
+    const inn = dir === 'in';
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaMAmt-${i}">Amount</label>${eaMoneyInput(`eaMAmt-${i}`, sym, '', { label: 'Amount', oninput: `eaMoneyPreview(${i},'${dir}')`, min: 0 })}</div>
+        <div class="ea-field"><label for="eaMDate-${i}">Date</label><input class="minput" type="date" id="eaMDate-${i}" value="${eaToday()}" max="${eaToday()}"></div>
+        <div class="ea-field"><label for="eaMBank-${i}">${inn ? 'Paid from this bank account (optional)' : 'Paid into this bank account (optional)'}</label>
+            <select class="minput" id="eaMBank-${i}" onchange="eaMoneyPreview(${i},'${dir}')"><option value="">None, do not change a bank account</option>${banks.map(([x, j]) => `<option value="${j}">${escapeHtml(x.label)}</option>`).join('')}</select></div>
+        <div class="ea-field"><label for="eaMNote-${i}">Note (optional)</label><input class="minput" id="eaMNote-${i}"></div>
+    </div>
+    <div class="ea-preview" id="eaMPrev-${i}"></div>`;
+    return eaFormShell({ title: inn ? `Add money to ${it.label}` : `Take money out of ${it.label}`, hint: inn ? 'The investment’s value and the money you put in both go up by the amount.' : 'The investment’s value and the money you put in both go down by the amount (never below zero).', body, save: `eaSaveMoney(${i},'${dir}')`, saveLabel: inn ? 'Add money' : 'Take money out', id: `eaMSave-${i}` });
+}
+function eaMoneyFigures(i, dir) {
+    const it = _eaItems[i], sym = eaSym(it), amt = eaNum(`eaMAmt-${i}`), val = eaNative(it);
+    const b = eaBasisFor(it), inv = b ? Number(b.invested) : null;
+    const bj = eaVal(`eaMBank-${i}`), bank = bj !== '' ? _eaItems[Number(bj)] : null;
+    const lines = []; let err = '';
+    if (!(amt > 0)) return { ready: false, lines, err };
+    const newVal = dir === 'in' ? val + amt : val - amt;
+    if (newVal < -0.004) err = `That is more than the investment is worth (${eaFmt(val, sym)}).`;
+    lines.push(`Value: ${eaFmt(val, sym)} → <b>${eaFmt(Math.max(0, newVal), sym)}</b>`);
+    if (inv !== null) lines.push(`Money you put in: ${eaFmt(inv, eaSymOf(b.currency))} → <b>${eaFmt(Math.max(0, dir === 'in' ? inv + amt : inv - amt), eaSymOf(b.currency))}</b>`);
+    else lines.push(dir === 'in' ? `Money you put in: not set yet → <b>${eaFmt(amt, sym)}</b>` : 'Money you put in: not set yet, stays unset');
+    if (bank) {
+        const bv = eaNative(bank), nb = dir === 'in' ? bv - amt : bv + amt;
+        if (nb < -0.004 && !err) err = `${bank.label} only has ${eaFmt(bv, eaSym(bank))}.`;
+        lines.push(`${escapeHtml(bank.label)}: ${eaFmt(bv, eaSym(bank))} → <b>${eaFmt(Math.max(0, nb), eaSym(bank))}</b>`);
+    }
+    return { ready: true, lines, err };
+}
+function eaMoneyPreview(i, dir) {
+    const out = document.getElementById(`eaMPrev-${i}`), btn = document.getElementById(`eaMSave-${i}`);
+    if (!out) return;
+    const f = eaMoneyFigures(i, dir);
+    out.innerHTML = f.ready ? `<div>What will change:</div>${f.lines.map(l => `<div>${l}</div>`).join('')}${f.err ? `<div class="bad">${escapeHtml(f.err)}</div>` : ''}` : '';
+    if (btn) btn.disabled = !f.ready || !!f.err;
+}
+async function eaSaveMoney(i, dir) {
+    const it = _eaItems[i]; if (!it) return;
+    const amt = eaNum(`eaMAmt-${i}`), date = eaVal(`eaMDate-${i}`);
+    if (!(amt > 0)) { eaStatus('Enter an amount above zero.', true); return; }
+    if (!date) { eaStatus('Pick a date.', true); return; }
+    if (date > eaToday()) { eaStatus('The date cannot be in the future.', true); return; }
+    const f = eaMoneyFigures(i, dir);
+    if (f.err) { eaStatus(f.err, true); return; }
+    const bj = eaVal(`eaMBank-${i}`), bank = bj !== '' ? _eaItems[Number(bj)] : null, note = eaVal(`eaMNote-${i}`).trim();
+    const args = { p_label: it.label, p_direction: dir, p_amount: amt, p_date: date };
+    if (bank) args.p_from_label = bank.label;
+    if (eaIsEur(it)) args.p_eur_usd = await ensureEurUsdRate();
+    if (note) args.p_note = note;
+    eaStatus('Saving…', false);
+    try {
+        await rpcAuth('manual_money_move', args);
+        eaStatus(dir === 'in' ? `Added ${eaFmt(amt, eaSym(it))} to ${it.label}.` : `Took ${eaFmt(amt, eaSym(it))} out of ${it.label}.`, false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+function eaBasisFormHtml(it, i) {
+    const b = eaBasisFor(it);
+    const body = `<div class="ea-grid"><div class="ea-field"><label for="eaBAmt-${i}">Money you put in so far</label>${eaMoneyInput(`eaBAmt-${i}`, eaSym(it), b ? Number(b.invested) : '', { label: 'Money put in' })}</div></div>`;
+    return eaFormShell({ title: `Money you put into ${it.label}`, hint: 'The total of what you paid in (not what it is worth now). The gain or loss is the value now minus this.', body, save: `eaSaveBasis(${i})`, saveLabel: 'Save' });
+}
+async function eaSaveBasis(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const v = eaNum(`eaBAmt-${i}`);
+    if (isNaN(v) || v < 0) { eaStatus('Enter a valid non-negative amount.', true); return; }
+    eaStatus('Saving…', false);
+    try {
+        await rpcAuth('manual_basis_set', { p_label: it.label, p_invested: v, p_currency: eaCcy(it) });
+        eaStatus('Saved.', false);
+        await loadEditAssetsList();
+    } catch (err) { eaStatus(err.message, true); }
+}
+
+// ── Loans ──────────────────────────────────────────────────────────────────
+// Correct the balance (type what the bank says today)
+function eaCorrectFormHtml(it, i) {
+    const T = eaLoanTerms(it), sym = eaSym(it);
+    let extra = '', hint = 'Type what the bank says you owe today.';
+    if (T.auto && T.d.payment_day) {
+        extra = `<div class="ea-field"><label for="eaCDate-${i}">Last payment already in this balance</label><input class="minput" type="date" id="eaCDate-${i}" value="${eaLastPaymentDate(T.d.payment_day, eaToday())}" max="${eaToday()}"></div>`;
+        hint += ' This replaces the worked-out balance; the date stops the same payment being taken off twice.';
+    }
+    const body = `<div class="ea-grid"><div class="ea-field"><label for="eaCAmt-${i}">What you owe today</label>${eaMoneyInput(`eaCAmt-${i}`, sym, T.bal, { label: 'What you owe' })}</div>${extra}</div>`;
+    return eaFormShell({ title: `Correct the balance of ${it.label}`, hint, body, save: `eaSaveCorrect(${i})`, saveLabel: 'Save balance' });
+}
+async function eaSaveCorrect(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const v = eaNum(`eaCAmt-${i}`);
+    if (isNaN(v) || v < 0) { eaStatus('Enter a valid non-negative number.', true); return; }
+    const dateEl = document.getElementById(`eaCDate-${i}`);
+    eaStatus('Saving…', false);
+    try {
+        await eaPersistValue(it, v);
+        if (dateEl && dateEl.value) await rpcAuth('loan_schedule_set', { p_label: it.label, p_paid_through: dateEl.value });
+        eaStatus('Balance saved.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+
+// Extra repayment: lower the payment (same end date) or finish sooner (same payment)
+function eaExtraFormHtml(it, i) {
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaXAmt-${i}">Amount you are paying off</label>${eaMoneyInput(`eaXAmt-${i}`, eaSym(it), '', { label: 'Extra repayment', oninput: `eaExtraPreview(${i})` })}</div>
+        <div class="ea-field"><label for="eaXDate-${i}">Date paid</label><input class="minput" type="date" id="eaXDate-${i}" value="${eaToday()}" max="${eaToday()}"></div>
+    </div>
+    <div style="margin-top:12px;">
+        <label class="ea-choice"><input type="radio" name="eaXMode-${i}" value="lower" checked onchange="eaExtraMode(${i})"><span><b>Lower the monthly payment</b> (same end date)</span></label>
+        <label class="ea-choice"><input type="radio" name="eaXMode-${i}" value="shorter" onchange="eaExtraMode(${i})"><span><b>Finish sooner</b> (same payment)</span></label>
+    </div>
+    <div class="ea-preview" id="eaXPrev-${i}"></div>
+    <div class="ea-grid" style="margin-top:12px;" id="eaXOverWrap-${i}" hidden></div>`;
+    return eaFormShell({ title: `Extra repayment on ${it.label}`, hint: 'The balance goes down by the amount straight away. Check the new figure below against what the bank tells you, and change it if they differ.', body, save: `eaSaveExtra(${i})`, saveLabel: 'Save extra repayment', id: `eaXSave-${i}` });
+}
+function eaExtraMode(i) {
+    const w = document.getElementById(`eaXOverWrap-${i}`); if (w) { w.innerHTML = ''; w.hidden = true; }
+    eaExtraPreview(i);
+}
+// Works out the new payment or the new months, shows it, and offers it as an editable figure.
+function eaExtraFigures(i) {
+    const it = _eaItems[i], T = eaLoanTerms(it), sym = eaSym(it);
+    const amt = eaNum(`eaXAmt-${i}`), mode = (document.querySelector(`input[name="eaXMode-${i}"]:checked`) || {}).value || 'lower';
+    const r = { mode, sym, T, amt, ready: false, err: '', lines: [], newPay: null, newMonths: null, paidOff: false };
+    if (!(amt > 0)) return r;
+    if (amt > T.bal + 0.004) { r.err = `That is more than you owe (${eaFmt(T.bal, sym)}).`; return r; }
+    const nb = Math.max(0, T.bal - amt);
+    r.newBal = nb; r.ready = true;
+    const rateTxt = T.typed ? `the rate you typed, ${(T.rate * 100).toFixed(2)}% a year` : `${(T.rate * 100).toFixed(2)}% a year, worked out from your payment`;
+    r.lines.push(`You will owe <b>${eaFmt(nb, sym)}</b> (now ${eaFmt(T.bal, sym)}).`);
+    if (nb <= 0.004) { r.paidOff = true; r.lines.push('This pays the loan off completely.'); return r; }
+    if (mode === 'lower') {
+        r.newPay = eaRound2(eaAnnuity(nb, T.rate, T.left));
+        r.lines.push(`New monthly payment <b>${eaFmt(r.newPay, sym)}</b> (now ${eaFmt(T.pay, sym)}), still ending ${escapeHtml(eaEndLabel(T.left))}.`);
+    } else {
+        const n2 = eaMonthsFor(nb, T.rate, T.pay);
+        if (n2 === null) { r.err = 'At this payment the balance would never be paid off. Lower the payment instead.'; return r; }
+        r.newMonths = n2;
+        r.lines.push(`The loan ends <b>${escapeHtml(eaEndLabel(n2))}</b> instead of ${escapeHtml(eaEndLabel(T.left))}: <b>${n2} months left</b> (${Math.max(0, T.left - n2)} sooner), same payment of ${eaFmt(T.pay, sym)}.`);
+    }
+    r.lines.push(`<span class="ea-meta">Worked out with the standard loan formula at ${rateTxt}.</span>`);
+    return r;
+}
+function eaExtraPreview(i) {
+    const out = document.getElementById(`eaXPrev-${i}`), w = document.getElementById(`eaXOverWrap-${i}`), btn = document.getElementById(`eaXSave-${i}`);
+    if (!out) return;
+    const f = eaExtraFigures(i);
+    out.innerHTML = f.ready || f.err ? `${f.lines.map(l => `<div>${l}</div>`).join('')}${f.err ? `<div class="bad">${escapeHtml(f.err)}</div>` : ''}` : '';
+    if (btn) btn.disabled = !f.ready || !!f.err;
+    if (!w) return;
+    if (!f.ready || f.err || f.paidOff) { w.innerHTML = ''; w.hidden = true; return; }
+    const id = `eaXOver-${i}`;
+    let input = document.getElementById(id);
+    if (!input) {          // first time: draw the field the owner can overwrite with the bank's figure
+        w.innerHTML = f.mode === 'lower'
+            ? `<div class="ea-field"><label for="${id}">New monthly payment (change it if the bank says otherwise)</label>${eaMoneyInput(id, f.sym, '', { label: 'New monthly payment' })}</div>`
+            : `<div class="ea-field"><label for="${id}">Months left after this (change it if the bank says otherwise)</label><input class="minput" type="number" inputmode="numeric" step="1" min="1" id="${id}"></div>`;
+        w.hidden = false;
+        input = document.getElementById(id);
+        input.addEventListener('input', () => { input.dataset.edited = '1'; });
+    }
+    if (!input.dataset.edited) input.value = f.mode === 'lower' ? f.newPay : f.newMonths;
+}
+async function eaSaveExtra(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const f = eaExtraFigures(i), date = eaVal(`eaXDate-${i}`);
+    if (!f.ready || f.err) { eaStatus(f.err || 'Enter the amount.', true); return; }
+    if (!date) { eaStatus('Pick the date you paid.', true); return; }
+    if (date > eaToday()) { eaStatus('The date cannot be in the future.', true); return; }
+    const args = { p_label: it.label, p_amount: f.amt, p_date: date };
+    if (!f.paidOff) {
+        const over = eaNum(`eaXOver-${i}`);
+        if (f.mode === 'lower') {
+            const np = isNaN(over) ? f.newPay : over;
+            if (!(np > 0)) { eaStatus('The new monthly payment must be above zero.', true); return; }
+            args.p_new_payment = np;
+            args.p_new_remaining = f.T.left;       // months left as they stand today (the stored figure may be older)
+        } else {
+            const nm = isNaN(over) ? f.newMonths : Math.round(over);
+            if (!(nm >= 1)) { eaStatus('Months left must be at least 1.', true); return; }
+            args.p_new_remaining = nm;
+        }
+    }
+    if (eaIsEur(it)) args.p_eur_usd = await ensureEurUsdRate();
+    eaStatus('Saving…', false);
+    try {
+        await rpcAuth('loan_extra_repayment', args);
+        eaStatus(`Extra repayment of ${eaFmt(f.amt, f.sym)} saved.`, false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+
+// Change the payment or rate (the variable years)
+function eaChangeFormHtml(it, i) {
+    const T = eaLoanTerms(it), d = T.d, sym = eaSym(it);
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaGPay-${i}">Monthly payment</label>${eaMoneyInput(`eaGPay-${i}`, sym, T.pay || '', { label: 'Monthly payment' })}</div>
+        <div class="ea-field"><label for="eaGRate-${i}">Yearly rate (%)</label><input class="minput" type="number" inputmode="decimal" step="0.01" id="eaGRate-${i}" value="${T.typed ? escapeHtml(d.interest_rate_pct) : ''}" placeholder="${T.implied > 0 ? 'about ' + (T.implied * 100).toFixed(2) + ' (worked out)' : ''}"></div>
+        <div class="ea-field"><label for="eaGType-${i}">Fixed or variable</label><select class="minput" id="eaGType-${i}"><option value="" ${!d.rate_type ? 'selected' : ''}>Not set</option><option value="fixed" ${d.rate_type === 'fixed' ? 'selected' : ''}>Fixed</option><option value="variable" ${d.rate_type === 'variable' ? 'selected' : ''}>Variable</option></select></div>
+        <div class="ea-field"><label for="eaGReview-${i}">Rate changes or is reviewed on</label><input class="minput" type="date" id="eaGReview-${i}" value="${escapeHtml(d.rate_review_date || '')}"></div>
+        <div class="ea-field"><label for="eaGDay-${i}">Payment day of the month (1 to 28)</label><input class="minput" type="number" inputmode="numeric" min="1" max="28" step="1" id="eaGDay-${i}" value="${escapeHtml(d.payment_day ?? '')}"></div>
     </div>`;
+    return eaFormShell({ title: `Payment and rate of ${it.label}`, hint: 'The review date is only a reminder: it shows a note 60 days before.', body, save: `eaSaveChange(${i})`, saveLabel: 'Save' });
+}
+async function eaSaveChange(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const T = eaLoanTerms(it), d = T.d;
+    const pay = eaNum(`eaGPay-${i}`), rate = eaNum(`eaGRate-${i}`), day = parseInt(eaVal(`eaGDay-${i}`), 10);
+    const type = eaVal(`eaGType-${i}`), review = eaVal(`eaGReview-${i}`);
+    if (!(pay > 0)) { eaStatus('Enter the monthly payment.', true); return; }
+    if (!isNaN(rate) && (rate < 0 || rate > 100)) { eaStatus('The rate should be between 0 and 100.', true); return; }
+    if (!isNaN(day) && (day < 1 || day > 28)) { eaStatus('The payment day must be between 1 and 28.', true); return; }
+    const patch = {};
+    if (Math.abs(pay - T.pay) > 0.004) patch.p_monthly_payment = pay;
+    if (!isNaN(rate) && (!T.typed || Math.abs(rate - Number(d.interest_rate_pct)) > 0.00001)) patch.p_interest_rate_pct = rate;
+    const sched = { p_label: it.label };
+    if (type !== (d.rate_type || '')) sched.p_rate_type = type || null;
+    if (review !== (d.rate_review_date || '')) { if (review) sched.p_rate_review_date = review; else sched.p_clear_review = true; }
+    if (!isNaN(day) && day !== Number(d.payment_day)) sched.p_payment_day = day;
+    if (type !== (d.rate_type || '') && !type) delete sched.p_rate_type;
+    if (!Object.keys(patch).length && Object.keys(sched).length === 1) { eaStatus('Nothing changed.', false); return; }
+    eaStatus('Saving…', false);
+    try {
+        if (Object.keys(patch).length) await eaLoanUpsert(it, patch);
+        if (Object.keys(sched).length > 1) await rpcAuth('loan_schedule_set', sched);
+        eaStatus('Saved.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+async function eaUseImplied(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const T = eaLoanTerms(it);
+    eaStatus('Saving…', false);
+    try {
+        await eaLoanUpsert(it, { p_interest_rate_pct: Math.round(T.implied * 10000) / 100 });
+        eaStatus('Rate saved.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+
+// "Goes down by itself": off in one click, on after asking for what is missing
+async function eaToggleAuto(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const T = eaLoanTerms(it);
+    if (!T.auto) { eaForm('l', 'turnon', i); return; }
+    eaStatus('Saving…', false);
+    try {
+        await rpcAuth('loan_schedule_set', { p_label: it.label, p_auto_reduce: false });
+        eaStatus('Switched off: you update this loan by hand again.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+function eaTurnOnFormHtml(it, i) {
+    const T = eaLoanTerms(it), d = T.d, sym = eaSym(it);
+    const day = d.payment_day || '';
+    const rateVal = T.typed ? Number(d.interest_rate_pct) : (T.implied > 0 ? Math.round(T.implied * 10000) / 100 : '');
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaTBal-${i}">What you owe today</label>${eaMoneyInput(`eaTBal-${i}`, sym, T.bal, { label: 'What you owe', oninput: `eaTurnOnPreview(${i})` })}</div>
+        <div class="ea-field"><label for="eaTDate-${i}">Date of the last payment taken</label><input class="minput" type="date" id="eaTDate-${i}" value="${day ? eaLastPaymentDate(day, eaToday()) : ''}" max="${eaToday()}" oninput="eaTurnOnPreview(${i})"></div>
+        <div class="ea-field"><label for="eaTDay-${i}">Payment day of the month (1 to 28)</label><input class="minput" type="number" inputmode="numeric" min="1" max="28" step="1" id="eaTDay-${i}" value="${escapeHtml(day)}" oninput="eaTurnOnPreview(${i})"></div>
+        <div class="ea-field"><label for="eaTRate-${i}">Yearly rate (%)</label><input class="minput" type="number" inputmode="decimal" step="0.01" id="eaTRate-${i}" value="${escapeHtml(rateVal)}" oninput="eaTurnOnPreview(${i})"><div class="ea-meta">${T.typed ? 'The rate you typed.' : (T.implied > 0 ? `Offered: worked out from your payment (${(T.implied * 100).toFixed(2)}%). Change it if the bank says otherwise.` : 'Type the rate from your loan papers.')}</div></div>
+    </div>
+    <div class="ea-preview" id="eaTPrev-${i}"></div>`;
+    return eaFormShell({ title: `Let ${it.label} go down by itself`, hint: `Each month, on the payment day, the database takes the payment off the balance (interest first, the rest repays the loan). It needs the balance as of today and the date of the last payment already inside it, so nothing is counted twice.`, body, save: `eaSaveTurnOn(${i})`, saveLabel: 'Switch it on' });
+}
+function eaTurnOnPreview(i) {
+    const out = document.getElementById(`eaTPrev-${i}`), it = _eaItems[i];
+    if (!out || !it) return;
+    const T = eaLoanTerms(it), sym = eaSym(it);
+    const bal = eaNum(`eaTBal-${i}`), rate = eaNum(`eaTRate-${i}`), day = parseInt(eaVal(`eaTDay-${i}`), 10), paid = eaVal(`eaTDate-${i}`);
+    if (!(bal > 0) || isNaN(rate) || !(day >= 1 && day <= 28) || !paid) { out.innerHTML = ''; return; }
+    const interest = eaRound2(bal * rate / 1200), principal = eaRound2(T.pay - interest);
+    const next = eaNextPaymentDate(paid, day);
+    out.innerHTML = principal > 0
+        ? `Next payment <b>${escapeHtml(eaDay(next))}</b>: ${eaFmt(T.pay, sym)}, of which interest ${eaFmt(interest, sym)} and ${eaFmt(principal, sym)} off what you owe.`
+        : `<span class="bad">The payment of ${eaFmt(T.pay, sym)} does not cover the interest (${eaFmt(interest, sym)}). Check the rate and the balance.</span>`;
+}
+async function eaSaveTurnOn(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const T = eaLoanTerms(it), d = T.d;
+    const bal = eaNum(`eaTBal-${i}`), rate = eaNum(`eaTRate-${i}`), day = parseInt(eaVal(`eaTDay-${i}`), 10), paid = eaVal(`eaTDate-${i}`);
+    if (isNaN(bal) || bal <= 0) { eaStatus('Enter what you owe today.', true); return; }
+    if (!paid) { eaStatus('Enter the date of the last payment taken.', true); return; }
+    if (paid > eaToday()) { eaStatus('That date is in the future.', true); return; }
+    if (!(day >= 1 && day <= 28)) { eaStatus('The payment day must be between 1 and 28.', true); return; }
+    if (isNaN(rate) || rate < 0 || rate > 100) { eaStatus('Enter the yearly rate.', true); return; }
+    eaStatus('Saving…', false);
+    try {
+        if (Math.abs(bal - T.bal) > 0.004) await eaPersistValue(it, bal);
+        const patch = { p_interest_rate_pct: rate };       // always sent: this also re-stamps the months left as they stand today
+        await eaLoanUpsert(it, patch);
+        await rpcAuth('loan_schedule_set', { p_label: it.label, p_payment_day: day, p_auto_reduce: true, p_paid_through: paid });
+        eaStatus('Switched on: this loan now goes down by itself.', false);
+        await loadEditAssetsList();
+        await loadData();
+    } catch (err) { eaStatus(err.message, true); }
+}
+
+// ── Loan details (Phase 10): every field the loan can hold ────────────────
+function buildLoanDetailsForm(it, i) {
+    const T = eaLoanTerms(it), ld = T.d;
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaLoanRate-${i}">Interest rate (% a year)</label><input class="minput" type="number" step="0.01" inputmode="decimal" id="eaLoanRate-${i}" value="${escapeHtml(ld.interest_rate_pct ?? '')}"></div>
+        <div class="ea-field"><label for="eaLoanTerm-${i}">Term (months)</label><input class="minput" type="number" step="1" inputmode="numeric" id="eaLoanTerm-${i}" value="${escapeHtml(ld.term_months ?? '')}"></div>
+        <div class="ea-field"><label for="eaLoanRemaining-${i}">Months left</label><input class="minput" type="number" step="1" inputmode="numeric" id="eaLoanRemaining-${i}" value="${escapeHtml(T.left > 0 ? T.left : (ld.remaining_months ?? ''))}"></div>
+        <div class="ea-field"><label for="eaLoanPayment-${i}">Monthly payment</label><input class="minput" type="number" step="0.01" inputmode="decimal" id="eaLoanPayment-${i}" value="${escapeHtml(ld.monthly_payment ?? '')}"></div>
+        <div class="ea-field"><label for="eaLoanStart-${i}">Start date</label><input class="minput" type="date" id="eaLoanStart-${i}" value="${escapeHtml(ld.start_date || '')}"></div>
+        <div class="ea-field"><label for="eaLoanType-${i}">Kind of loan (for example mortgage)</label><input class="minput" type="text" id="eaLoanType-${i}" value="${escapeHtml(ld.loan_type || '')}"></div>
+        <div class="ea-field wide"><label for="eaLoanNote-${i}">Note (optional)</label><input class="minput" type="text" id="eaLoanNote-${i}" value="${escapeHtml(ld.note || '')}"></div>
+    </div>`;
+    return eaFormShell({ title: `Loan details of ${it.label}`, hint: 'These describe the loan. They do not change the balance.', body, save: `saveLoanDetails(${i})`, saveLabel: 'Save loan details' });
 }
 
 async function saveLoanDetails(i) {
@@ -3050,24 +4079,17 @@ async function saveLoanDetails(i) {
 // ── Vehicle details (Phase 13) — required before the depreciation collector
 // can compute anything (purchase_price + purchase_date + manufacture_year) ──
 function buildVehicleDetailsForm(it, i) {
-    const vd = _eaVehicleDetails[String(it.label).toLowerCase()] || {};
+    const vd = _eaVehicleDetails[eaKey(it.label)] || {};
     const isEurStored = vd.currency === 'EUR';
     const displayPrice = isEurStored && vd.original_purchase_price != null ? vd.original_purchase_price : (vd.purchase_price_usd ?? '');
-    return `
-    <div class="mrow" style="margin-bottom:14px;">
-        <label class="mlabel">Vehicle Details <span style="color:var(--text2);font-weight:400;text-transform:none;letter-spacing:0;">— required for automatic depreciation tracking</span></label>
-        <div class="mrow-row">
-            <input class="minput" type="number" step="1" id="eaVehYear-${i}" placeholder="Manufacture year" value="${escapeHtml(vd.manufacture_year ?? '')}" style="flex:1;min-width:110px;">
-            <input class="minput" type="number" step="0.01" min="0" id="eaVehPrice-${i}" placeholder="Purchase price" value="${escapeHtml(displayPrice)}" style="flex:1;min-width:110px;">
-            <select class="minput" id="eaVehCurrency-${i}" style="flex:0 0 80px;">
-                <option value="USD" ${!isEurStored ? 'selected' : ''}>USD</option>
-                <option value="EUR" ${isEurStored ? 'selected' : ''}>EUR</option>
-            </select>
-            <input class="minput" type="date" id="eaVehDate-${i}" value="${escapeHtml(vd.purchase_date || '')}" title="Purchase date" style="flex:1;min-width:130px;">
-        </div>
-        <input class="minput" type="text" id="eaVehNote-${i}" placeholder="Note (optional)" value="${escapeHtml(vd.note || '')}" style="margin-top:8px;">
-        <div style="margin-top:8px;"><button class="mgray" style="padding:6px 12px;" onclick="saveVehicleDetails(${i})">Save Vehicle Details</button></div>
+    const body = `<div class="ea-grid">
+        <div class="ea-field"><label for="eaVehYear-${i}">Manufacture year</label><input class="minput" type="number" step="1" inputmode="numeric" id="eaVehYear-${i}" value="${escapeHtml(vd.manufacture_year ?? '')}"></div>
+        <div class="ea-field"><label for="eaVehPrice-${i}">Purchase price</label><input class="minput" type="number" step="0.01" min="0" inputmode="decimal" id="eaVehPrice-${i}" value="${escapeHtml(displayPrice)}"></div>
+        <div class="ea-field"><label for="eaVehCurrency-${i}">Currency of the price</label><select class="minput" id="eaVehCurrency-${i}"><option value="USD" ${!isEurStored ? 'selected' : ''}>USD</option><option value="EUR" ${isEurStored ? 'selected' : ''}>EUR</option></select></div>
+        <div class="ea-field"><label for="eaVehDate-${i}">Purchase date</label><input class="minput" type="date" id="eaVehDate-${i}" value="${escapeHtml(vd.purchase_date || '')}"></div>
+        <div class="ea-field wide"><label for="eaVehNote-${i}">Note (optional)</label><input class="minput" type="text" id="eaVehNote-${i}" value="${escapeHtml(vd.note || '')}"></div>
     </div>`;
+    return eaFormShell({ title: `Vehicle details of ${it.label}`, hint: 'Needed for automatic depreciation tracking.', body, save: `saveVehicleDetails(${i})`, saveLabel: 'Save vehicle details' });
 }
 
 async function saveVehicleDetails(i) {
@@ -3107,25 +4129,19 @@ async function saveVehicleDetails(i) {
 
 // ── Auto-revaluation overrides (Phase 14) ──────────────────────────────────
 function buildRevalSettingsForm(it, i) {
-    const rs = _eaRevalSettings[String(it.label).toLowerCase()] || {};
+    const rs = _eaRevalSettings[eaKey(it.label)] || {};
     const enabled = rs.auto_revalue_enabled !== false; // default true when no row yet
     const rate = rs.custom_annual_rate_pct;
-    const rateNote = (rate !== null && rate !== undefined)
+    const hasRate = rate !== null && rate !== undefined;
+    const rateNote = hasRate
         ? `Using a custom rate of ${escapeHtml(rate)}%/yr instead of the automatic market index / depreciation curve.`
-        : 'No custom rate set — uses the automatic market index / depreciation curve.';
-    return `
-    <div class="mrow" style="margin-bottom:14px;">
-        <label class="mlabel">Auto-Revaluation</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer;margin-bottom:8px;">
-            <input type="checkbox" id="eaRevalEnabled-${i}" ${enabled ? 'checked' : ''}> Auto-revalue this asset
-        </label>
-        <input class="minput" type="number" step="0.01" id="eaRevalRate-${i}" placeholder="Custom annual rate % (e.g. -6 = -6%/yr), optional" value="${escapeHtml(rate ?? '')}">
-        <div style="font-size:10px;color:var(--text2);margin-top:5px;">${rateNote}</div>
-        <div class="mactions" style="margin-top:8px;">
-            <button class="mgray" style="padding:6px 12px;" onclick="saveRevalSettings(${i})">Save</button>
-            ${(rate !== null && rate !== undefined) ? `<button class="mcancel" onclick="clearRevalRate(${i})">Clear Custom Rate</button>` : ''}
-        </div>
-    </div>`;
+        : 'No custom rate set: it uses the automatic market index / depreciation curve.';
+    const body = `<label class="ea-choice"><input type="checkbox" id="eaRevalEnabled-${i}" ${enabled ? 'checked' : ''}><span>Revalue this automatically</span></label>
+        <div class="ea-grid" style="margin-top:8px;"><div class="ea-field"><label for="eaRevalRate-${i}">Own yearly rate in % (optional, for example -6 means -6% a year)</label><input class="minput" type="number" step="0.01" inputmode="decimal" id="eaRevalRate-${i}" value="${escapeHtml(rate ?? '')}"></div></div>
+        <div class="ea-meta" style="margin-top:6px;">${rateNote}</div>`;
+    let shell = eaFormShell({ title: `Automatic revaluation of ${it.label}`, body, save: `saveRevalSettings(${i})`, saveLabel: 'Save' });
+    if (hasRate) shell = shell.replace('<button class="ea-btn ghost" onclick="eaCloseOpen()">Cancel</button>', `<button class="ea-btn ghost" onclick="clearRevalRate(${i})">Clear own rate</button><button class="ea-btn ghost" onclick="eaCloseOpen()">Cancel</button>`);
+    return shell;
 }
 
 async function saveRevalSettings(i) {
@@ -3161,68 +4177,33 @@ async function clearRevalRate(i) {
     }
 }
 
-// ── Value history (Phase 11/14) — optional, lazy-loaded on click ──────────
-function buildValueHistorySection(it, i) {
-    return `
-    <div class="mrow" style="margin-bottom:0;">
-        <button class="mgray" style="padding:5px 10px;font-size:10px;" id="eaHistBtn-${i}" onclick="toggleValueHistory(${i})">Show Value History &#9662;</button>
-        <div id="eaHistWrap-${i}" style="display:none;margin-top:8px;"></div>
-    </div>`;
-}
-
-async function toggleValueHistory(i) {
+// ── Value history (Phase 11/14) — read when the part is opened ────────────
+async function eaLoadValueHistory(i) {
     const it = _eaItems[i];
-    if (!it) return;
     const wrap = document.getElementById(`eaHistWrap-${i}`);
-    const btn = document.getElementById(`eaHistBtn-${i}`);
-    if (!wrap) return;
-    const willShow = wrap.style.display === 'none' || !wrap.style.display;
-    if (!willShow) { wrap.style.display = 'none'; if (btn) btn.innerHTML = 'Show Value History &#9662;'; return; }
-    wrap.style.display = 'block';
-    if (btn) btn.innerHTML = 'Hide Value History &#9652;';
-    wrap.innerHTML = '<div style="color:var(--text2);font-size:11px;">Loading…</div>';
+    if (!it || !wrap) return;
     try {
         const histRows = await rpc('manual_asset_value_history_list', { p_label: it.label });
-        if (!histRows || !histRows.length) {
-            wrap.innerHTML = '<div style="color:var(--text2);font-size:11px;">No history recorded yet.</div>';
-            return;
-        }
-        const srcLabel = { manual: 'Manual edit', market_index: 'Market index', depreciation_curve: 'Depreciation curve' };
-        const rowsHtml = histRows.map(r => `<tr>
-            <td style="font-size:11px;padding:3px 8px 3px 0;">${escapeHtml(r.valuation_date)}</td>
-            <td style="font-size:11px;padding:3px 8px;">${fd(Number(r.value_usd) || 0)}</td>
-            <td style="font-size:11px;padding:3px 0;color:var(--text2);">${escapeHtml(srcLabel[r.source] || r.source || 'Manual edit')}</td>
-        </tr>`).join('');
-        wrap.innerHTML = `<table style="width:100%;"><thead><tr>
-            <th style="font-size:10px;padding:3px 8px 3px 0;">Date</th>
-            <th style="font-size:10px;padding:3px 8px;">Value</th>
-            <th style="font-size:10px;padding:3px 0;">Why it changed</th>
-        </tr></thead><tbody>${rowsHtml}</tbody></table>`;
+        if (!histRows || !histRows.length) { wrap.innerHTML = '<div class="ea-meta">No history recorded yet.</div>'; return; }
+        const srcLabel = { manual: 'Typed by you', market_index: 'Market index', depreciation_curve: 'Depreciation curve' };
+        wrap.innerHTML = histRows.map(r => `<div class="ea-ev"><span class="d">${escapeHtml(r.valuation_date)}</span><span>${fd(Number(r.value_usd) || 0)}</span><span class="r d">${escapeHtml(srcLabel[r.source] || r.source || 'Typed by you')}</span></div>`).join('');
     } catch (err) {
-        wrap.innerHTML = `<div style="color:var(--red);font-size:11px;">Failed to load history: ${escapeHtml(err.message)}</div>`;
+        wrap.innerHTML = `<div class="ea-st err" style="display:block">Failed to load history: ${escapeHtml(err.message)}</div>`;
     }
 }
 
-// ── Portfolios (Phase 12/15/16/17) — brokerage-style holdings, tracked as a
-// transaction ledger and kept separate from the manual assets list above.
-// Backend contract: portfolios_list() (read: each portfolio + its rolled-up
-// positions/cash, anon+authenticated), portfolio_transactions_list()
-// (read: one portfolio's raw ledger rows, authenticated-only — more granular
-// than the rolled-up view), portfolio_transaction_add() (write: a single
-// ledger row; get-or-create by portfolio name), portfolio_transaction_remove()
-// (write: delete one ledger row), and portfolio_remove() (write: delete an
-// entire portfolio + all its transactions, via the parent accounts row). A
-// portfolio's USD value only feeds Net Worth once the price-refresh collector
-// next runs — this panel shows the ledger's live positions/cash, not a live
-// valuation. ────────────────────────────────────────────────────────────────
+// ── Portfolios (Phase 12/15/16/17) — brokerage-style holdings, kept as a
+// transaction ledger, separate from the manual items. Backend: portfolios_list,
+// portfolio_transactions_list, portfolio_transaction_add, portfolio_transaction_remove,
+// portfolio_remove. A portfolio's dollar value only feeds Net Worth at the next collector run. ──
 async function loadPortfolios() {
     const wrap = document.getElementById('eaPortfoliosWrap');
-    wrap.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:10px 0;">Loading…</div>';
+    wrap.innerHTML = '<div class="ea-empty">Loading…</div>';
     try {
         const items = await rpc('portfolios_list');
         renderPortfoliosList(Array.isArray(items) ? items : []);
     } catch (err) {
-        wrap.innerHTML = `<div style="color:var(--red);font-size:12px;padding:10px 0;">Failed to load: ${escapeHtml(err.message)}</div>`;
+        wrap.innerHTML = `<div class="ea-st err" style="display:block">Failed to load: ${escapeHtml(err.message)}</div>`;
     }
 }
 
@@ -3232,49 +4213,37 @@ function renderPortfoliosList(items) {
     const nameList = document.getElementById('eaPfNameList');
     if (nameList) nameList.innerHTML = items.map(p => `<option value="${escapeHtml(p.name)}">`).join('');
     if (!items.length) {
-        wrap.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:10px 0;">No portfolios yet — use "+ Add Transaction" below to create one (a portfolio is created automatically the first time you record a transaction under a new name).</div>';
+        wrap.innerHTML = '<div class="ea-empty">No portfolios yet. Use "Add a transaction" below to create one (a portfolio is created the first time you record a transaction under a new name).</div>';
+        eaPaintStatus();
         return;
     }
-    const rowsHtml = items.map(p => {
+    const money = (v, c) => (c === 'EUR' ? '€' : '$') + (Number(v) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    wrap.innerHTML = items.map((p, pi) => {
         const positions = Array.isArray(p.positions) ? p.positions : [];
-        const ccy = p.base_currency === 'EUR' ? '€' : '$';
         const posHtml = positions.length
-            ? `<table style="width:100%;margin-top:6px;"><thead><tr>
-                 <th style="font-size:10px;padding:2px 8px 2px 0;">Asset</th>
-                 <th style="font-size:10px;padding:2px 8px;">Qty</th>
-                 <th style="font-size:10px;padding:2px 8px;">Net Cost</th>
-                 <th style="font-size:10px;padding:2px 0;">Last Trade</th>
-               </tr></thead><tbody>${positions.map(pos => `<tr>
-                 <td style="font-size:11px;padding:2px 8px 2px 0;">${escapeHtml(pos.asset)}</td>
-                 <td style="font-size:11px;padding:2px 8px;">${fq(Number(pos.net_quantity) || 0)}</td>
-                 <td style="font-size:11px;padding:2px 8px;">${ccy}${(Number(pos.net_cost) || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-                 <td style="font-size:11px;padding:2px 0;color:var(--text2);">${escapeHtml(pos.last_trade_date || '')}</td>
-               </tr>`).join('')}</tbody></table>`
-            : '<div style="font-size:11px;color:var(--text2);margin-top:4px;">No open positions.</div>';
-        return `<tr><td style="padding:10px 8px;border-bottom:1px solid var(--border);">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">
-                <div><b>${escapeHtml(p.name)}</b> <span style="font-size:10px;color:var(--text2);">${escapeHtml(p.broker || '')} ${p.broker ? '·' : ''} ${escapeHtml(p.base_currency)}</span></div>
-                <div style="display:flex;align-items:baseline;gap:10px;">
-                    <div style="font-size:11px;color:var(--text2);">Cash: ${ccy}${(Number(p.cash_balance) || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
-                    <button class="mgray" style="padding:3px 8px;font-size:10px;" id="eaPfTxBtn-${p.portfolio_id}" onclick="toggleTransactionsList(${p.portfolio_id})">Show Transactions &#9662;</button>
-                    <button class="mgray" style="padding:3px 8px;font-size:10px;color:var(--red);" onclick="removePortfolio(${p.portfolio_id}, ${escapeHtml(JSON.stringify(String(p.name)))})">Remove Portfolio</button>
-                </div>
+            ? positions.map(pos => `<div class="ea-pos"><span><b>${escapeHtml(pos.asset)}</b> · ${fq(Number(pos.net_quantity) || 0)}</span><span class="ea-meta">cost ${money(pos.net_cost, p.base_currency)}${pos.last_trade_date ? ' · last trade ' + escapeHtml(pos.last_trade_date) : ''}</span></div>`).join('')
+            : '<div class="ea-meta">No open positions.</div>';
+        return `<div class="ea-card" data-ea-scope="pf:${p.portfolio_id}">
+            <div class="ea-card-top"><div><div class="ea-name">${escapeHtml(p.name)}</div><div class="ea-meta">${escapeHtml(p.broker || '')}${p.broker ? ' · ' : ''}${escapeHtml(p.base_currency)} · cash ${money(p.cash_balance, p.base_currency)}</div></div></div>
+            <div style="margin-top:10px;">${posHtml}</div>
+            <div class="ea-bar">
+                <button class="ea-btn" id="eaPfTxBtn-${p.portfolio_id}" onclick="toggleTransactionsList(${p.portfolio_id})">Show transactions</button>
+                <span class="ea-rm"><button class="ea-btn danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('portfolio "' + p.name + '" and ALL its transactions'))}, 'removePortfolio(${p.portfolio_id})')">Remove portfolio</button></span>
+                <span class="ea-st ea-st-card"></span>
             </div>
-            ${posHtml}
             <div id="eaPfTxWrap-${p.portfolio_id}" style="display:none;"></div>
-        </td></tr>`;
+        </div>`;
     }).join('');
-    wrap.innerHTML = `<table style="width:100%;"><tbody>${rowsHtml}</tbody></table>`;
-    // Re-open + re-fetch whichever portfolios' transaction lists were expanded before this reload.
     items.forEach(p => {
         if (_eaPfTxExpanded.has(p.portfolio_id)) {
             const txWrap = document.getElementById(`eaPfTxWrap-${p.portfolio_id}`);
             const txBtn = document.getElementById(`eaPfTxBtn-${p.portfolio_id}`);
             if (txWrap) txWrap.style.display = 'block';
-            if (txBtn) txBtn.innerHTML = 'Hide Transactions &#9652;';
+            if (txBtn) txBtn.textContent = 'Hide transactions';
             loadPortfolioTransactions(p.portfolio_id);
         }
     });
+    eaPaintStatus();
 }
 
 async function toggleTransactionsList(portfolioId) {
@@ -3284,12 +4253,12 @@ async function toggleTransactionsList(portfolioId) {
     const willShow = wrap.style.display === 'none' || !wrap.style.display;
     if (!willShow) {
         wrap.style.display = 'none';
-        if (btn) btn.innerHTML = 'Show Transactions &#9662;';
+        if (btn) btn.textContent = 'Show transactions';
         _eaPfTxExpanded.delete(portfolioId);
         return;
     }
     wrap.style.display = 'block';
-    if (btn) btn.innerHTML = 'Hide Transactions &#9652;';
+    if (btn) btn.textContent = 'Hide transactions';
     _eaPfTxExpanded.add(portfolioId);
     await loadPortfolioTransactions(portfolioId);
 }
@@ -3297,13 +4266,13 @@ async function toggleTransactionsList(portfolioId) {
 async function loadPortfolioTransactions(portfolioId) {
     const wrap = document.getElementById(`eaPfTxWrap-${portfolioId}`);
     if (!wrap) return;
-    wrap.innerHTML = '<div style="color:var(--text2);font-size:11px;padding-top:6px;">Loading…</div>';
+    wrap.innerHTML = '<div class="ea-meta" style="padding-top:8px;">Loading…</div>';
     try {
         const txRows = await rpcAuth('portfolio_transactions_list', { p_portfolio_id: portfolioId });
         _eaPfTransactions[portfolioId] = Array.isArray(txRows) ? txRows : [];
         renderPortfolioTransactions(portfolioId);
     } catch (err) {
-        wrap.innerHTML = `<div style="color:var(--red);font-size:11px;padding-top:6px;">Failed to load transactions: ${escapeHtml(err.message)}</div>`;
+        wrap.innerHTML = `<div class="ea-st err" style="display:block">Failed to load transactions: ${escapeHtml(err.message)}</div>`;
     }
 }
 
@@ -3311,42 +4280,20 @@ function renderPortfolioTransactions(portfolioId) {
     const wrap = document.getElementById(`eaPfTxWrap-${portfolioId}`);
     if (!wrap) return;
     const txRows = _eaPfTransactions[portfolioId] || [];
-    if (!txRows.length) {
-        wrap.innerHTML = '<div style="color:var(--text2);font-size:11px;padding-top:6px;">No transactions.</div>';
-        return;
-    }
-    const rowsHtml = txRows.map(t => {
-        const qtyPrice = (t.tx_type === 'buy' || t.tx_type === 'sell')
-            ? `${fq(Number(t.quantity) || 0)} @ ${(Number(t.price_per_unit) || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}`
-            : '—';
-        return `<tr>
-            <td style="font-size:11px;padding:3px 6px 3px 0;">${escapeHtml(t.trade_date)}</td>
-            <td style="font-size:11px;padding:3px 6px;text-transform:capitalize;">${escapeHtml(t.tx_type)}</td>
-            <td style="font-size:11px;padding:3px 6px;">${escapeHtml(t.asset || '—')}</td>
-            <td style="font-size:11px;padding:3px 6px;white-space:nowrap;">${qtyPrice}</td>
-            <td style="font-size:11px;padding:3px 6px;">${(Number(t.amount) || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-            <td style="font-size:11px;padding:3px 6px;">${(Number(t.fee) || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-            <td style="font-size:10px;padding:3px 6px;color:var(--text2);">${escapeHtml(t.note || '')}</td>
-            <td style="padding:3px 0;"><button class="mgray" style="padding:3px 7px;font-size:10px;color:var(--red);" onclick="removePortfolioTransaction(${t.id}, ${portfolioId})">Remove</button></td>
-        </tr>`;
+    if (!txRows.length) { wrap.innerHTML = '<div class="ea-meta" style="padding-top:8px;">No transactions.</div>'; return; }
+    const m2 = v => (Number(v) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    wrap.innerHTML = '<div class="ea-evh">Transactions</div>' + txRows.map(t => {
+        const qtyPrice = (t.tx_type === 'buy' || t.tx_type === 'sell') ? `${fq(Number(t.quantity) || 0)} @ ${m2(t.price_per_unit)}` : '';
+        const desc = `${t.trade_date} ${t.tx_type}${t.asset ? ' ' + t.asset : ''}`;
+        return `<div class="ea-ev"><span class="d">${escapeHtml(t.trade_date)}</span>
+            <span style="text-transform:capitalize;">${escapeHtml(t.tx_type)}${t.asset ? ' ' + escapeHtml(t.asset) : ''}${qtyPrice ? ' · ' + qtyPrice : ''}</span>
+            <span class="r">${m2(t.amount)}${Number(t.fee) ? ' <span class="d">fee ' + m2(t.fee) + '</span>' : ''}</span>
+            ${t.note ? `<span class="ea-meta" style="flex-basis:100%;">${escapeHtml(t.note)}</span>` : ''}
+            <span class="ea-rm" style="flex-basis:100%;"><button class="ea-btn sm danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('this transaction (' + desc + ')'))}, 'removePortfolioTransaction(${t.id}, ${portfolioId})')">Remove</button></span></div>`;
     }).join('');
-    wrap.innerHTML = `<table style="width:100%;margin-top:6px;"><thead><tr>
-        <th style="font-size:10px;padding:3px 6px 3px 0;">Date</th>
-        <th style="font-size:10px;padding:3px 6px;">Type</th>
-        <th style="font-size:10px;padding:3px 6px;">Asset</th>
-        <th style="font-size:10px;padding:3px 6px;">Qty @ Price</th>
-        <th style="font-size:10px;padding:3px 6px;">Amount</th>
-        <th style="font-size:10px;padding:3px 6px;">Fee</th>
-        <th style="font-size:10px;padding:3px 6px;">Note</th>
-        <th style="font-size:10px;padding:3px 0;"></th>
-    </tr></thead><tbody>${rowsHtml}</tbody></table>`;
 }
 
 async function removePortfolioTransaction(transactionId, portfolioId) {
-    const txRows = _eaPfTransactions[portfolioId] || [];
-    const t = txRows.find(r => r.id === transactionId);
-    const desc = t ? `${t.trade_date} ${t.tx_type}${t.asset ? ' ' + t.asset : ''}` : `#${transactionId}`;
-    if (!confirm(`Remove this transaction (${desc})? This cannot be undone.`)) return;
     eaStatus('Removing transaction…', false);
     try {
         await rpcAuth('portfolio_transaction_remove', { p_transaction_id: transactionId });
@@ -3358,8 +4305,7 @@ async function removePortfolioTransaction(transactionId, portfolioId) {
     }
 }
 
-async function removePortfolio(portfolioId, name) {
-    if (!confirm(`Remove portfolio "${name}"? This deletes ALL of its transactions and cannot be undone.`)) return;
+async function removePortfolio(portfolioId) {
     eaStatus('Removing portfolio…', false);
     try {
         await rpcAuth('portfolio_remove', { p_portfolio_id: portfolioId });
@@ -3371,49 +4317,34 @@ async function removePortfolio(portfolioId, name) {
     }
 }
 
-// ── Salary History (Phase 18) — pure record, no net-worth effect. Add-or-edit
-// via an optional p_id (no natural unique key: a mid-year raise can produce
-// two close-together rows). Backend contract: salary_history_list() (anon+
-// authenticated), salary_history_upsert()/salary_history_remove() (authenticated
-// only). ──────────────────────────────────────────────────────────────────
+// ── Salary History (Phase 18) — pure record, no net-worth effect. Add-or-edit via an optional p_id. ──
 async function loadSalaryHistory() {
     const wrap = document.getElementById('eaSalaryWrap');
-    wrap.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:10px 0;">Loading…</div>';
+    wrap.innerHTML = '<div class="ea-empty">Loading…</div>';
     try {
         const items = await rpc('salary_history_list');
         renderSalaryHistory(Array.isArray(items) ? items : []);
     } catch (err) {
-        wrap.innerHTML = `<div style="color:var(--red);font-size:12px;padding:10px 0;">Failed to load: ${escapeHtml(err.message)}</div>`;
+        wrap.innerHTML = `<div class="ea-st err" style="display:block">Failed to load: ${escapeHtml(err.message)}</div>`;
     }
 }
 
 function renderSalaryHistory(items) {
     _eaSalaryItems = items;
     const wrap = document.getElementById('eaSalaryWrap');
-    if (!items.length) {
-        wrap.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:10px 0;">No salary history yet — add an entry below.</div>';
-        return;
-    }
-    const rowsHtml = items.map((it, i) => `<tr>
-        <td><input class="minput" style="padding:5px 8px;width:120px;" type="date" id="eaSalDate-${i}" value="${escapeHtml(it.entry_date || '')}"></td>
-        <td><input class="minput" style="padding:5px 8px;width:100px;" type="text" id="eaSalEmployer-${i}" value="${escapeHtml(it.employer || '')}" placeholder="Employer"></td>
-        <td>
-            <div style="display:flex;align-items:center;gap:3px;">
-                <input class="minput" style="padding:5px 8px;width:80px;" type="number" step="0.01" min="0" id="eaSalGross-${i}" value="${escapeHtml(it.gross_amount ?? '')}">
-                <select class="minput" style="padding:5px 4px;width:54px;" id="eaSalCurrency-${i}">
-                    <option value="EUR" ${it.currency === 'EUR' ? 'selected' : ''}>EUR</option>
-                    <option value="USD" ${it.currency === 'USD' ? 'selected' : ''}>USD</option>
-                </select>
-            </div>
-        </td>
-        <td><input class="minput" style="padding:5px 8px;width:80px;" type="number" step="0.01" min="0" id="eaSalNet-${i}" value="${escapeHtml(it.net_amount ?? '')}" placeholder="Net"></td>
-        <td><input class="minput" style="padding:5px 8px;width:100px;" type="text" id="eaSalNote-${i}" value="${escapeHtml(it.note || '')}" placeholder="Note"></td>
-        <td style="white-space:nowrap;">
-            <button class="mgray" style="padding:5px 10px;" onclick="saveSalaryEntry(${i})">Save</button>
-            <button class="mgray" style="padding:5px 10px;color:var(--red);" onclick="removeSalaryEntry(${i})">Remove</button>
-        </td>
-    </tr>`).join('');
-    wrap.innerHTML = `<table><thead><tr><th>Date</th><th>Employer</th><th>Gross</th><th>Net</th><th>Note</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+    if (!items.length) { wrap.innerHTML = '<div class="ea-empty">No salary history yet. Add an entry below.</div>'; eaPaintStatus(); return; }
+    wrap.innerHTML = items.map((it, i) => `<div class="ea-card" data-ea-scope="sal:${escapeHtml(it.id)}">
+        <div class="ea-sal-grid">
+            <div class="ea-field"><label for="eaSalDate-${i}">Date</label><input class="minput" type="date" id="eaSalDate-${i}" value="${escapeHtml(it.entry_date || '')}"></div>
+            <div class="ea-field"><label for="eaSalEmployer-${i}">Employer</label><input class="minput" type="text" id="eaSalEmployer-${i}" value="${escapeHtml(it.employer || '')}"></div>
+            <div class="ea-field"><label for="eaSalGross-${i}">Gross</label><input class="minput" type="number" inputmode="decimal" step="0.01" min="0" id="eaSalGross-${i}" value="${escapeHtml(it.gross_amount ?? '')}"></div>
+            <div class="ea-field"><label for="eaSalCurrency-${i}">Currency</label><select class="minput" id="eaSalCurrency-${i}"><option value="EUR" ${it.currency === 'EUR' ? 'selected' : ''}>EUR</option><option value="USD" ${it.currency === 'USD' ? 'selected' : ''}>USD</option></select></div>
+            <div class="ea-field"><label for="eaSalNet-${i}">Net</label><input class="minput" type="number" inputmode="decimal" step="0.01" min="0" id="eaSalNet-${i}" value="${escapeHtml(it.net_amount ?? '')}"></div>
+            <div class="ea-field"><label for="eaSalNote-${i}">Note</label><input class="minput" type="text" id="eaSalNote-${i}" value="${escapeHtml(it.note || '')}"></div>
+        </div>
+        <div class="ea-bar"><button class="ea-btn primary" onclick="saveSalaryEntry(${i})">Save</button><span class="ea-rm"><button class="ea-btn danger ghost" onclick="eaAskRemove(this, ${escapeHtml(JSON.stringify('the salary entry of ' + (it.entry_date || '') + (it.employer ? ', ' + it.employer : '')))}, 'removeSalaryEntry(${i})')">Remove</button></span><span class="ea-st ea-st-card"></span></div>
+    </div>`).join('');
+    eaPaintStatus();
 }
 
 async function saveSalaryEntry(i) {
@@ -3444,7 +4375,6 @@ async function saveSalaryEntry(i) {
 async function removeSalaryEntry(i) {
     const it = _eaSalaryItems[i];
     if (!it) return;
-    if (!confirm(`Remove this salary entry (${it.entry_date}${it.employer ? ', ' + it.employer : ''})? This cannot be undone.`)) return;
     eaStatus('Removing…', false);
     try {
         await rpcAuth('salary_history_remove', { p_id: it.id });
@@ -3453,6 +4383,11 @@ async function removeSalaryEntry(i) {
     } catch (err) {
         eaStatus(err.message, true);
     }
+}
+
+function eaToggleSalaryForm() { eaToggleStatic('eaSalForm', 'eaSalToggleBtn', 'Hide the salary form', '+ Add a salary entry'); }
+function eaToggleCostBasis() {
+    if (eaToggleStatic('eaCbWrap', 'eaCbToggleBtn', 'Hide the “money you put in” form', 'Show the “money you put in” form')) renderCostBasisPreview();
 }
 
 async function addSalaryEntry() {
@@ -3471,17 +4406,82 @@ async function addSalaryEntry() {
             p_net_amount: isNaN(net) ? null : net, p_currency: currency,
             p_employer: employer || null, p_note: note || null,
         });
-        document.getElementById('eaSalNewDate').value = '';
-        document.getElementById('eaSalNewGross').value = '';
-        document.getElementById('eaSalNewNet').value = '';
-        document.getElementById('eaSalNewEmployer').value = '';
-        document.getElementById('eaSalNewNote').value = '';
+        ['eaSalNewDate', 'eaSalNewGross', 'eaSalNewNet', 'eaSalNewEmployer', 'eaSalNewNote'].forEach(id => { document.getElementById(id).value = ''; });
         eaStatus('Added.', false);
         await loadSalaryHistory();
     } catch (err) {
         eaStatus(err.message, true);
     }
 }
+
+function togglePortfolioTxForm() {
+    if (eaToggleStatic('eaPfTxForm', 'eaPfTxToggleBtn', 'Hide the transaction form', '+ Add a transaction')) {
+        if (!document.getElementById('eaPfDate').value) document.getElementById('eaPfDate').value = new Date().toISOString().slice(0, 10);
+        portfolioTxTypeChanged();
+    }
+}
+
+function portfolioTxTypeChanged() {
+    const type = document.getElementById('eaPfTxType').value;
+    const assetRow = document.getElementById('eaPfAssetRow');
+    const isCashOnly = (type === 'deposit' || type === 'withdrawal' || type === 'fee');
+    assetRow.style.display = isCashOnly ? 'none' : 'grid';
+    autofillPortfolioAmount();
+}
+
+function autofillPortfolioAmount() {
+    const type = document.getElementById('eaPfTxType').value;
+    if (type !== 'buy' && type !== 'sell') return;
+    const qty = parseFloat(document.getElementById('eaPfQty').value);
+    const price = parseFloat(document.getElementById('eaPfPrice').value);
+    if (!isNaN(qty) && !isNaN(price) && qty > 0 && price > 0) {
+        document.getElementById('eaPfAmount').value = (qty * price).toFixed(2);
+    }
+}
+
+async function addPortfolioTransaction() {
+    const name = document.getElementById('eaPfName').value.trim();
+    const type = document.getElementById('eaPfTxType').value;
+    const date = document.getElementById('eaPfDate').value;
+    const amount = parseFloat(document.getElementById('eaPfAmount').value);
+    const asset = document.getElementById('eaPfAsset').value.trim();
+    const qty = parseFloat(document.getElementById('eaPfQty').value);
+    const price = parseFloat(document.getElementById('eaPfPrice').value);
+    const fee = parseFloat(document.getElementById('eaPfFee').value);
+    const baseCcy = document.getElementById('eaPfBaseCcy').value;
+    const broker = document.getElementById('eaPfBroker').value.trim();
+    const note = document.getElementById('eaPfNote').value.trim();
+
+    if (!name) { eaStatus('Enter a portfolio name.', true); return; }
+    if (!date) { eaStatus('Enter a trade date.', true); return; }
+    if (isNaN(amount) || amount < 0) { eaStatus('Enter a valid non-negative amount.', true); return; }
+    if ((type === 'buy' || type === 'sell') && (!asset || isNaN(qty) || qty <= 0 || isNaN(price) || price <= 0)) {
+        eaStatus('Buy/sell requires an asset, a quantity > 0, and a price per unit > 0.', true);
+        return;
+    }
+
+    const args = {
+        p_portfolio_name: name, p_tx_type: type, p_trade_date: date, p_amount: amount,
+        p_fee: isNaN(fee) ? 0 : fee, p_note: note || null,
+        p_base_currency: baseCcy, p_broker: broker || null,
+    };
+    if (type === 'buy' || type === 'sell') {
+        args.p_asset = asset; args.p_quantity = qty; args.p_price_per_unit = price;
+    } else if (type === 'dividend' && asset) {
+        args.p_asset = asset;
+    }
+
+    eaStatus('Saving transaction…', false);
+    try {
+        await rpcAuth('portfolio_transaction_add', args);
+        ['eaPfAsset', 'eaPfQty', 'eaPfPrice', 'eaPfAmount', 'eaPfFee', 'eaPfNote'].forEach(id => { document.getElementById(id).value = ''; });
+        eaStatus('Transaction saved.', false);
+        await loadPortfolios();
+    } catch (err) {
+        eaStatus(err.message, true);
+    }
+}
+
 
 // ── Cost basis (invested) — audit W-03, Option A "money I actually put in" ─
 // The all-time gain compares net worth against invested; the seeded basis was
@@ -3646,183 +4646,6 @@ async function saveCostBasis() {
     }
 }
 
-function togglePortfolioTxForm() {
-    const form = document.getElementById('eaPfTxForm');
-    const btn = document.getElementById('eaPfTxToggleBtn');
-    const willShow = form.style.display === 'none' || !form.style.display;
-    form.style.display = willShow ? 'block' : 'none';
-    if (btn) btn.textContent = willShow ? 'Hide Transaction Form' : '+ Add Transaction';
-    if (willShow) {
-        if (!document.getElementById('eaPfDate').value) {
-            document.getElementById('eaPfDate').value = new Date().toISOString().slice(0, 10);
-        }
-        portfolioTxTypeChanged();
-    }
-}
-
-function portfolioTxTypeChanged() {
-    const type = document.getElementById('eaPfTxType').value;
-    const assetRow = document.getElementById('eaPfAssetRow');
-    const isCashOnly = (type === 'deposit' || type === 'withdrawal' || type === 'fee');
-    assetRow.style.display = isCashOnly ? 'none' : 'flex';
-    autofillPortfolioAmount();
-}
-
-function autofillPortfolioAmount() {
-    const type = document.getElementById('eaPfTxType').value;
-    if (type !== 'buy' && type !== 'sell') return;
-    const qty = parseFloat(document.getElementById('eaPfQty').value);
-    const price = parseFloat(document.getElementById('eaPfPrice').value);
-    if (!isNaN(qty) && !isNaN(price) && qty > 0 && price > 0) {
-        document.getElementById('eaPfAmount').value = (qty * price).toFixed(2);
-    }
-}
-
-async function addPortfolioTransaction() {
-    const name = document.getElementById('eaPfName').value.trim();
-    const type = document.getElementById('eaPfTxType').value;
-    const date = document.getElementById('eaPfDate').value;
-    const amount = parseFloat(document.getElementById('eaPfAmount').value);
-    const asset = document.getElementById('eaPfAsset').value.trim();
-    const qty = parseFloat(document.getElementById('eaPfQty').value);
-    const price = parseFloat(document.getElementById('eaPfPrice').value);
-    const fee = parseFloat(document.getElementById('eaPfFee').value);
-    const baseCcy = document.getElementById('eaPfBaseCcy').value;
-    const broker = document.getElementById('eaPfBroker').value.trim();
-    const note = document.getElementById('eaPfNote').value.trim();
-
-    if (!name) { eaStatus('Enter a portfolio name.', true); return; }
-    if (!date) { eaStatus('Enter a trade date.', true); return; }
-    if (isNaN(amount) || amount < 0) { eaStatus('Enter a valid non-negative amount.', true); return; }
-    if ((type === 'buy' || type === 'sell') && (!asset || isNaN(qty) || qty <= 0 || isNaN(price) || price <= 0)) {
-        eaStatus('Buy/sell requires an asset, a quantity > 0, and a price per unit > 0.', true);
-        return;
-    }
-
-    const args = {
-        p_portfolio_name: name, p_tx_type: type, p_trade_date: date, p_amount: amount,
-        p_fee: isNaN(fee) ? 0 : fee, p_note: note || null,
-        p_base_currency: baseCcy, p_broker: broker || null,
-    };
-    if (type === 'buy' || type === 'sell') {
-        args.p_asset = asset; args.p_quantity = qty; args.p_price_per_unit = price;
-    } else if (type === 'dividend' && asset) {
-        args.p_asset = asset;
-    }
-
-    eaStatus('Saving transaction…', false);
-    try {
-        await rpcAuth('portfolio_transaction_add', args);
-        document.getElementById('eaPfAsset').value = '';
-        document.getElementById('eaPfQty').value = '';
-        document.getElementById('eaPfPrice').value = '';
-        document.getElementById('eaPfAmount').value = '';
-        document.getElementById('eaPfFee').value = '';
-        document.getElementById('eaPfNote').value = '';
-        eaStatus('Transaction saved.', false);
-        await loadPortfolios();
-    } catch (err) {
-        eaStatus(err.message, true);
-    }
-}
-
-async function saveEditAsset(i) {
-    const it = _eaItems[i];
-    if (!it) return;
-    const input = document.getElementById(`eaVal-${i}`);
-    const inputVal = parseFloat(input.value);
-    if (isNaN(inputVal) || inputVal < 0) { eaStatus('Enter a valid non-negative number.', true); return; }
-    const isEur = input.dataset.currency === 'EUR';
-    let usdVal, currencyArgs;
-    if (isEur) {
-        const rate = await ensureEurUsdRate();
-        usdVal = inputVal * rate;
-        currencyArgs = { p_currency: 'EUR', p_original_value: inputVal };
-    } else {
-        usdVal = inputVal;
-        currencyArgs = {};
-    }
-    eaStatus('Saving…', false);
-    try {
-        if (it.kind === 'loan') {
-            await rpcAuth('manual_loan_upsert', {
-                p_label: it.label, p_value: usdVal,
-                p_is_liquid: !!it.is_liquid, p_scope_class: it.scope_class || 'tradfi',
-                ...currencyArgs,
-            });
-        } else {
-            const subtypeEl = document.getElementById(`eaSubtype-${i}`);
-            const args = {
-                p_label: it.label, p_type: it.type, p_value: usdVal,
-                p_is_liquid: it.is_liquid, p_scope_class: it.scope_class,
-                ...currencyArgs,
-            };
-            if (subtypeEl) args.p_account_subtype = subtypeEl.value || null;
-            await rpcAuth('manual_asset_upsert', args);
-        }
-        eaStatus('Saved.', false);
-        await loadEditAssetsList();
-        await loadData();
-    } catch (err) {
-        eaStatus(err.message, true);
-    }
-}
-
-async function removeEditAsset(i) {
-    const it = _eaItems[i];
-    if (!it) return;
-    if (!confirm(`Remove "${it.label}"? This cannot be undone.`)) return;
-    eaStatus('Removing…', false);
-    try {
-        await rpcAuth('manual_asset_remove', { p_label: it.label });
-        eaStatus('Removed.', false);
-        await loadEditAssetsList();
-        await loadData();
-    } catch (err) {
-        eaStatus(err.message, true);
-    }
-}
-
-function eaNewTypeChanged() {
-    const type = document.getElementById('eaNewType').value;
-    const row = document.getElementById('eaNewSubtypeRow');
-    if (row) row.style.display = type === 'bank' ? 'flex' : 'none';
-}
-
-async function addEditAsset() {
-    const label  = document.getElementById('eaNewLabel').value.trim();
-    const type   = document.getElementById('eaNewType').value;
-    const eurAmt = parseFloat(document.getElementById('eaNewValue').value);
-    if (!label) { eaStatus('Enter a label.', true); return; }
-    if (isNaN(eurAmt) || eurAmt < 0) { eaStatus('Enter a valid non-negative value.', true); return; }
-    const rate = await ensureEurUsdRate();
-    const usdVal = eurAmt * rate;
-    eaStatus('Adding…', false);
-    try {
-        if (type === 'loan') {
-            await rpcAuth('manual_loan_upsert', { p_label: label, p_value: usdVal, p_is_liquid: false, p_scope_class: 'tradfi', p_currency: 'EUR', p_original_value: eurAmt });
-        } else {
-            const args = { p_label: label, p_type: type, p_value: usdVal, p_is_liquid: null, p_scope_class: null, p_currency: 'EUR', p_original_value: eurAmt };
-            if (type === 'bank') {
-                const subtypeEl = document.getElementById('eaNewSubtype');
-                args.p_account_subtype = subtypeEl && subtypeEl.value ? subtypeEl.value : null;
-            }
-            await rpcAuth('manual_asset_upsert', args);
-        }
-        document.getElementById('eaNewLabel').value = '';
-        document.getElementById('eaNewValue').value = '';
-        document.getElementById('eaNewValuePreview').textContent = '';
-        const subtypeEl = document.getElementById('eaNewSubtype');
-        if (subtypeEl) subtypeEl.value = '';
-        eaStatus('Added.', false);
-        await loadEditAssetsList();
-        await loadData();
-    } catch (err) {
-        eaStatus(err.message, true);
-    }
-}
-
-document.getElementById('eaModal').addEventListener('click', e => { if (e.target === document.getElementById('eaModal')) closeEditAssets(); });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LIVE AAVE READ (browser -> public Arbitrum nodes, eth_call, nothing stored).
@@ -3891,25 +4714,29 @@ async function lpFetchAave(wallet) {
     };
 }
 
-function toast(msg, isErr) {
+function toast(msg, isErr, ms) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.className = 'show ' + (isErr ? 'err' : 'ok');
     clearTimeout(t._tid);
-    t._tid = setTimeout(() => { t.className = ''; }, 3000);
+    t._tid = setTimeout(() => { t.className = ''; }, ms || 3000);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INIT
 // ─────────────────────────────────────────────────────────────────────────────
-function startApp() {
+async function startApp() {
     if (localStorage.getItem(LS.privacy) === '1') togglePrivacy();
     // Kick off the EUR/USD fetch at boot (idempotent/cached) so the staleness
     // badge reflects the FX state before the Edit Assets modal is ever opened
     // — a silently-stale rate moves every EUR asset and loan (audit W-05).
     updateCcyBtn();
     ensureEurUsdRate();
-    loadData();
+    // Loans that go down by themselves: ask the database to apply any payment that fell due, before the data is read (silent if it is not there).
+    const due = await eaApplyDue();
+    await loadData();
+    if (due) eaAnnounceDue(due);
+    eaRefreshNudge();
 }
 
 // ── Boot: nothing but the Edge Runner entry screen exists until a valid session is confirmed ────
