@@ -743,6 +743,7 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
     <nav class="nav-group">
         <h4>Investments</h4>
         <a class="nav-item" href="#sec-investments"><span class="dot"></span>Distribution</a>
+        <a class="nav-item" href="#sec-ai"><span class="dot"></span>AI Spend &amp; Return</a>
         <a class="nav-item" href="#sec-btc"><span class="dot"></span>Market · BTC</a>
         <a class="nav-item" href="#sec-yearly"><span class="dot"></span>Yearly Performance</a>
     </nav>
@@ -929,6 +930,105 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
             <b>What counts where:</b> this shows your <b>investable</b> assets by default — everything except real estate &amp; vehicles, the same basis as the FIRE projection and milestones. Tick "include real estate &amp; vehicles" to see the full breakdown; excluded items are listed under the table. Each class group expands to its individual holdings, and the scope chips above re-scope what's shown.
         </div>
         <div class="twrap" id="assetsTable" style="max-height:320px;overflow:auto;"></div>
+    </div>
+</section>
+
+<!-- ══ AI SPEND & RETURN (an expense log, deliberately kept OUT of net worth and every projection) ══ -->
+<section class="sec" id="sec-ai">
+<style>
+#sec-ai .ai-tiles{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin-bottom:12px;}
+#sec-ai .ai-tiles>*,#sec-ai .ai-2>*{min-width:0;}
+#sec-ai .ai-2{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-top:12px;}
+#sec-ai .ai-big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere;}
+#sec-ai .ai-line{font-size:13px;color:var(--text2);margin-top:5px;line-height:1.45;overflow-wrap:anywhere;}
+#sec-ai .ai-line b{color:var(--text);font-weight:600;}
+#sec-ai .ai-tot td{font-weight:700;border-top:1px solid var(--border);}
+#sec-ai td.r,#sec-ai th.r{text-align:right;}
+#sec-ai td.aiw{white-space:normal;min-width:110px;}
+#sec-ai td .sm{display:block;font-size:11.5px;color:var(--text2);}
+#sec-ai .ai-empty{color:var(--text2);font-size:13px;padding:10px 2px;}
+#sec-ai .ai-x{background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:6px;width:26px;height:26px;cursor:pointer;font:inherit;line-height:1;padding:0;}
+#sec-ai .ai-x:hover,#sec-ai .ai-x:focus-visible{color:var(--red);border-color:var(--red);}
+#sec-ai .ai-ask{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;white-space:normal;}
+#sec-ai .ai-form{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--card2);}
+#sec-ai .ai-form h4{font-size:14px;font-weight:600;margin:0 0 10px;}
+#sec-ai .ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 12px;}
+#sec-ai .ai-grid .wide{grid-column:1 / -1;}
+#sec-ai .ai-grid label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;}
+#sec-ai .ai-grid .minput{font-size:14px;padding:9px 10px;min-width:0;}
+#sec-ai .ai-prev{font-size:12.5px;color:var(--text2);margin-top:8px;min-height:1.2em;overflow-wrap:anywhere;}
+#sec-ai .ai-msg{font-size:12.5px;margin-top:8px;min-height:1.2em;}
+#sec-ai .ai-msg.err{color:var(--red);} #sec-ai .ai-msg.ok{color:var(--accent);}
+#sec-ai .ai-note{border:1px solid var(--yellow);background:var(--warn-tint,rgba(157,123,255,.08));border-radius:10px;padding:10px 13px;font-size:13px;line-height:1.5;margin-bottom:12px;}
+#sec-ai .ai-rate{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;}
+#sec-ai .ai-rate .minput{width:110px;}
+#sec-ai .ai-bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:8px;}
+#sec-ai .ai-bar{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;}
+#sec-ai .ai-bar i{display:block;width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;}
+#sec-ai .ai-bar .v,#sec-ai .ai-bar .m{font-size:10.5px;color:var(--text2);white-space:nowrap;}
+@media(max-width:900px){#sec-ai .ai-tiles,#sec-ai .ai-2{grid-template-columns:minmax(0,1fr);}#sec-ai .ai-big{font-size:24px;}}
+@media(max-width:520px){#sec-ai .aihide{display:none;}#sec-ai .ai-bar .v{display:none;}#sec-ai .ai-bar .m{font-size:9.5px;}}
+</style>
+    <div class="sec-head"><h2>AI Spend &amp; Return</h2><span class="sub">what the AI tooling costs, and what has actually come back</span>
+        <button class="info-btn" aria-label="About this section" onclick="toggleInfo(this,'i-ai')">i</button></div>
+    <div class="info-pop" id="i-ai" style="margin-bottom:12px;">
+        <b>Why this is kept apart.</b> This is money you have already spent: it has left your bank accounts, which the dashboard already reads. So it is deliberately kept <b>out of net worth, FIRE and every projection</b> &mdash; counting it again would count it twice.<br><br>
+        <b>The money column</b> is real, realised money: what an AI-assisted project actually paid you, or lost you (a losing bot shows as a negative, in pink).<br><br>
+        <b>The hours column</b> is your own estimate of time saved. It is valued at the hourly rate you set and is shown on its own line, so an estimate never blurs into real money.<br><br>
+        A dollar payment is saved in euros, and that euro figure is then fixed. It starts as today's rate applied to the dollar amount, but for an older payment the true figure is what your card was actually charged: type it over the suggestion, straight from your statement. A figure you typed by hand is marked "euro figure entered by hand" in the row's note, so it is never mistaken for a converted one.
+    </div>
+    <div class="ai-note" id="aiNote" style="display:none"></div>
+    <div class="ai-tiles" id="aiTiles"></div>
+    <div class="ai-2" style="margin-top:0">
+        <div class="wcard"><div class="whead"><span class="wtitle">Spend by platform</span></div><div class="twrap" id="aiPlat"></div></div>
+        <div class="wcard"><div class="whead"><span class="wtitle">Spend by month</span></div><div id="aiMonths"></div></div>
+    </div>
+    <div class="wcard" style="margin-top:12px;">
+        <div class="whead"><span class="wtitle">What came back</span></div>
+        <div class="twrap" id="aiProj"></div>
+        <div class="ai-rate">
+            <label for="aiRate">Value of one hour saved (&euro;)</label>
+            <input class="minput" id="aiRate" type="number" min="0" step="0.01" inputmode="decimal" onchange="aiSaveRate()">
+            <span id="aiRateMsg" class="ai-msg" role="status" style="margin:0"></span>
+        </div>
+    </div>
+    <div class="ai-2">
+        <div class="wcard">
+            <div class="whead"><span class="wtitle">Every payment</span></div>
+            <div class="twrap" id="aiPayRows"></div>
+            <form class="ai-form" id="aiPayForm" onsubmit="aiAddSpend();return false;">
+                <h4>Add a payment</h4>
+                <div class="ai-grid">
+                    <div><label for="aiPPlat">Platform</label><input class="minput" id="aiPPlat" list="aiPlatList" autocomplete="off" placeholder="e.g. Claude"><datalist id="aiPlatList"></datalist></div>
+                    <div><label for="aiPDate">Paid on</label><input class="minput" id="aiPDate" type="date"></div>
+                    <div><label for="aiPAmt">Amount</label><input class="minput" id="aiPAmt" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiUsdPrev()"></div>
+                    <div><label for="aiPCcy">Currency</label><select class="minput" id="aiPCcy" onchange="aiEurReset()"><option>EUR</option><option>USD</option></select></div>
+                    <div id="aiPEurWrap" style="display:none"><label for="aiPEur">In euro (type over it)</label><input class="minput" id="aiPEur" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiEurEdited()"></div>
+                    <div><label for="aiPKind">Kind</label><select class="minput" id="aiPKind"><option value="subscription">Subscription</option><option value="topup">Top-up</option><option value="usage">Usage</option></select></div>
+                    <div><label for="aiPNote">Note (optional)</label><input class="minput" id="aiPNote" autocomplete="off"></div>
+                </div>
+                <div class="ai-prev" id="aiPPrev"></div>
+                <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiPBtn">Add payment</button></div>
+                <div class="ai-msg" id="aiPMsg" role="status"></div>
+            </form>
+        </div>
+        <div class="wcard">
+            <div class="whead"><span class="wtitle">Every return</span></div>
+            <div class="twrap" id="aiRetRows"></div>
+            <form class="ai-form" id="aiRetForm" onsubmit="aiAddReturn();return false;">
+                <h4>Add a return</h4>
+                <div class="ai-grid">
+                    <div><label for="aiRProj">Project</label><input class="minput" id="aiRProj" list="aiProjList" autocomplete="off" placeholder="e.g. PRJ14"><datalist id="aiProjList"></datalist></div>
+                    <div><label for="aiRDate">Date</label><input class="minput" id="aiRDate" type="date"></div>
+                    <div class="wide"><label for="aiRLabel">What it was</label><input class="minput" id="aiRLabel" autocomplete="off" placeholder="e.g. Bot profit, October"></div>
+                    <div><label for="aiRMoney">Money (&euro;, may be negative)</label><input class="minput" id="aiRMoney" type="number" step="0.01" inputmode="decimal"></div>
+                    <div><label for="aiRHours">Hours saved (your estimate)</label><input class="minput" id="aiRHours" type="number" min="0" step="0.25" inputmode="decimal"></div>
+                    <div class="wide"><label for="aiRNote">Note (optional)</label><input class="minput" id="aiRNote" autocomplete="off"></div>
+                </div>
+                <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiRBtn">Add return</button></div>
+                <div class="ai-msg" id="aiRMsg" role="status"></div>
+            </form>
+        </div>
     </div>
 </section>
 
@@ -4737,6 +4837,185 @@ async function startApp() {
     await loadData();
     if (due) eaAnnounceDue(due);
     eaRefreshNudge();
+    ensureEurUsdRate().then(aiUsdPrev);   // AI Spend & Return: refresh the dollar preview once the rate is known
+    aiLoad();                             // AI Spend & Return: one ai_overview() call, only after sign-in
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AI SPEND & RETURN. Reads and writes its own three tables only, through ai_overview / ai_spend_add / ai_spend_delete /
+// ai_return_add / ai_return_delete / ai_rate_set. Nothing here touches net worth, FIRE, the Lab or any projection.
+// Every change is followed by a fresh ai_overview() and a full re-render; the DOM is never patched by hand.
+// Called once from startApp(), i.e. only after sign-in, so a signed-out page makes no call at all.
+// ─────────────────────────────────────────────────────────────────────────────
+let aiData = null;        // the last good ai_overview() answer
+let aiErr = '';           // '' | 'missing' (database update not applied) | the error text
+let aiConfirm = null;     // { k: 'spend' | 'return', id } while a delete is waiting for its Yes
+let aiBusy = false;
+const aiR2 = n => Math.round((Number(n) || 0) * 100) / 100;
+function aiEur(n) {
+    const v = aiR2(n), s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (v < 0 ? '-' : '') + '€' + s;
+}
+const aiCls = n => { const v = aiR2(n); return v < 0 ? 'neg' : v > 0 ? 'pos' : ''; };
+const aiHrs = n => String(+(Number(n) || 0).toFixed(2));
+const aiNum = v => { const x = Number(v); return isFinite(x) ? x : 0; };
+function aiToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function aiMonthName(ym) { const p = String(ym).split('-'); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][(+p[1] || 1) - 1] + ' ' + (p[0] || ''); }
+function aiRate() { return eurUsdRate !== null ? eurUsdRate : fxToday(); }
+function aiMsg(id, text, kind) { const e = document.getElementById(id); if (!e) return; e.textContent = text || ''; e.className = 'ai-msg' + (kind ? ' ' + kind : ''); }
+
+function aiNorm(d) {     // tolerate a missing or partial answer: every list defaults to empty, every figure to 0
+    d = d || {}; const s = d.spend || {}, r = d.return || {};
+    return {
+        rate: aiNum(d.rate_eur_per_hour), net: aiNum(d.net_eur),
+        s: { total: aiNum(s.total_eur), run: aiNum(s.run_rate_eur), plat: s.by_platform || [], months: s.by_month || [], rows: s.rows || [] },
+        r: { money: aiNum(r.money_eur), hours: aiNum(r.hours_saved), hval: aiNum(r.hours_value_eur), total: aiNum(r.total_eur), proj: r.by_project || [], rows: r.rows || [] },
+    };
+}
+
+async function aiLoad() {
+    try { aiData = await rpc('ai_overview'); aiErr = ''; }
+    catch (e) { aiErr = e && e.status === 404 ? 'missing' : ((e && e.message) || 'could not load'); if (aiErr === 'missing') aiData = null; }
+    aiRender();
+}
+
+function aiRender() {
+    const d = aiNorm(aiData), el = id => document.getElementById(id);
+    const note = el('aiNote');
+    if (aiErr === 'missing') { note.style.display = ''; note.textContent = 'AI Spend & Return is not switched on yet: the database update for it (phase 62) has not been applied. Nothing is lost; this section will fill in once it is.'; }
+    else if (aiErr) { note.style.display = ''; note.textContent = 'Could not load AI spend: ' + aiErr; }
+    else note.style.display = 'none';
+    ['aiPBtn', 'aiRBtn'].forEach(id => { el(id).disabled = aiErr === 'missing'; });
+
+    // tiles
+    const first = d.s.rows.reduce((m, x) => (x.paid_on && (!m || x.paid_on < m)) ? x.paid_on : m, '');
+    const since = first ? 'since ' + aiMonthName(first.slice(0, 7)) : 'no payments yet';
+    const nPlat = d.s.plat.length;
+    el('aiTiles').innerHTML =
+        `<div class="wcard"><div class="whead"><span class="wtitle">Spent to date</span></div>
+            <div class="ai-big sensitive" id="aiSpent">${aiEur(d.s.total)}</div>
+            <div class="ai-line"><b class="sensitive">${aiEur(d.s.run)}</b> / month <span title="average of the last three complete months">(recent run rate)</span></div>
+            <div class="ai-line">across ${nPlat} platform${nPlat === 1 ? '' : 's'}</div></div>
+         <div class="wcard"><div class="whead"><span class="wtitle">Return to date</span></div>
+            <div class="ai-big sensitive ${aiCls(d.r.money)}" id="aiRetMoney">${aiEur(d.r.money)}</div>
+            <div class="ai-line">money, realised</div>
+            <div class="ai-line sensitive">+ ${aiHrs(d.r.hours)} h &times; ${aiEur(d.rate)} = <span class="${aiCls(d.r.hval)}">${aiEur(d.r.hval)}</span> <span title="your own estimate">(estimate)</span></div>
+            <div class="ai-line sensitive">= <b class="${aiCls(d.r.total)}">${aiEur(d.r.total)}</b> total</div></div>
+         <div class="wcard"><div class="whead"><span class="wtitle">Net</span></div>
+            <div class="ai-big sensitive ${aiCls(d.net)}" id="aiNet">${aiEur(d.net)}</div>
+            <div class="ai-line">return minus spend</div>
+            <div class="ai-line">${escapeHtml(since)}</div></div>`;
+
+    // by platform
+    el('aiPlat').innerHTML = !d.s.plat.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<table><thead><tr><th>Platform</th><th class="r">Payments</th><th class="aihide">First</th><th class="aihide">Last</th><th class="r">Total</th></tr></thead><tbody>` +
+        d.s.plat.map(p => `<tr><td>${escapeHtml(p.platform)}</td><td class="r">${aiNum(p.n)}</td><td class="aihide">${escapeHtml(p.first || '')}</td><td class="aihide">${escapeHtml(p.last || '')}</td><td class="r sensitive">${aiEur(p.total_eur)}</td></tr>`).join('') +
+        `<tr class="ai-tot"><td>Total</td><td class="r">${d.s.plat.reduce((a, p) => a + aiNum(p.n), 0)}</td><td class="aihide"></td><td class="aihide"></td><td class="r sensitive">${aiEur(d.s.total)}</td></tr></tbody></table>`;
+
+    // by month: bars, oldest left / newest right, gaps between months shown as empty bars, last 12
+    let ms = d.s.months.map(m => ({ m: String(m.month), v: aiNum(m.total_eur) }));
+    if (ms.length) {
+        const have = new Map(ms.map(x => [x.m, x.v])), out = [];
+        let [y, mo] = ms[0].m.split('-').map(Number); const [ly, lm] = ms[ms.length - 1].m.split('-').map(Number);
+        for (let g = 0; g < 600 && (y < ly || (y === ly && mo <= lm)); g++) { const k = y + '-' + String(mo).padStart(2, '0'); out.push({ m: k, v: have.get(k) || 0 }); if (++mo > 12) { mo = 1; y++; } }
+        ms = out.slice(-12);
+    }
+    const top = Math.max(1, ...ms.map(x => x.v));
+    el('aiMonths').innerHTML = !ms.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<div class="ai-bars sensitive" role="img" aria-label="Spend per month">` +
+        ms.map(x => `<div class="ai-bar" title="${aiMonthName(x.m)}: ${aiEur(x.v)}"><span class="v">${Math.round(x.v)}</span><i style="height:${Math.max(2, Math.round(x.v / top * 100))}px"></i><span class="m">${aiMonthName(x.m).slice(0, 3)}</span></div>`).join('') +
+        `</div><div class="wnote">Euros per month, newest on the right${d.s.months.length > 12 ? ' (last 12 months)' : ''}.</div>`;
+
+    // by project + the hourly rate
+    el('aiProj').innerHTML = !d.r.proj.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<table><thead><tr><th>Project</th><th class="r">Money</th><th class="r">Hours</th><th class="r">Hours value</th><th class="r">Total</th></tr></thead><tbody>` +
+        d.r.proj.map(p => `<tr><td>${escapeHtml(p.project)}</td><td class="r sensitive ${aiCls(p.money_eur)}">${aiEur(p.money_eur)}</td><td class="r">${aiHrs(p.hours_saved)}</td><td class="r sensitive ${aiCls(p.hours_value_eur)}">${aiEur(p.hours_value_eur)}</td><td class="r sensitive ${aiCls(p.total_eur)}">${aiEur(p.total_eur)}</td></tr>`).join('') +
+        `<tr class="ai-tot"><td>Total</td><td class="r sensitive ${aiCls(d.r.money)}">${aiEur(d.r.money)}</td><td class="r">${aiHrs(d.r.hours)}</td><td class="r sensitive ${aiCls(d.r.hval)}">${aiEur(d.r.hval)}</td><td class="r sensitive ${aiCls(d.r.total)}">${aiEur(d.r.total)}</td></tr></tbody></table>` +
+        (d.r.hours > 0 && d.rate === 0 ? '<div class="wnote">Hours are worth €0 until you set an hourly value below.</div>' : '');
+    const ri = el('aiRate'); if (document.activeElement !== ri) ri.value = d.rate ? String(d.rate) : '0';
+
+    // every payment / every return (the delete asks first, in place)
+    const ask = (k, id, what) => (aiConfirm && aiConfirm.k === k && aiConfirm.id === id)
+        ? `<span class="ai-ask">Delete this ${what}? <button class="ea-btn sm danger" onclick="aiDoDelete()">Yes, delete</button><button class="ea-btn sm ghost" onclick="aiCancel()">Keep</button></span>`
+        : `<button class="ai-x" aria-label="Delete this ${what}" title="Delete" onclick="aiAsk('${k}',${aiNum(id)})">&#10005;</button>`;
+    el('aiPayRows').innerHTML = !d.s.rows.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<table><thead><tr><th>Date</th><th>Platform</th><th class="r">Paid</th><th class="r">In euro</th><th></th></tr></thead><tbody>` +
+        d.s.rows.map(x => `<tr data-id="${aiNum(x.id)}"><td>${escapeHtml(x.paid_on)}</td><td class="aiw">${escapeHtml(x.platform)}<span class="sm">${escapeHtml(x.kind)}${x.note ? ' &middot; ' + escapeHtml(x.note) : ''}</span></td>` +
+            `<td class="r sensitive">${x.currency === 'USD' ? '$' : '€'}${aiNum(x.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="r sensitive">${aiEur(x.amount_eur)}</td><td class="r">${ask('spend', x.id, 'payment')}</td></tr>`).join('') + '</tbody></table>';
+    el('aiRetRows').innerHTML = !d.r.rows.length ? '<div class="ai-empty">Nothing recorded yet.</div>' :
+        `<table><thead><tr><th>Date</th><th>Project</th><th class="r">Money</th><th class="r">Hours</th><th></th></tr></thead><tbody>` +
+        d.r.rows.map(x => `<tr data-id="${aiNum(x.id)}"><td>${escapeHtml(x.occurred_on)}</td><td class="aiw">${escapeHtml(x.project)}<span class="sm">${escapeHtml(x.label)}${x.note ? ' &middot; ' + escapeHtml(x.note) : ''}</span></td>` +
+            `<td class="r sensitive ${aiCls(x.money_eur)}">${aiEur(x.money_eur)}</td><td class="r">${aiHrs(x.hours_saved)}</td><td class="r">${ask('return', x.id, 'return')}</td></tr>`).join('') + '</tbody></table>';
+
+    // suggestions + form defaults
+    el('aiPlatList').innerHTML = d.s.plat.map(p => `<option value="${escapeHtml(p.platform)}">`).join('');
+    el('aiProjList').innerHTML = d.r.proj.map(p => `<option value="${escapeHtml(p.project)}">`).join('');
+    ['aiPDate', 'aiRDate'].forEach(id => { if (!el(id).value) el(id).value = aiToday(); });
+    aiUsdPrev();
+}
+
+// USD: the euro figure is suggested from today's rate and shown live; it can be typed over with the amount the card was really charged.
+let aiEurManual = false;      // true once the euro box has been typed in by hand
+function aiEurEdited() { aiEurManual = document.getElementById('aiPEur').value.trim() !== ''; aiUsdPrev(); }
+function aiEurReset() { aiEurManual = false; const e = document.getElementById('aiPEur'); if (e) e.value = ''; aiUsdPrev(); }
+function aiUsdPrev() {
+    const p = document.getElementById('aiPPrev'); if (!p) return;
+    const ccy = document.getElementById('aiPCcy').value, amt = parseFloat(document.getElementById('aiPAmt').value), wrap = document.getElementById('aiPEurWrap'), box = document.getElementById('aiPEur');
+    wrap.style.display = ccy === 'USD' ? '' : 'none';
+    if (ccy !== 'USD') { aiEurManual = false; box.value = ''; p.textContent = 'Euro payments are saved as entered.'; return; }
+    const r = aiRate(), src = eurRateIsStale ? 'rate not live' : "today's rate", ok = isFinite(amt) && amt > 0, live = ok ? aiR2(amt / r) : null;
+    if (!aiEurManual) box.value = ok ? live.toFixed(2) : '';
+    p.innerHTML = aiEurManual
+        ? `Euro figure entered by hand (today's rate would give ${ok ? aiEur(live) : 'a different figure'}). It is saved as typed and marked as hand-entered. <button type="button" class="ea-btn sm ghost" onclick="aiEurReset()">Use today's rate</button>`
+        : (ok ? `≈ ${aiEur(live)} at 1 EUR = ${r.toFixed(4)} USD (${src}). For an older payment, type the euro amount from your statement into "In euro".`
+              : `Enter the dollar amount: it is suggested in euros at 1 EUR = ${r.toFixed(4)} USD (${src}), and you can type over it.`);
+}
+
+async function aiWrite(name, args, msgId, okText) {      // one write, then a fresh read and a full re-render
+    if (aiBusy) return false;
+    aiBusy = true; aiMsg(msgId, 'Saving…', '');
+    try { await rpc(name, args); }
+    catch (e) { aiBusy = false; aiMsg(msgId, (e && e.message) || 'Could not save.', 'err'); return false; }
+    aiConfirm = null; aiBusy = false;
+    await aiLoad();
+    aiMsg(msgId, aiErr ? 'Saved, but the refresh failed: ' + aiErr : okText, aiErr ? 'err' : 'ok');
+    return true;
+}
+async function aiAddSpend() {
+    const v = id => document.getElementById(id).value, platform = v('aiPPlat').trim(), paid = v('aiPDate'), amt = parseFloat(v('aiPAmt')), ccy = v('aiPCcy');
+    if (!platform) return aiMsg('aiPMsg', 'Enter the platform.', 'err');
+    if (!paid) return aiMsg('aiPMsg', 'Enter the date it was paid.', 'err');
+    if (!isFinite(amt) || amt <= 0) return aiMsg('aiPMsg', 'Enter an amount above zero.', 'err');
+    const typed = parseFloat(v('aiPEur')), byHand = ccy === 'USD' && aiEurManual && isFinite(typed);
+    if (ccy === 'USD' && aiEurManual && !(typed > 0)) return aiMsg('aiPMsg', "Enter the euro amount above zero, or press 'Use today's rate'.", 'err');
+    const eur = ccy === 'USD' ? (byHand ? aiR2(typed) : aiR2(amt / aiRate())) : amt;
+    if (!(eur > 0)) return aiMsg('aiPMsg', 'That amount is too small to convert.', 'err');
+    const ok = await aiWrite('ai_spend_add', { p_platform: platform, p_paid_on: paid, p_amount: amt, p_currency: ccy, p_amount_eur: eur, p_kind: v('aiPKind'), p_note: [v('aiPNote').trim(), byHand ? 'euro figure entered by hand' : ''].filter(Boolean).join(' - ') }, 'aiPMsg', 'Payment added.');
+    if (ok) { document.getElementById('aiPAmt').value = ''; document.getElementById('aiPNote').value = ''; aiEurReset(); }
+}
+async function aiAddReturn() {
+    const v = id => document.getElementById(id).value, project = v('aiRProj').trim(), label = v('aiRLabel').trim(), date = v('aiRDate');
+    const money = v('aiRMoney').trim() === '' ? 0 : parseFloat(v('aiRMoney')), hours = v('aiRHours').trim() === '' ? 0 : parseFloat(v('aiRHours'));
+    if (!project) return aiMsg('aiRMsg', 'Enter the project.', 'err');
+    if (!label) return aiMsg('aiRMsg', 'Say what it was.', 'err');
+    if (!date) return aiMsg('aiRMsg', 'Enter the date.', 'err');
+    if (!isFinite(money) || !isFinite(hours)) return aiMsg('aiRMsg', 'Money and hours must be numbers.', 'err');
+    if (hours < 0) return aiMsg('aiRMsg', 'Hours saved cannot be negative.', 'err');
+    if (money === 0 && hours === 0) return aiMsg('aiRMsg', 'Enter some money (it may be negative) or some hours.', 'err');
+    const ok = await aiWrite('ai_return_add', { p_project: project, p_label: label, p_money_eur: money, p_hours_saved: hours, p_occurred_on: date, p_note: v('aiRNote').trim() }, 'aiRMsg', 'Return added.');
+    if (ok) ['aiRLabel', 'aiRMoney', 'aiRHours', 'aiRNote'].forEach(id => { document.getElementById(id).value = ''; });
+}
+async function aiSaveRate() {
+    const x = parseFloat(document.getElementById('aiRate').value);
+    if (!isFinite(x) || x < 0) return aiMsg('aiRateMsg', 'Enter a rate of zero or more.', 'err');
+    await aiWrite('ai_rate_set', { p_hourly_rate_eur: x }, 'aiRateMsg', 'Saved.');
+}
+function aiAsk(k, id) { aiConfirm = { k, id }; aiRender(); }
+function aiCancel() { aiConfirm = null; aiRender(); }
+async function aiDoDelete() {
+    if (!aiConfirm) return;
+    const c = aiConfirm;
+    await aiWrite(c.k === 'spend' ? 'ai_spend_delete' : 'ai_return_delete', { p_id: c.id }, c.k === 'spend' ? 'aiPMsg' : 'aiRMsg', 'Deleted.');
 }
 
 // ── Boot: nothing but the Edge Runner entry screen exists until a valid session is confirmed ────
