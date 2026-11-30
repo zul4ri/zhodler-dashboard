@@ -3117,7 +3117,7 @@ function eaMonthsFor(balance, yearlyRate, payment) {
 
 function eaMoneyInput(id, sym, value, opts) {
     opts = opts || {};
-    return `<div class="ea-money"><span aria-hidden="true">${sym}</span><input class="minput" type="number" inputmode="decimal" step="0.01" min="${opts.min === undefined ? 0 : opts.min}" id="${id}" value="${escapeHtml(value)}" aria-label="${escapeHtml(opts.label || 'Amount')} in ${sym === '€' ? 'euros' : 'dollars'}"${opts.orig !== undefined ? ` data-orig="${escapeHtml(opts.orig)}"` : ''}${opts.eur ? ` data-eur="1" oninput="eaEurPrev(this)"` : ''}${opts.oninput && !opts.eur ? ` oninput="${opts.oninput}"` : ''}></div>${opts.eur ? `<div class="ea-meta" id="${id}-p"></div>` : ''}`;
+    return `<div class="ea-money"><span aria-hidden="true">${sym}</span><input class="minput" type="number" inputmode="decimal" step="0.01" min="${opts.min === undefined ? 0 : opts.min}" id="${id}" value="${escapeHtml(value)}" aria-label="${escapeHtml(opts.label || 'Amount')} in ${sym === '€' ? 'euros' : 'dollars'}"${opts.orig !== undefined ? ` data-orig="${escapeHtml(opts.orig)}"${opts.label ? ` data-item="${escapeHtml(eaKey(opts.label))}"` : ''}` : ''}${opts.eur ? ` data-eur="1" oninput="eaEurPrev(this)"` : ''}${opts.oninput && !opts.eur ? ` oninput="${opts.oninput}"` : ''}></div>${opts.eur ? `<div class="ea-meta" id="${id}-p"></div>` : ''}`;
 }
 // "≈ $x" under a euro input, from the rate in use.
 function eaEurPrev(input) {
@@ -3504,11 +3504,22 @@ function eaAnnounceDue(r) {
 // ── Drawing the lists ──────────────────────────────────────────────────────
 function eaCaptureDirty() {
     const out = [];
-    document.querySelectorAll('#eaSheet input[data-orig]').forEach(el => { if (el.id && el.value !== el.dataset.orig) out.push([el.id, el.value]); });
+    document.querySelectorAll('#eaSheet input[data-orig]').forEach(el => {
+        if (!el.id || eaSameFigure(el.value, el.dataset.orig)) return;
+        out.push({ box: el.id.replace(/-\d+$/, ''), item: el.dataset.item, id: el.id, typed: el.value, was: el.dataset.orig });
+    });
     return out;
 }
+function eaSameFigure(a, b) { return a === b || Math.abs(parseFloat(a) - parseFloat(b)) < 0.005; }
+// A figure typed but not saved is put back after a re-draw, in the box of the SAME ITEM: the list arrives sorted by
+// value, so a save can move an item to another position. If the item's stored figure changed meanwhile (saved in
+// another section, money added, a payment applied), the stored figure wins and the unsaved typing is dropped.
 function eaRestoreDirty(list) {
-    list.forEach(([id, v]) => { const el = document.getElementById(id); if (el && el.dataset.orig !== v) el.value = v; });
+    const boxes = [...document.querySelectorAll('#eaSheet input[data-orig]')];
+    list.forEach(d => {
+        const el = d.item !== undefined ? boxes.find(b => b.dataset.item === d.item && b.id.replace(/-\d+$/, '') === d.box) : document.getElementById(d.id);
+        if (el && eaSameFigure(el.dataset.orig, d.was)) el.value = d.typed;
+    });
 }
 function eaRenderLists() {
     const dirty = eaCaptureDirty();
@@ -3808,7 +3819,7 @@ async function eaSaveMonthly() {
     let bad = null;
     document.querySelectorAll('#eaMonthly input[data-orig]').forEach(el => {
         const i = Number(el.id.replace('eaMv-', ''));
-        if (el.value === el.dataset.orig) return;
+        if (eaSameFigure(el.value, el.dataset.orig)) return;
         const v = parseFloat(el.value);
         if (isNaN(v) || v < 0) { bad = _eaItems[i] ? _eaItems[i].label : 'a row'; return; }
         if (Math.abs(v - parseFloat(el.dataset.orig)) < 0.004) return;
