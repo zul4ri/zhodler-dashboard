@@ -627,11 +627,13 @@ body.ea-open,body.ai-open{overflow:hidden;}
 .ea-tag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;border:1px solid var(--border);color:var(--text2);white-space:nowrap;}
 .ea-tag.warn{color:var(--yellow);border-color:var(--yellow);background:var(--warn-tint);}
 .ea-tag.good{color:var(--accent);border-color:rgba(171,255,26,.4);}
-.ea-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);gap:6px 16px;align-items:center;padding:13px 0;border-top:1px solid var(--border);}
+.ea-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--border);}
+.ea-row.stale{box-shadow:inset 3px 0 0 var(--yellow);padding-left:12px;}#eaContent .ea-card{scroll-margin-top:14px;}
 .ea-row-main{min-width:0;}
-.ea-row-side{min-width:0;}
-.ea-auto{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
-.ea-auto b{font-size:16px;letter-spacing:-.01em;}
+.ea-row-main .ea-tags{margin-top:2px;}
+.ea-fig{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0;text-align:right;}
+.ea-fig b{font-size:16px;letter-spacing:-.01em;}
+.ea-row .ea-btn{min-width:64px;}
 .ea-slot{grid-column:1 / -1;min-width:0;}
 .ea-slot:empty{display:none;}
 .ea-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin-top:14px;}
@@ -713,7 +715,9 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
 }
 @media (max-width:560px){
     #eaSignedInAs,#eaSignedInAs+br{display:none;}
-    .ea-row{grid-template-columns:minmax(0,1fr);}
+    .ea-row{grid-template-columns:minmax(0,1fr) auto;}
+    .ea-row-main{grid-column:1 / -1;}
+    .ea-fig{align-items:flex-start;text-align:left;}
     .ea-sheet .minput{font-size:16px;}
     .ea-card{padding:14px;}
     .ea-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -1226,7 +1230,7 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
         <div class="ea-gstatus" id="eaStatusMsg" role="status" aria-live="polite"></div>
         <div class="ea-body">
             <nav class="ea-rail" id="eaRail" role="tablist" aria-label="Edit Assets sections">
-                <button class="ea-tab" role="tab" id="eaTab-monthly" aria-selected="true" aria-controls="eaSec-monthly" onclick="eaGo('monthly')"><span>Monthly update</span><span class="ea-count" id="eaCnt-monthly" hidden></span></button>
+                <button class="ea-tab" role="tab" id="eaTab-monthly" aria-selected="true" aria-controls="eaSec-monthly" onclick="eaGo('monthly')"><span>Monthly check</span><span class="ea-count" id="eaCnt-monthly" hidden></span></button>
                 <button class="ea-tab" role="tab" id="eaTab-bank" aria-selected="false" aria-controls="eaSec-bank" onclick="eaGo('bank')"><span>Bank &amp; cash</span><span class="ea-count" id="eaCnt-bank" hidden></span></button>
                 <button class="ea-tab" role="tab" id="eaTab-invest" aria-selected="false" aria-controls="eaSec-invest" onclick="eaGo('invest')"><span>Investments</span><span class="ea-count" id="eaCnt-invest" hidden></span></button>
                 <button class="ea-tab" role="tab" id="eaTab-loans" aria-selected="false" aria-controls="eaSec-loans" onclick="eaGo('loans')"><span>Loans</span><span class="ea-count" id="eaCnt-loans" hidden></span></button>
@@ -1237,13 +1241,9 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
                 <div class="ea-notice" id="eaNotice" hidden></div>
 
                 <section class="ea-sec on" id="eaSec-monthly" role="tabpanel" aria-labelledby="eaTab-monthly">
-                    <h3 class="ea-h">Monthly update</h3>
-                    <p class="ea-sub" id="eaMonthlySub">The figures that change. Type what you see today, then save once.</p>
+                    <h3 class="ea-h">Monthly check</h3>
+                    <p class="ea-sub" id="eaMonthlySub">The figures that change and when each was last updated. Press Update to change one in its own section.</p>
                     <div id="eaMonthly"></div>
-                    <div class="ea-bar" data-ea-scope="monthly">
-                        <button class="ea-btn primary" id="eaMonthlySave" onclick="eaSaveMonthly()">Save changes</button>
-                        <span class="ea-st ea-st-card"></span>
-                    </div>
                 </section>
 
                 <section class="ea-sec" id="eaSec-bank" role="tabpanel" aria-labelledby="eaTab-bank">
@@ -3036,7 +3036,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.g
 
 // ─────────────────────────────────────────────────────────────────────────────
 // EDIT ASSETS (Supabase mode only) — one sheet, six sections, one scrolling area.
-//   Monthly update · Bank & cash · Investments (+ portfolios) · Loans · Home & vehicles (+ cost basis) · Salary
+//   Monthly check · Bank & cash · Investments (+ portfolios) · Loans · Home & vehicles (+ cost basis) · Salary
 // Every database call goes through rpcAuth (signed with the owner's session). Reads: manual_assets_list,
 // loan_details_list, vehicle_details_list, asset_revaluation_settings_list, edit_assets_extras (phase 61: when
 // it is not applied yet the sheet still works and hides the new actions), portfolios_list, salary_history_list.
@@ -3460,7 +3460,7 @@ function eaUpdateCounts() {
 }
 function eaUpdateNotice() {
     const sub = document.getElementById('eaMonthlySub');
-    if (sub) sub.textContent = 'The figures that change. Type what you see today, then save once.' + (_eaExtrasState === 'ok' ? ' Anything not touched for more than 5 weeks is marked “check this”.' : '');
+    if (sub) sub.textContent = 'The figures that change and when each was last updated. Press Update to change one in its own section.' + (_eaExtrasState === 'ok' ? ' Anything not touched for more than 5 weeks is marked “check this”.' : '');
     const el = document.getElementById('eaNotice'); if (!el) return;
     if (_eaExtrasState === 'ok' || _eaExtrasState === 'idle') { el.hidden = true; return; }
     el.hidden = false;
@@ -3468,7 +3468,7 @@ function eaUpdateNotice() {
         ? 'Extra repayments, adding money to an investment, the money-put-in figure, "goes down by itself" and the "updated" dates appear once the database update is applied.'
         : 'The extra figures could not be read just now' + (_eaExtrasWhy ? ' (' + _eaExtrasWhy + ')' : '') + ', so the new actions are hidden for the moment.';
 }
-// The dashboard line: "N typed figures are more than 5 weeks old", with a link that opens Monthly update.
+// The dashboard line: "N typed figures are more than 5 weeks old", with a link that opens Monthly check.
 function eaUpdateNudge() {
     const el = document.getElementById('eaNudge'); if (!el) return;
     const n = eaStaleFigures().length;
@@ -3542,7 +3542,7 @@ function eaAgeHtml(it) {
     return `<span class="ea-meta">${a.text}</span>${a.stale ? ' <span class="ea-tag warn">check this</span>' : ''}`;
 }
 
-// 1. Monthly update — the figures that change, in one short list
+// 1. Monthly check: a read-only checklist of the figures that change; each Update button goes to the item's own section
 function eaMonthlyHtml() {
     const groups = [['bank', 'Bank & cash'], ['invest', 'Investments'], ['loan', 'Loans']];
     let html = '';
@@ -3550,26 +3550,45 @@ function eaMonthlyHtml() {
         const rows = [];
         _eaItems.forEach((it, i) => {
             if (eaKind(it) !== k) return;
-            let side, sub = '';
+            let sub = '', next = '', auto = false;
             if (k === 'loan') {
                 const T = eaLoanTerms(it);
-                if (!T.hasSchedule) return;                      // a loan with no payments is held flat: nothing to update monthly
+                if (!T.hasSchedule) return;                      // a loan with no payments is held flat: nothing to check monthly
                 sub = `<div class="ea-meta">${eaFmt(T.pay, eaSym(it))} a month, ${T.left} months left</div>`;
-                if (T.auto) {
-                    side = `<div class="ea-auto"><b>${eaFmt(T.bal, eaSym(it))}</b><span class="ea-meta">${T.next ? 'next payment ' + escapeHtml(eaDay(T.next, { year: undefined })) : 'goes down by itself'}</span>${eaExtrasOn() ? `<button class="ea-btn sm" onclick="eaForm('m','correct',${i})">Correct it</button>` : ''}</div>`;
-                }
+                auto = T.auto;
+                if (auto) next = `<span class="ea-meta">${T.next ? 'next payment ' + escapeHtml(eaDay(T.next, { year: undefined })) : 'goes down by itself'}</span>`;
             }
-            if (!side) side = eaMoneyInput(`eaMv-${i}`, eaSym(it), eaNative(it), { orig: eaNative(it), label: it.label });
-            const tag = k === 'loan' && eaLoanTerms(it).auto ? '<span class="ea-tag good">goes down by itself</span>' : eaAgeHtml(it);
-            rows.push(`<div class="ea-row" data-ea-scope="m:${escapeHtml(eaKey(it.label))}">
+            const tag = auto ? '<span class="ea-tag good">goes down by itself</span>' : eaAgeHtml(it);
+            const age = auto ? null : eaAgeInfo(it.label);
+            rows.push(`<div class="ea-row${age && age.stale && eaExtrasOn() ? ' stale' : ''}" data-ea-scope="m:${escapeHtml(eaKey(it.label))}">
                 <div class="ea-row-main"><div class="ea-name">${escapeHtml(it.label)}</div>${sub}<div class="ea-tags">${tag}</div></div>
-                <div class="ea-row-side">${side}</div>
-                <div class="ea-slot" id="eaSlot-m-${i}"></div>
+                <div class="ea-fig"><b>${eaFmt(eaNative(it), eaSym(it))}</b>${next}</div>
+                <button class="ea-btn sm" aria-label="${auto ? 'Open' : 'Update'} ${escapeHtml(it.label)}" onclick="eaUpdateFigure(${i})">${auto ? 'Open' : 'Update'}</button>
             </div>`);
         });
         if (rows.length) html += `<div class="ea-group">${title}</div>${rows.join('')}`;
     });
-    return html || '<div class="ea-empty">Nothing to update yet. Add a bank account, an investment or a loan in its own section.</div>';
+    return html || '<div class="ea-empty">Nothing to check yet. Add a bank account, an investment or a loan in its own section.</div>';
+}
+// The checklist's button: go to the item's own section, show its card, and put the cursor where the figure is typed.
+function eaUpdateFigure(i) {
+    const it = _eaItems[i]; if (!it) return;
+    const k = eaKind(it), sec = k === 'loan' ? 'loans' : k;
+    const T = k === 'loan' ? eaLoanTerms(it) : null;
+    eaGo(sec);
+    const want = 'item:' + eaKey(it.label);
+    const card = [...document.querySelectorAll(`#eaSec-${sec} [data-ea-scope]`)].find(c => c.dataset.eaScope === want);
+    if (card) { try { card.scrollIntoView({ block: 'start' }); } catch (e) {} }
+    let box = null;
+    if (k === 'loan') {
+        if (T.auto) return;                                      // goes down by itself: just show the card
+        if (!(_eaOpen && _eaOpen.type === 'slot' && _eaOpen.key === `l:correct:${i}`)) eaForm('l', 'correct', i);
+        box = document.getElementById(`eaCAmt-${i}`);
+    } else box = document.getElementById(`eaVal-${i}`);
+    if (box) {
+        try { box.focus({ preventScroll: true }); box.select(); } catch (e) {}
+        try { box.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
 }
 
 // 2. Bank & cash
@@ -3812,33 +3831,6 @@ async function saveEditAsset(i) {
     } catch (err) {
         eaStatus(err.message, true);
     }
-}
-
-async function eaSaveMonthly() {
-    const changes = [];
-    let bad = null;
-    document.querySelectorAll('#eaMonthly input[data-orig]').forEach(el => {
-        const i = Number(el.id.replace('eaMv-', ''));
-        if (eaSameFigure(el.value, el.dataset.orig)) return;
-        const v = parseFloat(el.value);
-        if (isNaN(v) || v < 0) { bad = _eaItems[i] ? _eaItems[i].label : 'a row'; return; }
-        if (Math.abs(v - parseFloat(el.dataset.orig)) < 0.004) return;
-        changes.push([i, v]);
-    });
-    if (bad) { eaStatus(`Enter a valid non-negative number for ${bad}.`, true); return; }
-    if (!changes.length) { eaStatus('Nothing changed, nothing to save.', false); return; }
-    eaStatus('Saving…', false);
-    const done = [];
-    try {
-        for (const [i, v] of changes) { await eaPersistValue(_eaItems[i], v); done.push(_eaItems[i].label); }
-    } catch (err) {
-        eaStatus(`Saved ${done.length ? done.join(', ') : 'nothing'}; stopped at a problem: ${err.message}`, true);
-        await loadEditAssetsList();
-        return;
-    }
-    eaStatus(`Saved ${done.length} change${done.length === 1 ? '' : 's'}: ${done.join(', ')}.`, false);
-    await loadEditAssetsList();
-    await loadData();
 }
 
 async function removeEditAsset(i) {
