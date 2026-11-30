@@ -843,7 +843,7 @@ E.buildState = function (src) {
         const d = details[String(x.label).toLowerCase()];
         const pay = d ? num(d.monthly_payment) : 0;
         let left = d ? num(d.remaining_months) : 0;
-        if (d && left > 0 && d.updated_at) {           // months typed once and never counted down: take off the months since
+        if (d && left > 0 && d.updated_at && d.auto_reduce !== true) {           // months typed once and never counted down: take off the months since (a loan that goes down by itself is counted down in the database already)
             const u = new Date(d.updated_at), now = src.now ? new Date(src.now) : new Date();
             if (!isNaN(u.getTime())) left -= Math.max(0, (now.getFullYear() - u.getFullYear()) * 12 + (now.getMonth() - u.getMonth()));
         }
