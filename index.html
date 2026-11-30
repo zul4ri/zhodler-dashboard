@@ -592,8 +592,8 @@ body.theme-lime *:focus-visible{outline:2px solid var(--accent);outline-offset:2
    EDIT ASSETS — one sheet, a rail of sections, ONE scrolling area (.ea-content).
    Forms open in place (never on top of anything); nothing here is position:absolute/fixed.
    ═════════════════════════════════════════════════════════════════════════════ */
-body.ea-open{overflow:hidden;}
-#eaModal{padding:16px;}
+body.ea-open,body.ai-open{overflow:hidden;}
+#eaModal,#aiModal{padding:16px;}
 .ea-sheet{display:flex;flex-direction:column;width:min(1040px,100%);height:92vh;height:92dvh;max-height:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;color-scheme:dark;outline:0;}
 .ea-head{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:14px 20px;border-bottom:1px solid var(--border);}
 .ea-head .mtitle{margin:0;flex:0 0 auto;}
@@ -602,14 +602,14 @@ body.ea-open{overflow:hidden;}
 .ea-gstatus:not(:empty){padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
 .ea-body{display:flex;flex:1 1 auto;min-height:0;}
 .ea-rail{flex:0 0 212px;display:flex;flex-direction:column;gap:2px;padding:12px;border-right:1px solid var(--border);}
-.ea-tab{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--text2);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;}
-.ea-tab:hover{background:#171717;color:var(--text);}
-.ea-tab[aria-selected="true"]{background:#262626;color:var(--text);}
+.ea-tab,.ai-tab{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--text2);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;}
+.ea-tab:hover,.ai-tab:hover{background:#171717;color:var(--text);}
+.ea-tab[aria-selected="true"],.ai-tab[aria-selected="true"]{background:#262626;color:var(--text);}
 .ea-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:700;color:var(--yellow);border:1px solid var(--yellow);background:var(--warn-tint);}
 .ea-count[hidden]{display:none;}
 .ea-content{flex:1 1 auto;min-width:0;overflow-x:hidden;overflow-y:auto;padding:22px 26px 32px;}
-.ea-sec{display:none;}
-.ea-sec.on{display:block;}
+.ea-sec,.ai-sec{display:none;}
+.ea-sec.on,.ai-sec.on{display:block;}
 .ea-h{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px;}
 .ea-sub{font-size:13px;line-height:1.5;color:var(--text2);margin:0 0 16px;}
 .ea-notice{font-size:13px;line-height:1.5;color:var(--text2);border:1px dashed var(--border);border-radius:8px;padding:10px 12px;margin-bottom:16px;}
@@ -701,14 +701,14 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
 .ea-more{margin-top:20px;}
 
 @media (max-width:900px){
-    #eaModal{padding:0;}
+    #eaModal,#aiModal{padding:0;}
     .ea-sheet{width:100%;height:100vh;height:100dvh;border-radius:0;border:0;box-shadow:none;}
     .ea-head{padding:12px 14px;}
     .ea-gstatus{padding-left:14px;padding-right:14px;}
     .ea-body{flex-direction:column;}
     .ea-rail{flex:0 0 auto;flex-direction:row;flex-wrap:wrap;gap:5px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--border);}
-    .ea-tab{width:auto;flex:0 0 auto;padding:6px 9px;font-size:12.5px;gap:6px;border:1px solid var(--border);}
-    .ea-tab[aria-selected="true"]{border-color:#3a3a3a;}
+    .ea-tab,.ai-tab{width:auto;flex:0 0 auto;padding:6px 9px;font-size:12.5px;gap:6px;border:1px solid var(--border);}
+    .ea-tab[aria-selected="true"],.ai-tab[aria-selected="true"]{border-color:#3a3a3a;}
     .ea-content{padding:16px 14px 28px;}
 }
 @media (max-width:560px){
@@ -766,7 +766,6 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
     <nav class="nav-group">
         <h4>Tools &amp; Settings</h4>
         <a class="nav-item" href="#sec-tools"><span class="dot"></span>Tools &amp; Links</a>
-        <a class="nav-item" href="#sec-ai"><span class="dot"></span>AI Spend &amp; Return: details</a>
     </nav>
     <div class="sidebar-foot">Personal wealth tracker</div>
 </aside>
@@ -949,11 +948,11 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
 </style>
     <div class="wcard">
         <div class="aiv" id="aiValue">
-            <div class="aiv-name"><a href="#sec-ai" title="Open the workings">AI spend &amp; return</a></div>
+            <div class="aiv-name"><a href="#" onclick="openAiSheet();return false;" title="Open the workings">AI spend &amp; return</a></div>
             <div class="aiv-fig"><span class="k">put in</span><span class="v sensitive" id="aiVIn">&mdash;</span></div>
             <div class="aiv-fig"><span class="k">came back</span><span class="v sensitive" id="aiVBack">&mdash;</span></div>
             <div class="aiv-fig"><span class="k">net</span><span class="v sensitive" id="aiVNet">&mdash;</span></div>
-            <a class="aiv-more" href="#sec-ai">Details, payments &amp; editing &darr;</a>
+            <a class="aiv-more" href="#" onclick="openAiSheet();return false;">Details, payments &amp; editing &darr;</a>
         </div>
         <div class="wnote">Real cash only: what has actually gone out and come back, no estimates. This money has already left your bank accounts, so it is shown here for reference only and is <b>not counted in net worth</b>, FIRE or any projection (that would count it twice). It is not an asset.</div>
     </div>
@@ -1057,102 +1056,6 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
     </div>
 </section>
 
-<!-- ══ AI SPEND & RETURN: DETAILS (the workings behind the one-line value above; kept OUT of net worth and every projection) ══ -->
-<section class="sec" id="sec-ai">
-<style>
-#sec-ai .ai-tiles{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin-bottom:12px;}
-#sec-ai .ai-tiles>*,#sec-ai .ai-2>*{min-width:0;}
-#sec-ai .ai-2{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-top:12px;}
-#sec-ai .ai-big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere;}
-#sec-ai .ai-line{font-size:13px;color:var(--text2);margin-top:5px;line-height:1.45;overflow-wrap:anywhere;}
-#sec-ai .ai-line b{color:var(--text);font-weight:600;}
-#sec-ai .ai-tot td{font-weight:700;border-top:1px solid var(--border);}
-#sec-ai td.r,#sec-ai th.r{text-align:right;}
-#sec-ai td.aiw{white-space:normal;min-width:110px;}
-#sec-ai td .sm{display:block;font-size:11.5px;color:var(--text2);}
-#sec-ai .ai-empty{color:var(--text2);font-size:13px;padding:10px 2px;}
-#sec-ai .ai-x{background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:6px;width:26px;height:26px;cursor:pointer;font:inherit;line-height:1;padding:0;}
-#sec-ai .ai-x:hover,#sec-ai .ai-x:focus-visible{color:var(--red);border-color:var(--red);}
-#sec-ai .ai-ask{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;white-space:normal;}
-#sec-ai .ai-form{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--card2);}
-#sec-ai .ai-form h4{font-size:14px;font-weight:600;margin:0 0 10px;}
-#sec-ai .ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 12px;}
-#sec-ai .ai-grid .wide{grid-column:1 / -1;}
-#sec-ai .ai-grid label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;}
-#sec-ai .ai-grid .minput{font-size:14px;padding:9px 10px;min-width:0;}
-#sec-ai .ai-prev{font-size:12.5px;color:var(--text2);margin-top:8px;min-height:1.2em;overflow-wrap:anywhere;}
-#sec-ai .ai-msg{font-size:12.5px;margin-top:8px;min-height:1.2em;}
-#sec-ai .ai-msg.err{color:var(--red);} #sec-ai .ai-msg.ok{color:var(--accent);}
-#sec-ai .ai-note{border:1px solid var(--yellow);background:var(--warn-tint,rgba(157,123,255,.08));border-radius:10px;padding:10px 13px;font-size:13px;line-height:1.5;margin-bottom:12px;}
-#sec-ai .ai-rate{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;}
-#sec-ai .ai-rate .minput{width:110px;}
-#sec-ai .ai-bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:8px;}
-#sec-ai .ai-bar{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;}
-#sec-ai .ai-bar i{display:block;width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;}
-#sec-ai .ai-bar .v,#sec-ai .ai-bar .m{font-size:10.5px;color:var(--text2);white-space:nowrap;}
-@media(max-width:900px){#sec-ai .ai-tiles,#sec-ai .ai-2{grid-template-columns:minmax(0,1fr);}#sec-ai .ai-big{font-size:24px;}}
-@media(max-width:520px){#sec-ai .aihide{display:none;}#sec-ai .ai-bar .v{display:none;}#sec-ai .ai-bar .m{font-size:9.5px;}}
-</style>
-    <div class="sec-head"><h2>AI Spend &amp; Return</h2><span class="sub">what the AI tooling costs, and what has actually come back</span>
-        <button class="info-btn" aria-label="About this section" onclick="toggleInfo(this,'i-ai')">i</button></div>
-    <div class="info-pop" id="i-ai" style="margin-bottom:12px;">
-        <b>Why this is kept apart.</b> This is money you have already spent: it has left your bank accounts, which the dashboard already reads. So it is deliberately kept <b>out of net worth, FIRE and every projection</b> &mdash; counting it again would count it twice.<br><br>
-        <b>The money column</b> is real, realised money: what an AI-assisted project actually paid you, or lost you (a losing bot shows as a negative, in pink).<br><br>
-        <b>The money column</b> is real money: cash that actually moved. <b>The estimate column</b> is your own judgement, in euros, of value that did not move as cash. It comes in two kinds. <b>Loss avoided</b> is capital that had a real plan to go in, where the work showed the idea did not work, so the money stayed out. <b>Replacement cost</b> is what paying someone to build or write the thing would have cost. Both are your own estimates, and they are shown apart from real money on purpose, so an estimate never blurs into cash.<br><br>
-        A dollar payment is saved in euros, and that euro figure is then fixed. It starts as today's rate applied to the dollar amount, but for an older payment the true figure is what your card was actually charged: type it over the suggestion, straight from your statement. A figure you typed by hand is marked "euro figure entered by hand" in the row's note, so it is never mistaken for a converted one.
-    </div>
-    <div class="wnote" style="margin:0 0 12px;"><a href="#sec-ai-value" style="color:var(--accent);">&uarr; back to the value line</a></div>
-    <div class="ai-note" id="aiNote" style="display:none"></div>
-    <div class="ai-tiles" id="aiTiles"></div>
-    <div class="ai-2" style="margin-top:0">
-        <div class="wcard"><div class="whead"><span class="wtitle">Spend by platform</span></div><div class="twrap" id="aiPlat"></div></div>
-        <div class="wcard"><div class="whead"><span class="wtitle">Spend by month</span></div><div id="aiMonths"></div></div>
-    </div>
-    <div class="wcard" style="margin-top:12px;">
-        <div class="whead"><span class="wtitle">What came back</span></div>
-        <div class="twrap" id="aiProj"></div>
-    </div>
-    <div class="ai-2">
-        <div class="wcard">
-            <div class="whead"><span class="wtitle">Every payment</span></div>
-            <div class="twrap" id="aiPayRows"></div>
-            <form class="ai-form" id="aiPayForm" onsubmit="aiAddSpend();return false;">
-                <h4>Add a payment</h4>
-                <div class="ai-grid">
-                    <div><label for="aiPPlat">Platform</label><input class="minput" id="aiPPlat" list="aiPlatList" autocomplete="off" placeholder="e.g. Claude"><datalist id="aiPlatList"></datalist></div>
-                    <div><label for="aiPDate">Paid on</label><input class="minput" id="aiPDate" type="date"></div>
-                    <div><label for="aiPAmt">Amount</label><input class="minput" id="aiPAmt" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiUsdPrev()"></div>
-                    <div><label for="aiPCcy">Currency</label><select class="minput" id="aiPCcy" onchange="aiEurReset()"><option>EUR</option><option>USD</option></select></div>
-                    <div id="aiPEurWrap" style="display:none"><label for="aiPEur">In euro (type over it)</label><input class="minput" id="aiPEur" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiEurEdited()"></div>
-                    <div><label for="aiPKind">Kind</label><select class="minput" id="aiPKind"><option value="subscription">Subscription</option><option value="topup">Top-up</option><option value="usage">Usage</option></select></div>
-                    <div><label for="aiPNote">Note (optional)</label><input class="minput" id="aiPNote" autocomplete="off"></div>
-                </div>
-                <div class="ai-prev" id="aiPPrev"></div>
-                <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiPBtn">Add payment</button></div>
-                <div class="ai-msg" id="aiPMsg" role="status"></div>
-            </form>
-        </div>
-        <div class="wcard">
-            <div class="whead"><span class="wtitle">Every return</span></div>
-            <div class="twrap" id="aiRetRows"></div>
-            <form class="ai-form" id="aiRetForm" onsubmit="aiAddReturn();return false;">
-                <h4>Add a return</h4>
-                <div class="ai-grid">
-                    <div><label for="aiRProj">Project</label><input class="minput" id="aiRProj" list="aiProjList" autocomplete="off" placeholder="e.g. PRJ14"><datalist id="aiProjList"></datalist></div>
-                    <div><label for="aiRDate">Date</label><input class="minput" id="aiRDate" type="date"></div>
-                    <div class="wide"><label for="aiRLabel">What it was</label><input class="minput" id="aiRLabel" autocomplete="off" placeholder="e.g. Bot profit, October"></div>
-                    <div><label for="aiRMoney">Money (&euro;, may be negative)</label><input class="minput" id="aiRMoney" type="number" step="0.01" inputmode="decimal"></div>
-                    <div><label for="aiREst">Estimate (&euro;, your own, not cash)</label><input class="minput" id="aiREst" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiKindSync()"></div>
-                    <div><label for="aiRKind">What the estimate is</label><select class="minput" id="aiRKind" disabled><option value="">Choose&hellip;</option><option value="loss_avoided">Loss avoided</option><option value="replacement_cost">Replacement cost</option></select></div>
-                    <div class="wide"><label for="aiRNote">Note (optional)</label><input class="minput" id="aiRNote" autocomplete="off"></div>
-                </div>
-                <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiRBtn">Add return</button></div>
-                <div class="ai-msg" id="aiRMsg" role="status"></div>
-            </form>
-        </div>
-    </div>
-</section>
-
 <!-- ══ TOOLS ══ -->
 <section class="sec" id="sec-tools">
     <div class="sec-head"><h2>Tools &amp; Links</h2></div>
@@ -1160,6 +1063,7 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
         <div class="wcard" style="cursor:pointer;" onclick="location.href='lab.html'"><div class="wtitle" style="margin-bottom:4px;">&#129514; Scenario Lab</div><div class="wnote" style="margin:0;">Test a change and see where it leads</div></div>
         <div class="wcard" style="cursor:pointer;" onclick="openTool('https://bot-dashboard-weld.vercel.app')"><div class="wtitle" style="margin-bottom:4px;">&#129302; Bots Dashboard</div><div class="wnote" style="margin:0;">Paper-trading research programme (no live bots)</div></div>
         <div class="wcard" style="cursor:pointer;" onclick="openEditAssets()"><div class="wtitle" style="margin-bottom:4px;">&#128273; Edit Assets</div><div class="wnote" style="margin:0;">Manual assets, portfolios, loans &amp; salary</div></div>
+        <div class="wcard" id="aiCard" style="cursor:pointer;" onclick="openAiSheet()"><div class="wtitle" style="margin-bottom:4px;">&#128176; AI Spend &amp; Return</div><div class="wnote" style="margin:0;">Payments, returns &amp; what came back</div></div>
         <div class="wcard" id="watchTile" style="cursor:pointer;display:none;" onclick="location.href='watch.html'"><div class="wtitle" style="margin-bottom:4px;">&#128065; Watched wallets</div><div class="wnote" id="watchTileNote" style="margin:0;"></div></div>
     </div>
 </section>
@@ -1188,6 +1092,125 @@ body.theme-lime .ea-money .minput,body.theme-lime .ea-money .minput:focus{border
         </div>
         <div class="mactions">
             <button class="mcancel"  onclick="closeSettings()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- AI SPEND & RETURN SHEET: same pattern as Edit Assets. Its own ids/classes for tabs and panels (ai-tab / ai-sec); the look is shared with .ea-* in CSS. -->
+<div class="modal" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="ea-sheet" id="aiSheet" tabindex="-1">
+        <style>
+#aiSheet .ai-tiles{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin-bottom:12px;}
+#aiSheet .ai-tiles>*,#aiSheet .ai-2>*{min-width:0;}
+#aiSheet .ai-2{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-top:12px;}
+#aiSheet .ai-big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere;}
+#aiSheet .ai-line{font-size:13px;color:var(--text2);margin-top:5px;line-height:1.45;overflow-wrap:anywhere;}
+#aiSheet .ai-line b{color:var(--text);font-weight:600;}
+#aiSheet .ai-tot td{font-weight:700;border-top:1px solid var(--border);}
+#aiSheet td.r,#aiSheet th.r{text-align:right;}
+#aiSheet td.aiw{white-space:normal;min-width:110px;}
+#aiSheet td .sm{display:block;font-size:11.5px;color:var(--text2);}
+#aiSheet .ai-empty{color:var(--text2);font-size:13px;padding:10px 2px;}
+#aiSheet .ai-x{background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:6px;width:26px;height:26px;cursor:pointer;font:inherit;line-height:1;padding:0;}
+#aiSheet .ai-x:hover,#aiSheet .ai-x:focus-visible{color:var(--red);border-color:var(--red);}
+#aiSheet .ai-ask{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;white-space:normal;}
+#aiSheet .ai-form{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--card2);}
+#aiSheet .ai-form h4{font-size:14px;font-weight:600;margin:0 0 10px;}
+#aiSheet .ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 12px;}
+#aiSheet .ai-grid .wide{grid-column:1 / -1;}
+#aiSheet .ai-grid label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;}
+#aiSheet .ai-grid .minput{font-size:14px;padding:9px 10px;min-width:0;}
+#aiSheet .ai-prev{font-size:12.5px;color:var(--text2);margin-top:8px;min-height:1.2em;overflow-wrap:anywhere;}
+#aiSheet .ai-msg{font-size:12.5px;margin-top:8px;min-height:1.2em;}
+#aiSheet .ai-msg.err{color:var(--red);} #aiSheet .ai-msg.ok{color:var(--accent);}
+#aiSheet .ai-note{border:1px solid var(--yellow);background:var(--warn-tint,rgba(157,123,255,.08));border-radius:10px;padding:10px 13px;font-size:13px;line-height:1.5;margin-bottom:12px;}
+#aiSheet .ai-rate{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;}
+#aiSheet .ai-rate .minput{width:110px;}
+#aiSheet .ai-bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:8px;}
+#aiSheet .ai-bar{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;}
+#aiSheet .ai-bar i{display:block;width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;}
+#aiSheet .ai-bar .v,#aiSheet .ai-bar .m{font-size:10.5px;color:var(--text2);white-space:nowrap;}
+@media(max-width:900px){#aiSheet .ai-tiles,#aiSheet .ai-2{grid-template-columns:minmax(0,1fr);}#aiSheet .ai-big{font-size:24px;}}
+#aiSheet .twrap{container-type:inline-size;}
+@container (max-width:480px){#aiSheet .aihide{display:none;}#aiSheet .twrap td,#aiSheet .twrap th{padding-left:4px;padding-right:4px;font-size:12.5px;}#aiSheet .twrap td.aiw{min-width:0;}#aiSheet .twrap td .sm{font-size:11px;}#aiSheet .twrap .ai-x{width:24px;}}
+@media(max-width:520px){#aiSheet .ai-bar .v{display:none;}#aiSheet .ai-bar .m{font-size:9.5px;}}
+</style>
+        <div class="ea-head">
+            <div class="mtitle" id="aiTitle">AI Spend &amp; Return</div>
+            <div class="ea-head-meta">Kept out of net worth, FIRE and every projection</div>
+            <button class="mcancel" onclick="closeAiSheet()">Close</button>
+        </div>
+        <div class="ea-body">
+            <div class="ea-rail" role="tablist" aria-label="AI Spend &amp; Return sections" aria-orientation="vertical">
+                <button class="ai-tab" role="tab" id="aiTab-overview" aria-selected="true" aria-controls="aiSec-overview" onclick="aiGo('overview')"><span>Overview</span></button>
+                <button class="ai-tab" role="tab" id="aiTab-payments" aria-selected="false" aria-controls="aiSec-payments" onclick="aiGo('payments')"><span>Payments</span></button>
+                <button class="ai-tab" role="tab" id="aiTab-returns" aria-selected="false" aria-controls="aiSec-returns" onclick="aiGo('returns')"><span>What came back</span></button>
+            </div>
+            <div class="ea-content" id="aiContent">
+                <div class="ai-sec on" id="aiSec-overview" role="tabpanel" aria-labelledby="aiTab-overview">
+                    <h3 class="ea-h">Overview</h3>
+                    <p class="ea-sub">what the AI tooling costs, and what has actually come back <button class="info-btn" aria-label="About this section" onclick="toggleInfo(this,'i-ai')">i</button></p>
+                    <div class="info-pop" id="i-ai" style="margin-bottom:12px;">
+                        <b>Why this is kept apart.</b> This is money you have already spent: it has left your bank accounts, which the dashboard already reads. So it is deliberately kept <b>out of net worth, FIRE and every projection</b> &mdash; counting it again would count it twice.<br><br>
+                        <b>The money column</b> is real, realised money: what an AI-assisted project actually paid you, or lost you (a losing bot shows as a negative, in pink).<br><br>
+                        <b>The money column</b> is real money: cash that actually moved. <b>The estimate column</b> is your own judgement, in euros, of value that did not move as cash. It comes in two kinds. <b>Loss avoided</b> is capital that had a real plan to go in, where the work showed the idea did not work, so the money stayed out. <b>Replacement cost</b> is what paying someone to build or write the thing would have cost. Both are your own estimates, and they are shown apart from real money on purpose, so an estimate never blurs into cash.<br><br>
+                        A dollar payment is saved in euros, and that euro figure is then fixed. It starts as today's rate applied to the dollar amount, but for an older payment the true figure is what your card was actually charged: type it over the suggestion, straight from your statement. A figure you typed by hand is marked "euro figure entered by hand" in the row's note, so it is never mistaken for a converted one.
+                    </div>
+                    <div class="ai-note" id="aiNote" style="display:none"></div>
+                    <div class="ai-tiles" id="aiTiles"></div>
+                    <div class="ai-2" style="margin-top:0">
+                        <div class="wcard"><div class="whead"><span class="wtitle">Spend by platform</span></div><div class="twrap" id="aiPlat"></div></div>
+                        <div class="wcard"><div class="whead"><span class="wtitle">Spend by month</span></div><div id="aiMonths"></div></div>
+                    </div>
+                    <div class="wcard" style="margin-top:12px;">
+                        <div class="whead"><span class="wtitle">What came back</span></div>
+                        <div class="twrap" id="aiProj"></div>
+                    </div>
+                </div>
+                <div class="ai-sec" id="aiSec-payments" role="tabpanel" aria-labelledby="aiTab-payments">
+                    <h3 class="ea-h">Payments</h3>
+                        <div class="wcard">
+                            <div class="whead"><span class="wtitle">Every payment</span></div>
+                            <div class="twrap" id="aiPayRows"></div>
+                            <form class="ai-form" id="aiPayForm" onsubmit="aiAddSpend();return false;">
+                                <h4>Add a payment</h4>
+                                <div class="ai-grid">
+                                    <div><label for="aiPPlat">Platform</label><input class="minput" id="aiPPlat" list="aiPlatList" autocomplete="off" placeholder="e.g. Claude"><datalist id="aiPlatList"></datalist></div>
+                                    <div><label for="aiPDate">Paid on</label><input class="minput" id="aiPDate" type="date"></div>
+                                    <div><label for="aiPAmt">Amount</label><input class="minput" id="aiPAmt" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiUsdPrev()"></div>
+                                    <div><label for="aiPCcy">Currency</label><select class="minput" id="aiPCcy" onchange="aiEurReset()"><option>EUR</option><option>USD</option></select></div>
+                                    <div id="aiPEurWrap" style="display:none"><label for="aiPEur">In euro (type over it)</label><input class="minput" id="aiPEur" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiEurEdited()"></div>
+                                    <div><label for="aiPKind">Kind</label><select class="minput" id="aiPKind"><option value="subscription">Subscription</option><option value="topup">Top-up</option><option value="usage">Usage</option></select></div>
+                                    <div><label for="aiPNote">Note (optional)</label><input class="minput" id="aiPNote" autocomplete="off"></div>
+                                </div>
+                                <div class="ai-prev" id="aiPPrev"></div>
+                                <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiPBtn">Add payment</button></div>
+                                <div class="ai-msg" id="aiPMsg" role="status"></div>
+                            </form>
+                        </div>
+                </div>
+                <div class="ai-sec" id="aiSec-returns" role="tabpanel" aria-labelledby="aiTab-returns">
+                    <h3 class="ea-h">What came back</h3>
+                        <div class="wcard">
+                            <div class="whead"><span class="wtitle">Every return</span></div>
+                            <div class="twrap" id="aiRetRows"></div>
+                            <form class="ai-form" id="aiRetForm" onsubmit="aiAddReturn();return false;">
+                                <h4>Add a return</h4>
+                                <div class="ai-grid">
+                                    <div><label for="aiRProj">Project</label><input class="minput" id="aiRProj" list="aiProjList" autocomplete="off" placeholder="e.g. PRJ14"><datalist id="aiProjList"></datalist></div>
+                                    <div><label for="aiRDate">Date</label><input class="minput" id="aiRDate" type="date"></div>
+                                    <div class="wide"><label for="aiRLabel">What it was</label><input class="minput" id="aiRLabel" autocomplete="off" placeholder="e.g. Bot profit, October"></div>
+                                    <div><label for="aiRMoney">Money (&euro;, may be negative)</label><input class="minput" id="aiRMoney" type="number" step="0.01" inputmode="decimal"></div>
+                                    <div><label for="aiREst">Estimate (&euro;, your own, not cash)</label><input class="minput" id="aiREst" type="number" min="0" step="0.01" inputmode="decimal" oninput="aiKindSync()"></div>
+                                    <div><label for="aiRKind">What the estimate is</label><select class="minput" id="aiRKind" disabled><option value="">Choose&hellip;</option><option value="loss_avoided">Loss avoided</option><option value="replacement_cost">Replacement cost</option></select></div>
+                                    <div class="wide"><label for="aiRNote">Note (optional)</label><input class="minput" id="aiRNote" autocomplete="off"></div>
+                                </div>
+                                <div style="margin-top:10px"><button type="submit" class="ea-btn primary" id="aiRBtn">Add return</button></div>
+                                <div class="ai-msg" id="aiRMsg" role="status"></div>
+                            </form>
+                        </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -1973,7 +1996,7 @@ async function loadData() {
         String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
     try { renderAll(); } catch(err) { console.error('renderAll error:', err); }
     if (isFirstLoad) document.getElementById('loadOverlay').style.display = 'none';
-    if (!document.body.classList.contains('ea-open')) toast('Data refreshed', false);   // not on top of the Edit Assets sheet
+    if (!document.body.classList.contains('ea-open') && !document.body.classList.contains('ai-open')) toast('Data refreshed', false);   // not on top of the Edit Assets sheet
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -5050,6 +5073,40 @@ async function aiDoDelete() {
     const c = aiConfirm;
     await aiWrite(c.k === 'spend' ? 'ai_spend_delete' : 'ai_return_delete', { p_id: c.id }, c.k === 'spend' ? 'aiPMsg' : 'aiRMsg', 'Deleted.');
 }
+
+// ── AI Spend & Return sheet: same open/close behaviour as Edit Assets, its own selectors (#aiSheet only) ──
+let _aiOpener = null;
+function openAiSheet(sec) {
+    _aiOpener = document.activeElement;
+    document.getElementById('aiModal').classList.add('open');
+    document.body.classList.add('ai-open');
+    aiGo(typeof sec === 'string' ? sec : 'overview');
+    setTimeout(() => { const s = document.getElementById('aiSheet'); if (s) s.focus(); }, 0);
+}
+function closeAiSheet() {
+    document.getElementById('aiModal').classList.remove('open');
+    document.body.classList.remove('ai-open');
+    if (_aiOpener && _aiOpener.focus) { try { _aiOpener.focus(); } catch (e) {} }
+    _aiOpener = null;
+}
+function aiGo(sec) {
+    document.querySelectorAll('#aiSheet .ai-sec').forEach(s => s.classList.toggle('on', s.id === 'aiSec-' + sec));
+    document.querySelectorAll('#aiSheet .ai-tab').forEach(t => t.setAttribute('aria-selected', t.id === 'aiTab-' + sec ? 'true' : 'false'));
+    const c = document.getElementById('aiContent'); if (c) c.scrollTop = 0;
+}
+document.addEventListener('keydown', e => {
+    const modal = document.getElementById('aiModal');
+    if (!modal || !modal.classList.contains('open')) return;
+    if (e.key === 'Escape') { closeAiSheet(); e.stopPropagation(); return; }
+    if (e.key === 'Tab') {      // keep keyboard focus inside the sheet while it is open
+        const f = [...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]')].filter(x => x.offsetParent !== null);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === document.getElementById('aiSheet'))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+});
+document.getElementById('aiModal').addEventListener('click', e => { if (e.target === document.getElementById('aiModal')) closeAiSheet(); });
 
 // ── Boot: nothing but the Edge Runner entry screen exists until a valid session is confirmed ────
 (async function boot() {
