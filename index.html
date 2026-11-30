@@ -1650,7 +1650,11 @@ function computeChange(scope, forceUsd) {
 // ── BTC cost basis (schema phase 51: btc_cost_basis()) ──────────────────────
 // Same quiet-fallback pattern as nw_pace(): if the database function is not
 // there yet the BTC card keeps the price-since-2023 line, labelled as such.
-const BTCBASIS_MISSING_KEY = 'zh-btcbasis-missing';
+// Only "the database function does not exist" (404) is remembered for the tab. Any other failure (a dropped
+// connection, a busy server) is tried again at the next load: one bad moment used to hide the card's figures until
+// the tab was closed, since a refresh keeps the tab's memory. The key names changed so tabs stuck that way recover.
+function zhFnMissing(e) { return !!e && (e.status === 404 || /PGRST202|could not find the function/i.test(e.message || '')); }
+const BTCBASIS_MISSING_KEY = 'zh-btcbasis-404';
 let btcBasis = null, btcBasisState = 'idle';
 async function ensureBtcBasis() {
     if (btcBasisState !== 'idle') return;
@@ -1661,6 +1665,7 @@ async function ensureBtcBasis() {
         if (r && typeof r === 'object' && Number(r.avg_price_usd) > 0) { btcBasis = r; btcBasisState = 'ready'; renderBtc(); }
         else btcBasisState = 'missing';
     } catch (e) {
+        if (!zhFnMissing(e)) { btcBasisState = 'idle'; return; }      // a passing failure: ask again at the next load
         btcBasisState = 'missing';
         try { sessionStorage.setItem(BTCBASIS_MISSING_KEY, '1'); } catch (e2) {}
     }
@@ -1767,16 +1772,16 @@ function sv(id,val,colorCls){
 
 // nw_pace() arrived with schema phase 48. If the page is published before that
 // database change (or the call fails) the Velocity card falls back to a labelled
-// legacy figure. A failure is remembered for the browser session so a refresh
-// does not repeat the failing request (and its network-log line).
-const NWPACE_MISSING_KEY = 'zh-nwpace-missing';
+// legacy figure. A missing function (404) is remembered for the browser session so a
+// refresh does not repeat the failing request; any other failure is tried again.
+const NWPACE_MISSING_KEY = 'zh-nwpace-404';
 async function fetchNwPace() {
     try { if (sessionStorage.getItem(NWPACE_MISSING_KEY)) return null; } catch (e) {}
     try {
         const r = await rpc('nw_pace');
         return (r && typeof r === 'object' && r.total) ? r : null;
     } catch (e) {
-        try { sessionStorage.setItem(NWPACE_MISSING_KEY, '1'); } catch (e2) {}
+        if (zhFnMissing(e)) { try { sessionStorage.setItem(NWPACE_MISSING_KEY, '1'); } catch (e2) {} }
         return null;
     }
 }
@@ -1788,7 +1793,7 @@ async function fetchNwPace() {
 // the browser session, so a refresh does not repeat the failing request.
 // Sheets mode has no history table, so the card and its nav link stay hidden.
 // ─────────────────────────────────────────────────────────────────────────────
-const NWHIST_MISSING_KEY = 'zh-nwhist-missing';
+const NWHIST_MISSING_KEY = 'zh-nwhist-404';
 const NWH_FLOOR = '2026-07-25';   // first day after set-up week; nothing earlier is ever shown
 let nwHist = null;                 // {day -> {scope -> [net_worth, assets, debt]}}
 let nwHistDays = [];
@@ -1824,7 +1829,7 @@ async function fetchNwHistory() {
         const r = await rpcAuth('nw_history');
         return Array.isArray(r) ? r : null;
     } catch (e) {
-        try { sessionStorage.setItem(NWHIST_MISSING_KEY, '1'); } catch (e2) {}
+        if (zhFnMissing(e)) { try { sessionStorage.setItem(NWHIST_MISSING_KEY, '1'); } catch (e2) {} }
         return null;
     }
 }
@@ -2655,7 +2660,7 @@ function rrWhenShort(m) { const d = new Date(); d.setMonth(d.getMonth() + m); re
 // The yield override typed in the Scenario Lab: from the database once phase 52
 // is applied, otherwise from this browser (lab.html shares this site's storage).
 async function rrLabState() {
-    try { if (!sessionStorage.getItem('zh-labstate-missing')) return await rpc('lab_state_get'); } catch (e) { try { sessionStorage.setItem('zh-labstate-missing', '1'); } catch (e2) {} }
+    try { if (!sessionStorage.getItem('zh-labstate-404')) return await rpc('lab_state_get'); } catch (e) { if (zhFnMissing(e)) { try { sessionStorage.setItem('zh-labstate-404', '1'); } catch (e2) {} } }
     try { return JSON.parse(localStorage.getItem('zh-lab-v1')); } catch (e) { return null; }
 }
 // Loads everything the engine needs and builds its state. It does not depend on a target existing: the top strip, the
