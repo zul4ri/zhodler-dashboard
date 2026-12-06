@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Market feel · Zhodler</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath fill='%23ABFF1A' d='M12 12H52V25L32 39H52V52H12V39L32 25H12Z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- The chart library the page content draws with. The page itself (text, figures, styling) is not in this file: it is fetched after sign-in. -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>html, body { margin: 0; background: #0a0a0a; }</style>
+</head>
+<body>
+<script src="zh-auth.js?v=2"></script>
+<div id="zhGate" style="position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:#0a0a0a;color:#fafafa;font-family:system-ui,-apple-system,Segoe UI,sans-serif">
+  <div style="max-width:420px;text-align:center">
+    <h2 id="zhGateTitle" style="font-size:20px;font-weight:600;margin:0">Loading…</h2>
+    <p id="zhGateText" style="margin:8px 0 0;color:#a1a1aa;font-size:14px;line-height:1.5">Fetching this page from your Zhodler account.</p>
+    <p id="zhGateBtn" style="margin-top:16px;display:none"><a href="index.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#ABFF1A;color:#0a0a0a;font-weight:600;text-decoration:none;font-size:14px">Open the dashboard</a></p>
+  </div>
+</div>
+<div id="zhPrivate"></div>
+<script>
+(function(){
+'use strict';
+// Sign-in (the Edge Runner entry screen when nobody is signed in, session, renewal, database calls) is the shared zh-auth.js.
+// Nothing below runs, and nothing is requested, until a session exists.
+const SLUG = "market";
+function gate(title, text, showBtn) {
+  document.getElementById('zhGateTitle').textContent = title;
+  document.getElementById('zhGateText').textContent = text;
+  document.getElementById('zhGateBtn').style.display = showBtn ? '' : 'none';
+}
+ZhAuth.require().then(() => ZhAuth.rpc('private_page_get', { p_slug: SLUG })).then(res => {
+  if (!res || !res.doc) { gate('Nothing uploaded yet', 'This page has no content stored yet.', true); return; }
+  // The content is the owner's own page, stored by the owner's own tool: put it back as it was.
+  document.getElementById('zhPrivate').outerHTML = res.doc.body_html || '';
+  document.getElementById('zhGate').remove();
+  if (res.doc.script) { const s = document.createElement('script'); s.textContent = res.doc.script; document.body.appendChild(s); }
+}).catch(e => {
+  if (e.zhEnded) return;   // the session ended: the page is reloading to the entry screen
+  gate('Could not load this page', e.status === 403 ? 'This page is private to its owner.' : (e.message || String(e)), true);
+});
+})();
+</script>
+</body>
+</html>
